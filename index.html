@@ -27,8 +27,10 @@
     .nav-wrap {
       max-width: 1120px; margin: auto; display: flex; align-items: center; justify-content: space-between;
     }
-    .logo { font-size: 1.45rem; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+    .brand-box { display: flex; flex-direction: column; }
+    .logo { font-size: 1.45rem; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 8px; line-height: 1.1; }
     .logo span { background: var(--accent); color: #fff; padding: 3px 9px; border-radius: 6px; font-size: 0.85rem; }
+    .sub-brand { font-size: 0.78rem; color: var(--muted); font-weight: 700; letter-spacing: 0.3px; margin-top: 2px; }
     .nav-links { display: flex; gap: 22px; align-items: center; }
     .nav-links a { color: var(--text); font-weight: 600; font-size: 0.95rem; }
     .nav-links a:hover { color: var(--accent); }
@@ -135,9 +137,9 @@
     }
     .readonly-inp { background: #f1f5f9; font-weight: 700; }
 
-    footer { background: var(--primary); color: #94a3b8; text-align: center; padding: 36px 20px; font-size: 0.92rem; }
-    footer strong { color: #fff; }
-    footer a { color: #60a5fa; font-weight: 700; }
+    .site-footer { background: var(--primary); color: #94a3b8; text-align: center; padding: 36px 20px; font-size: 0.92rem; }
+    .site-footer strong { color: #fff; }
+    .site-footer a { color: #60a5fa; font-weight: 700; }
 
     @media (max-width: 680px) {
       .hero h1 { font-size: 1.85rem; }
@@ -149,7 +151,10 @@
 
   <header>
     <div class="nav-wrap">
-      <div class="logo">SmartJMR <span>by ScaleAxis</span></div>
+      <div class="brand-box">
+        <div class="logo">SmartJMR <span>PRO</span></div>
+        <div class="sub-brand">by ScaleAxis</div>
+      </div>
       <div class="nav-links">
         <a href="#how">How It Works</a>
         <a href="#profit">Why SmartJMR</a>
@@ -161,7 +166,7 @@
 
   <div class="hero">
     <div class="hero-inner">
-      <div class="badge">Built for Civil Construction &amp; Engineering Teams in India</div>
+      <div class="badge">Built for Civil Construction &amp; Engineering Teams</div>
       <h1>Stop Rewriting Site Measurement Books (MB) Into Excel.</h1>
       <p>Record site measurements with deductions on mobile, get 4-level digital sign-offs, attach photo proof, and export print-ready A4 PDFs &amp; Excel in 1 click.</p>
       <div class="hero-btns">
@@ -259,7 +264,7 @@
           <ul class="plan-list">
             <li><strong>Unlimited JMRs</strong></li>
             <li>1 Project / Site</li>
-            <li>Up to 5 Users (Team &amp; Approvers)</li>
+            <li>Up to 5 Users (Makers + Approvers)</li>
             <li>Site Photo Proof &amp; Revisions</li>
           </ul>
         </div>
@@ -275,7 +280,7 @@
           <ul class="plan-list">
             <li><strong>Unlimited JMRs</strong></li>
             <li>Up to <strong>3 Projects / Towers</strong></li>
-            <li>Up to <strong>15 Users</strong> across teams</li>
+            <li>Up to <strong>15 Users</strong> across all roles</li>
             <li>Dedicated Private Company Link</li>
           </ul>
         </div>
@@ -299,17 +304,17 @@
     </div>
   </div>
 
-  <footer>
-    <p><strong>SmartJMR</strong> — A Product by <strong>ScaleAxis</strong></p>
+  <div class="site-footer">
+    <p><strong>SmartJMR</strong> by <strong>ScaleAxis</strong> — Digital Construction Measurement &amp; Billing Platform</p>
     <p style="margin-top:8px;">For Enquiries, Quotations &amp; Onboarding: <a href="mailto:team.scaleaxis@gmail.com">team.scaleaxis@gmail.com</a></p>
     <p style="margin-top:12px; font-size:0.82rem;">&copy; 2026 ScaleAxis. All rights reserved.</p>
-  </footer>
+  </div>
 
   <div class="modal-bg" id="orderModal">
     <div class="modal">
       <button class="close-x" onclick="closeModal()">&times;</button>
       <h3 style="margin-bottom:6px; color:var(--primary);">Activate Your SmartJMR Account</h3>
-      <p style="font-size:0.88rem; color:var(--muted); margin-bottom:16px;">Fill your details below. Our ScaleAxis team will set up your private company portal &amp; share payment/activation details via email.</p>
+      <p style="font-size:0.88rem; color:var(--muted); margin-bottom:16px;">Fill your details below. Our ScaleAxis team will set up your private company portal &amp; share activation details via email.</p>
       <form onsubmit="submitOrder(event)">
         <div class="form-grp">
           <label>Selected Plan</label>
@@ -325,7 +330,7 @@
         </div>
         <div class="form-grp">
           <label>Mobile / WhatsApp Number *</label>
-          <input type="tel" id="custPhone" required placeholder="e.g. 98XXXXXXXX" />
+          <input type="tel" id="custPhone" required placeholder="e.g. +91 98XXXXXXXX" />
         </div>
         <div class="form-grp">
           <label>Work Email (for Admin Login) *</label>
