@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartJMR by ScaleAxis — Digital Measurement Book (MB) &amp; JMR Software</title>
+  <meta name="description" content="Replace manual site Measurement Books (MB) and slow Excel billing with SmartJMR by ScaleAxis. 4-tier digital sign-off, deduction calculations, 1-click A4 PDF &amp; Excel export." />
+  <style>
+    :root {
+      --primary: #0f172a;
+      --accent: #2563eb;
+      --green: #16a34a;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.6; }
+    a { text-decoration: none; }
+
+    header {
+      background: #ffffff; border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 100; padding: 14px 20px;
+    }
+    .nav-wrap {
+      max-width: 1120px; margin: auto; display: flex; align-items: center; justify-content: space-between;
+    }
+    .logo { font-size: 1.4rem; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+    .logo span { background: var(--accent); color: #fff; padding: 3px 9px; border-radius: 6px; font-size: 0.78rem; letter-spacing: 0.4px; }
+    .nav-links { display: flex; gap: 22px; align-items: center; }
+    .nav-links a { color: var(--text); font-weight: 600; font-size: 0.95rem; }
+    .nav-links a:hover { color: var(--accent); }
+    .btn-sm {
+      background: var(--accent); color: #fff !important; padding: 9px 18px; border-radius: 8px; font-weight: 600;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #fff; padding: 70px 20px; text-align: center;
+    }
+    .hero-inner { max-width: 850px; margin: auto; }
+    .badge {
+      display: inline-block; background: rgba(255,255,255,0.14); color: #93c5fd;
+      padding: 6px 14px; border-radius: 99px; font-size: 0.85rem; font-weight: 600; margin-bottom: 18px;
+    }
+    .hero h1 { font-size: 2.5rem; line-height: 1.2; margin-bottom: 18px; font-weight: 800; }
+    .hero p { font-size: 1.15rem; color: #cbd5e1; margin-bottom: 30px; max-width: 700px; margin-inline: auto; }
+    .hero-btns { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+    .btn-primary {
+      background: #22c55e; color: #052e16; font-weight: 800; padding: 14px 28px;
+      border-radius: 10px; font-size: 1.05rem; border: none; cursor: pointer; display: inline-block;
+    }
+    .btn-primary:hover { background: #16a34a; color: #fff; }
+    .btn-outline {
+      background: rgba(255,255,255,0.1); color: #fff; font-weight: 700; padding: 14px 28px;
+      border-radius: 10px; font-size: 1.05rem; border: 1.5px solid rgba(255,255,255,0.35); cursor: pointer;
+    }
+    .btn-outline:hover { background: rgba(255,255,255,0.2); }
+    .demo-box {
+      margin-top: 24px; background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(255,255,255,0.2);
+      display: inline-flex; align-items: center; gap: 12px; padding: 10px 18px; border-radius: 10px; font-size: 0.92rem;
+    }
+    .copy-btn {
+      background: #3b82f6; color: #fff; border: none; padding: 5px 10px; border-radius: 6px; cursor: pointer; font-weight: 600;
+    }
+
+    .sec-wrap { padding: 64px 20px; max-width: 1120px; margin: auto; }
+    .sec-title { text-align: center; margin-bottom: 44px; }
+    .sec-title h2 { font-size: 2rem; color: var(--primary); margin-bottom: 10px; font-weight: 800; }
+    .sec-title p { color: var(--muted); font-size: 1.05rem; max-width: 650px; margin: auto; }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 24px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 26px;
+      box-shadow: 0 4px 12px rgba(15,23,42,0.04);
+    }
+    .card h3 { font-size: 1.2rem; margin-bottom: 10px; color: var(--primary); }
+    .card p { color: var(--muted); font-size: 0.96rem; }
+    .icon-circle {
+      width: 46px; height: 46px; background: #eff6ff; color: var(--accent); border-radius: 10px;
+      display: flex; align-items: center; justify-content: center; font-size: 1.4rem; margin-bottom: 16px; font-weight: 700;
+    }
+
+    .profit-bg { background: #eff6ff; padding: 64px 20px; }
+    .profit-inner { max-width: 1120px; margin: auto; }
+    .profit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 20px; }
+    .stat-card {
+      background: #ffffff; border-left: 5px solid var(--accent); padding: 22px; border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.03);
+    }
+    .stat-num { font-size: 2rem; font-weight: 800; color: var(--accent); }
+    .stat-lbl { font-weight: 700; color: var(--primary); margin-top: 4px; }
+    .stat-desc { font-size: 0.9rem; color: #475569; margin-top: 6px; }
+
+    .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 22px; }
+    .price-card {
+      background: #fff; border: 1.5px solid var(--border); border-radius: 16px; padding: 28px 22px;
+      display: flex; flex-direction: column; justify-content: space-between; position: relative;
+    }
+    .price-card.popular { border-color: var(--accent); box-shadow: 0 12px 28px rgba(37,99,235,0.12); }
+    .pop-tag {
+      position: absolute; top: -13px; right: 20px; background: var(--accent); color: #fff;
+      font-size: 0.78rem; font-weight: 700; padding: 4px 12px; border-radius: 99px;
+    }
+    .plan-name { font-size: 1.15rem; font-weight: 800; color: var(--primary); }
+    .plan-price { font-size: 2rem; font-weight: 800; color: var(--primary); margin: 12px 0 4px; }
+    .plan-price span { font-size: 0.95rem; font-weight: 600; color: #64748b; }
+    .plan-sub { font-size: 0.85rem; color: var(--muted); margin-bottom: 18px; }
+    .plan-list { list-style: none; margin-bottom: 24px; }
+    .plan-list li { padding: 7px 0; font-size: 0.94rem; border-bottom: 1px dashed #f1f5f9; }
+    .plan-list li::before { content: "✓ "; color: var(--green); font-weight: 800; }
+    .btn-plan {
+      width: 100%; padding: 12px; border-radius: 9px; border: none; font-weight: 700; font-size: 0.98rem;
+      cursor: pointer; background: var(--primary); color: #fff;
+    }
+    .price-card.popular .btn-plan { background: var(--accent); }
+    .btn-green { background: var(--green) !important; font-size: 1rem; }
+
+    .modal-bg {
+      display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.65);
+      align-items: center; justify-content: center; z-index: 999; padding: 16px;
+    }
+    .modal {
+      background: #fff; border-radius: 16px; max-width: 450px; width: 100%; padding: 28px; position: relative;
+    }
+    .close-x {
+      position: absolute; top: 14px; right: 16px; font-size: 1.4rem; cursor: pointer; border: none; background: none; color: var(--muted);
+    }
+    .form-grp { margin-bottom: 14px; }
+    .form-grp label { display: block; font-size: 0.88rem; font-weight: 700; margin-bottom: 5px; }
+    .form-grp input {
+      width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.95rem;
+    }
+    .readonly-inp { background: #f1f5f9; font-weight: 700; }
+
+    footer { background: var(--primary); color: #94a3b8; text-align: center; padding: 36px 20px; font-size: 0.92rem; }
+    footer strong { color: #fff; }
+    footer a { color: #60a5fa; font-weight: 700; }
+
+    @media (max-width: 680px) {
+      .hero h1 { font-size: 1.85rem; }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="nav-wrap">
+      <div class="logo">SmartJMR <span>by ScaleAxis</span></div>
+      <div class="nav-links">
+        <a href="#how">How It Works</a>
+        <a href="#profit">Why SmartJMR</a>
+        <a href="#pricing">Pricing</a>
+        <a href="https://smartjmr-app.github.io/demo/" target="_blank" class="btn-sm">Live Demo</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="hero">
+    <div class="hero-inner">
+      <div class="badge">Built for Civil Builders, Contractors &amp; PMC Teams in India</div>
+      <h1>Stop Rewriting Site Measurement Books (MB) Into Excel.</h1>
+      <p>Record site measurements with deductions on mobile, get 4-level digital sign-offs, attach photo proof, and export print-ready A4 PDFs &amp; Excel in 1 click.</p>
+      <div class="hero-btns">
+        <a href="https://smartjmr-app.github.io/demo/" target="_blank" class="btn-primary">Try Live Interactive Demo</a>
+        <button class="btn-outline" onclick="openModal('Free Trial (10 JMRs Free)')">Start 10-JMR Free Trial</button>
+      </div>
+      <div class="demo-box">
+        <span>Demo Login Email: <strong>demo@smartjmr.com</strong></span>
+        <button class="copy-btn" onclick="copyDemo()">Copy</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-wrap" id="how">
+    <div class="sec-title">
+      <h2>How SmartJMR Works on Site</h2>
+      <p>Simple enough for any site engineer — structured enough for corporate billing audits.</p>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <div class="icon-circle">1</div>
+        <h3>Mobile Site Entry &amp; Deductions</h3>
+        <p>Enter Nos &times; L &times; W &times; H directly from site. Add multiple window/door/cutout deductions — Net Qty &amp; Item-wise Summaries calculate automatically.</p>
+      </div>
+      <div class="card">
+        <div class="icon-circle">2</div>
+        <h3>4-Tier Digital Approval Workflow</h3>
+        <p>Built-in Maker-Checker flow: <strong>Contractor Engg &rarr; Contractor PM &rarr; Client Engg &rarr; Client PM</strong> with digital sign stamps and Revision tracking (Rev-01, 02).</p>
+      </div>
+      <div class="card">
+        <div class="icon-circle">3</div>
+        <h3>1-Click A4 PDF &amp; Multi-Tab Excel</h3>
+        <p>Select single or multiple approved JMRs and export corporate-grade A4 PDFs or bordered Excel sheets (with red deduction rows) ready for RA Bills.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="profit-bg" id="profit">
+    <div class="profit-inner">
+      <div class="sec-title">
+        <h2>How SmartJMR Increases Your Project Profitability</h2>
+        <p>Eliminate billing delays, calculation disputes, and double data-entry overhead.</p>
+      </div>
+      <div class="profit-grid">
+        <div class="stat-card">
+          <div class="stat-num">80%</div>
+          <div class="stat-lbl">Faster RA Bill Preparation</div>
+          <div class="stat-desc">No more spending nights copying handwritten MB diaries into Excel sheets.</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">0%</div>
+          <div class="stat-lbl">Calculation &amp; Deduction Errors</div>
+          <div class="stat-desc">Automated gross, deduction, and net quantity totals prevent over/under-billing.</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">3x</div>
+          <div class="stat-lbl">Quicker Signature Sign-Offs</div>
+          <div class="stat-desc">Approvers verify photo proof and sign digitally from office or site in seconds.</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">100%</div>
+          <div class="stat-lbl">Isolated Company Data</div>
+          <div class="stat-desc">Every builder/PMC gets a dedicated database and private web link.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-wrap" id="pricing">
+    <div class="sec-title">
+      <h2>Simple, Transparent Pricing Plans</h2>
+      <p>Start with a zero-risk Free Trial on your ongoing site. Upgrade anytime.</p>
+    </div>
+    <div class="pricing-grid">
+      <div class="price-card">
+        <div>
+          <div class="plan-name">1. Free Trial</div>
+          <div class="plan-price">&#8377;0</div>
+          <div class="plan-sub">Test on 1 live site — no card needed</div>
+          <ul class="plan-list">
+            <li>Up to <strong>10 JMRs</strong> included</li>
+            <li>1 Active Project / Site</li>
+            <li>Up to 5 Team Users</li>
+            <li>A4 PDF &amp; Excel Export</li>
+          </ul>
+        </div>
+        <button class="btn-plan" onclick="openModal('Free Trial (10 JMRs Free)')">Start Free Trial</button>
+      </div>
+
+      <div class="price-card">
+        <div>
+          <div class="plan-name">2. Basic Contractor Pack</div>
+          <div class="plan-price">&#8377;999 <span>/ mo</span></div>
+          <div class="plan-sub">or &#8377;9,999 / year (Save 2 months)</div>
+          <ul class="plan-list">
+            <li><strong>Unlimited JMRs</strong></li>
+            <li>1 Project / Site</li>
+            <li>Up to 5 Users (Engg + Approvers)</li>
+            <li>Site Photo Proof &amp; Revisions</li>
+          </ul>
+        </div>
+        <button class="btn-plan" onclick="openModal('Basic Contractor Pack (Rs 999/mo or Rs 9,999/yr)')">Buy Basic Plan</button>
+      </div>
+
+      <div class="price-card popular">
+        <div class="pop-tag">MOST POPULAR</div>
+        <div>
+          <div class="plan-name">3. Pro Builder Pack</div>
+          <div class="plan-price">&#8377;2,499 <span>/ mo</span></div>
+          <div class="plan-sub">or &#8377;24,999 / year (Save &#8377;5,000)</div>
+          <ul class="plan-list">
+            <li><strong>Unlimited JMRs</strong></li>
+            <li>Up to <strong>3 Projects / Towers</strong></li>
+            <li>Up to <strong>15 Users</strong> (Builder + Contractors)</li>
+            <li>Dedicated Private Company Link</li>
+          </ul>
+        </div>
+        <button class="btn-plan" onclick="openModal('Pro Builder Pack (Rs 2,499/mo or Rs 24,999/yr)')">Buy Pro Plan</button>
+      </div>
+
+      <div class="price-card">
+        <div>
+          <div class="plan-name">4. Enterprise / PMC</div>
+          <div class="plan-price">&#8377;39,999 <span>/ yr</span></div>
+          <div class="plan-sub">Complete multi-site billing control</div>
+          <ul class="plan-list">
+            <li><strong>Unlimited Projects &amp; Sites</strong></li>
+            <li><strong>Unlimited Users</strong> &amp; Contractors</li>
+            <li>Priority Setup &amp; Custom Branding</li>
+            <li>Dedicated Onboarding Support</li>
+          </ul>
+        </div>
+        <button class="btn-plan" onclick="openModal('Enterprise / PMC Pack (Rs 39,999/yr)')">Buy Enterprise Plan</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <p><strong>SmartJMR</strong> by <strong>ScaleAxis</strong> — Digital Construction Measurement &amp; Billing Platform</p>
+    <p style="margin-top:8px;">For Enquiries, Quotations &amp; Onboarding: <a href="mailto:team.scaleaxis@gmail.com">team.scaleaxis@gmail.com</a></p>
+    <p style="margin-top:12px; font-size:0.82rem;">&copy; 2026 ScaleAxis. All rights reserved.</p>
+  </footer>
+
+  <div class="modal-bg" id="orderModal">
+    <div class="modal">
+      <button class="close-x" onclick="closeModal()">&times;</button>
+      <h3 style="margin-bottom:6px; color:var(--primary);">Activate Your SmartJMR Account</h3>
+      <p style="font-size:0.88rem; color:var(--muted); margin-bottom:16px;">Fill your details below. Our ScaleAxis team will set up your private company portal &amp; share activation details via email.</p>
+      <form onsubmit="submitOrder(event)">
+        <div class="form-grp">
+          <label>Selected Plan</label>
+          <input type="text" id="selPlan" readonly class="readonly-inp" />
+        </div>
+        <div class="form-grp">
+          <label>Your Name *</label>
+          <input type="text" id="custName" required placeholder="e.g. Rajesh Patil" />
+        </div>
+        <div class="form-grp">
+          <label>Company / Builder / Contractor Name *</label>
+          <input type="text" id="custComp" required placeholder="e.g. Patil Constructions Pvt Ltd" />
+        </div>
+        <div class="form-grp">
+          <label>Site City / Location *</label>
+          <input type="text" id="custCity" required placeholder="e.g. Baner, Pune" />
+        </div>
+        <div class="form-grp">
+          <label>Mobile / WhatsApp Number *</label>
+          <input type="tel" id="custPhone" required placeholder="e.g. 98XXXXXXXX" />
+        </div>
+        <div class="form-grp">
+          <label>Work Email (for Admin Login) *</label>
+          <input type="email" id="custEmail" required placeholder="e.g. billing@company.com" />
+        </div>
+        <button type="submit" class="btn-plan btn-green">Submit Request &rarr;</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    function copyDemo() {
+      navigator.clipboard.writeText('demo@smartjmr.com');
+      alert('Copied: demo@smartjmr.com — Paste this on the Demo Login screen!');
+    }
+    function openModal(plan) {
+      document.getElementById('selPlan').value = plan;
+      document.getElementById('orderModal').style.display = 'flex';
+    }
+    function closeModal() {
+      document.getElementById('orderModal').style.display = 'none';
+    }
+    function submitOrder(e) {
+      e.preventDefault();
+      const plan = document.getElementById('selPlan').value;
+      const name = document.getElementById('custName').value;
+      const comp = document.getElementById('custComp').value;
+      const city = document.getElementById('custCity').value;
+      const phone = document.getElementById('custPhone').value;
+      const email = document.getElementById('custEmail').value;
+
+      const subject = encodeURIComponent('SmartJMR Activation Request: ' + plan + ' - ' + comp);
+      const body = encodeURIComponent(
+        'Hello ScaleAxis Team,
+
+Please activate my SmartJMR account with the following details:
+
+' +
+        'Selected Plan: ' + plan + '
+' +
+        'Name: ' + name + '
+' +
+        'Company: ' + comp + '
+' +
+        'Site City / Location: ' + city + '
+' +
+        'Mobile / WhatsApp: ' + phone + '
+' +
+        'Admin Login Email: ' + email + '
+
+Thank you!'
+      );
+      window.location.href = 'mailto:team.scaleaxis@gmail.com?subject=' + subject + '&body=' + body;
+      closeModal();
+    }
+  </script>
+</body>
+</html>
