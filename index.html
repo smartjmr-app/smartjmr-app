@@ -183,11 +183,10 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
           <div class="fg">
             <label>Role *</label>
             <select id="tmRole">
-              <option value="Prepared_By">Prepared By (Level 1)</option>
-              <option value="Checked_By">Checked By (Level 2)</option>
-              <option value="Verified_By">Verified By (Level 3)</option>
-              <option value="Approved_By">Approved By (Level 4)</option>
-            </select>
+  <option value="Prepared_By">Prepared By (Level 1)</option>
+  <option value="Verified_By">Verified By (Level 2)</option>
+  <option value="Approved_By">Approved By (Level 3)</option>
+</select>
           </div>
           <div class="fg"><label>Admin?</label><select id="tmAdm"><option value="No">No</option><option value="Yes">Yes</option></select></div>
         </div>
@@ -310,7 +309,7 @@ const $ = id => document.getElementById(id);
 
 let DB = { projects: [], users: [], itemMaster: [], jmrHeaders: [], jmrItems: [], deductions: [] };
 let uRecs = [], uMail = localStorage.getItem('jmr_mail') || '', projFolder = 'In Progress';
-let items = [], sigs = { 1: '', 2: '', 3: '', 4: '' };
+let items = [], sigs = { 1: '', 2: '', 3: '' };
 
 document.addEventListener('keydown', e => {
   if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && ['I','J','C'].includes(e.key.toUpperCase())) ||
@@ -334,8 +333,8 @@ window.onload = async () => {
 
 const cls = id => $(id).classList.add('hidden');
 const uid = () => 'ID-' + Math.random().toString(36).slice(2, 9).toUpperCase();
-const normRole = r => ({ Contractor_Engg: 'Prepared_By', Contractor_PM: 'Checked_By', Client_Engg: 'Verified_By', Client_PM: 'Approved_By' }[r] || r);
-const roleLabel = r => ({ Prepared_By: 'Prepared By', Checked_By: 'Checked By', Verified_By: 'Verified By', Approved_By: 'Approved By' }[normRole(r)] || r);
+const normRole = r => ({ Contractor_Engg: 'Prepared_By', Contractor_PM: 'Verified_By', Client_PM: 'Approved_By' }[r] || r);
+const roleLabel = r => ({ Prepared_By: 'Prepared By', Verified_By: 'Verified By', Approved_By: 'Approved By' }[normRole(r)] || r);
 
 async function syncData(showSpin = true) {
   if (showSpin) $('ldr').classList.remove('hidden');
@@ -428,13 +427,13 @@ function myPending() {
 
     // 3. Do not notify the person who just submitted/signed at the current stage
     const isPreparerOnly = matchingRecs.every(u => normRole(u.Role) === 'Prepared_By');
-    if (j.Status === 'Pending Checked By' && isPreparerOnly && String(j.Prepared_Email).toLowerCase() === uMail) return false;
-    if (j.Status === 'Returned_Correction' && !matchingRecs.some(u => normRole(u.Role) === 'Prepared_By')) return false;
+  if (j.Status === 'Pending Verified By' && isPreparerOnly && String(j.Prepared_Email).toLowerCase() === uMail) return false;
+  if (j.Status === 'Returned_Correction' && !matchingRecs.some(u => normRole(u.Role) === 'Prepared_By')) return false;
 
     // 4. Notify all checking/verifying/approving members of this project (so skip-level works if someone is absent)
     if (String(j.Status).includes('Pending')) {
-      return matchingRecs.some(u => ['Checked_By', 'Verified_By', 'Approved_By'].includes(normRole(u.Role)));
-    }
+    return matchingRecs.some(u => ['Verified_By', 'Approved_By'].includes(normRole(u.Role)));
+  }
     return j.Status === 'Returned_Correction';
   });
 }
@@ -646,12 +645,11 @@ function openJMR(id = '') {
     $('retBanner').innerText = '⚠ Returned for Correction: ' + (h.Correction_Remarks || '');
     $('btnCorrResub').classList.toggle('hidden', h.Status !== 'Returned_Correction');
     $('mEntryBox').classList.toggle('hidden', h.Status === 'Approved');
-    sigs = {
-      1: h.Sign_1_Contractor_Engg || '',
-      2: h.Sign_2_Contractor_PM || '',
-      3: h.Sign_3_Client_Engg || '',
-      4: h.Sign_4_Client_PM || ''
-    };
+     sigs = {
+   1: h.Sign_1_Prepared_By || '',
+   2: h.Sign_2_Verified_By || '',
+   3: h.Sign_3_Approved_By || ''
+ };
 const canVoid = h.Status === 'Approved' && uRecs.some(u => normRole(u.Role) === 'Approved_By' || String(u.Is_Company_Admin).toLowerCase() === 'yes');
 sitePhotoData = h.Site_Photo || ''; renderSitePhoto();
     items = DB.jmrItems
@@ -941,9 +939,8 @@ function autoSignPad(n, roleKey) {
 function setupPads() {
   const roles = [
     { n: 1, k: 'Prepared_By', l: '1. Prepared By (Mandatory)' },
-    { n: 2, k: 'Checked_By', l: '2. Checked By' },
-    { n: 3, k: 'Verified_By', l: '3. Verified By' },
-    { n: 4, k: 'Approved_By', l: '4. Approved By (Final)' }
+    { n: 2, k: 'Verified_By', l: '2. Verified By' },
+    { n: 3, k: 'Approved_By', l: '3. Approved By (Final)' }
   ];
   $('sigPads').innerHTML = roles.map(r => {
     const ok = canSign(r.k);
@@ -978,11 +975,10 @@ let wasApproved = false;
 async function saveJMR(ov = null) {
   if (!sigs[1] && !ov) return alert('Level 1 (Prepared By) signature is mandatory!');
   let st = ov || $('jStBdg').innerText;
-  if (!ov) {
-    st = sigs[4] ? 'Approved' :
-         sigs[3] ? 'Pending Approved By' :
-         sigs[2] ? 'Pending Verified By' :
-         sigs[1] ? 'Pending Checked By' : 'Draft';
+    if (!ov) {
+    st = sigs[3] ? 'Approved' :
+         sigs[2] ? 'Pending Approved By' :
+         sigs[1] ? 'Pending Verified By' : 'Draft';
   }
   const now = new Date().toLocaleString();
   const header = {
@@ -991,8 +987,9 @@ async function saveJMR(ov = null) {
     Drawing_Ref: $('jDraw').value, RA_Bill_Tag: $('jRA').value, Prepared_By: $('jPrep').value, Prepared_Email: uMail,
     Status: st, Correction_Remarks: (ov === 'Returned_Correction' || ov === 'Cancelled') ? corrRemarks : '',
     Site_Photo: sitePhotoData,
-    Sign_1_Contractor_Engg: sigs[1], Date_1: sigs[1] ? now : '', Sign_2_Contractor_PM: sigs[2], Date_2: sigs[2] ? now : '',
-    Sign_3_Client_Engg: sigs[3], Date_3: sigs[3] ? now : '', Sign_4_Client_PM: sigs[4], Date_4: sigs[4] ? now : ''
+    Sign_1_Prepared_By: sigs[1], Date_1: sigs[1] ? now : '',
+    Sign_2_Verified_By: sigs[2], Date_2: sigs[2] ? now : '',
+    Sign_3_Approved_By: sigs[3], Date_3: sigs[3] ? now : ''
   };
   $('ldr').classList.remove('hidden');
   await fetch(API, { method: 'POST', body: JSON.stringify({ action: 'saveJMR', userEmail: uMail, header, items }) });
@@ -1016,7 +1013,7 @@ async function voidAndReissue() {
 
 function resubmitCorrected() {
   if (wasApproved) { $('jRev').value = (+$('jRev').value || 0) + 1; wasApproved = false; }
-  saveJMR('Pending Checked By');
+  saveJMR('Pending Verified By');
 }
 
 function retJMR() {
@@ -1106,15 +1103,14 @@ function prtPDF() {
       buildTag('tbody', '', sums)
     );
 
-    const sigLabels = ['Prepared By', 'Checked By', 'Verified By', 'Approved By'];
-  const sigBoxes = [1, 2, 3, 4].map((n, idx) => {
+      const sigLabels = ['Prepared By', 'Verified By', 'Approved By'];
+  const sigBoxes = [1, 2, 3].map((n, idx) => {
     const img = sigs[n]
       ? '<img src="' + sigs[n] + '" style="max-width:100%;height:68px;object-fit:contain;display:block;margin:0 auto">'
       : '<div style="height:68px"></div>';
     return buildTag('div', 'style="min-width:0;text-align:center"', img + '<hr style="margin:4px 0">' + sigLabels[idx]);
   }).join('');
-
-  const sigGrid = buildTag('div', 'style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px;text-align:center;font-size:12px"', sigBoxes);
+  const sigGrid = buildTag('div', 'style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:22px;text-align:center;font-size:12px"', sigBoxes);
 
   const thead = buildTag('thead', '', buildTag('tr', '',
     '<th>#</th><th>Work Item</th><th>Description</th><th>Grade</th><th>Loc</th><th>Nos</th><th>L</th><th>W</th><th>H</th><th>Gross</th><th>Ded</th><th>Net</th><th>Unit</th>'
@@ -1241,15 +1237,15 @@ function buildSingleJMRHtml(j, jItems) {
     ? '<div style="margin-top:6px;font-size:11px;font-style:italic;color:#334155">(Note: Site Proof Photo is attached to this JMR — view full image in SmartJMR App)</div>'
     : '';
 
-  const jSigs = [j.Sign_1_Contractor_Engg, j.Sign_2_Contractor_PM, j.Sign_3_Client_Engg, j.Sign_4_Client_PM];
-  const sigLabels = ['Prepared By', 'Checked By', 'Verified By', 'Approved By'];
-  const sigBoxes = [0, 1, 2, 3].map(idx => {
+    const jSigs = [j.Sign_1_Prepared_By, j.Sign_2_Verified_By, j.Sign_3_Approved_By];
+  const sigLabels = ['Prepared By', 'Verified By', 'Approved By'];
+  const sigBoxes = [0, 1, 2].map(idx => {
     const img = jSigs[idx]
       ? '<img src="' + jSigs[idx] + '" style="max-width:100%;height:68px;object-fit:contain;display:block;margin:0 auto">'
       : '<div style="height:68px"></div>';
     return buildTag('div', 'style="min-width:0;text-align:center"', img + '<hr style="margin:4px 0">' + sigLabels[idx]);
   }).join('');
-  const sigGrid = buildTag('div', 'style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px;text-align:center;font-size:12px"', sigBoxes);
+  const sigGrid = buildTag('div', 'style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:22px;text-align:center;font-size:12px"', sigBoxes);
 
   return hdrBox + tbl + sumTbl + attNote + sigGrid;
 }
