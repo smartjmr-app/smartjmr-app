@@ -1,383 +1,1497 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SmartJMR — Digital Measurement Book (MB) &amp; JMR Software</title>
-  <meta name="description" content="Replace manual site Measurement Books (MB) and slow Excel billing with SmartJMR. 3-tier digital sign-off, deduction calculations, 1-click A4 PDF &amp; Excel export." />
-  <style>
-    :root {
-      --primary: #0f172a;
-      --accent: #2563eb;
-      --green: #16a34a;
-      --bg: #f8fafc;
-      --card: #ffffff;
-      --text: #1e293b;
-      --muted: #64748b;
-      --border: #e2e8f0;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); line-height: 1.6; }
-    a { text-decoration: none; }
-
-    header {
-      background: #ffffff; border-bottom: 1px solid var(--border);
-      position: sticky; top: 0; z-index: 100; padding: 14px 20px;
-    }
-    .nav-wrap {
-      max-width: 1120px; margin: auto; display: flex; align-items: center; justify-content: space-between;
-    }
-    .logo { font-size: 1.45rem; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 8px; }
-    .logo span { background: var(--accent); color: #fff; padding: 3px 9px; border-radius: 6px; font-size: 0.9rem; }
-    .nav-links { display: flex; gap: 22px; align-items: center; }
-    .nav-links a { color: var(--text); font-weight: 600; font-size: 0.95rem; }
-    .nav-links a:hover { color: var(--accent); }
-    .btn-sm {
-      background: var(--accent); color: #fff !important; padding: 9px 18px; border-radius: 8px; font-weight: 600;
-    }
-
-    .hero {
-      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
-      color: #fff; padding: 70px 20px; text-align: center;
-    }
-    .hero-inner { max-width: 850px; margin: auto; }
-    .badge {
-      display: inline-block; background: rgba(255,255,255,0.14); color: #93c5fd;
-      padding: 6px 14px; border-radius: 99px; font-size: 0.85rem; font-weight: 600; margin-bottom: 18px;
-    }
-    .hero h1 { font-size: 2.5rem; line-height: 1.2; margin-bottom: 18px; font-weight: 800; }
-    .hero p { font-size: 1.15rem; color: #cbd5e1; margin-bottom: 30px; max-width: 700px; margin-inline: auto; }
-    .hero-btns { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
-    .btn-primary {
-      background: #22c55e; color: #052e16; font-weight: 800; padding: 14px 28px;
-      border-radius: 10px; font-size: 1.05rem; border: none; cursor: pointer; display: inline-block;
-    }
-    .btn-primary:hover { background: #16a34a; color: #fff; }
-    .btn-outline {
-      background: rgba(255,255,255,0.1); color: #fff; font-weight: 700; padding: 14px 28px;
-      border-radius: 10px; font-size: 1.05rem; border: 1.5px solid rgba(255,255,255,0.35); cursor: pointer;
-    }
-    .btn-outline:hover { background: rgba(255,255,255,0.2); }
-    .demo-box {
-      margin-top: 24px; background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(255,255,255,0.2);
-      display: inline-flex; align-items: center; gap: 12px; padding: 10px 18px; border-radius: 10px; font-size: 0.92rem;
-    }
-    .copy-btn {
-      background: #3b82f6; color: #fff; border: none; padding: 5px 10px; border-radius: 6px; cursor: pointer; font-weight: 600;
-    }
-
-    .sec-wrap { padding: 64px 20px; max-width: 1120px; margin: auto; }
-    .sec-title { text-align: center; margin-bottom: 44px; }
-    .sec-title h2 { font-size: 2rem; color: var(--primary); margin-bottom: 10px; font-weight: 800; }
-    .sec-title p { color: var(--muted); font-size: 1.05rem; max-width: 650px; margin: auto; }
-
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 24px; }
-    .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 26px;
-      box-shadow: 0 4px 12px rgba(15,23,42,0.04);
-    }
-    .card h3 { font-size: 1.2rem; margin-bottom: 10px; color: var(--primary); }
-    .card p { color: var(--muted); font-size: 0.96rem; }
-    .icon-circle {
-      width: 46px; height: 46px; background: #eff6ff; color: var(--accent); border-radius: 10px;
-      display: flex; align-items: center; justify-content: center; font-size: 1.4rem; margin-bottom: 16px; font-weight: 700;
-    }
-
-    .profit-bg { background: #eff6ff; padding: 64px 20px; }
-    .profit-inner { max-width: 1120px; margin: auto; }
-    .profit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 20px; }
-    .stat-card {
-      background: #ffffff; border-left: 5px solid var(--accent); padding: 22px; border-radius: 12px;
-      box-shadow: 0 4px 10px rgba(0,0,0,0.03);
-    }
-    .stat-num { font-size: 2rem; font-weight: 800; color: var(--accent); }
-    .stat-lbl { font-weight: 700; color: var(--primary); margin-top: 4px; }
-    .stat-desc { font-size: 0.9rem; color: #475569; margin-top: 6px; }
-
-    .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 22px; }
-    .price-card {
-      background: #fff; border: 1.5px solid var(--border); border-radius: 16px; padding: 28px 22px;
-      display: flex; flex-direction: column; justify-content: space-between; position: relative;
-    }
-    .price-card.popular { border-color: var(--accent); box-shadow: 0 12px 28px rgba(37,99,235,0.12); }
-    .pop-tag {
-      position: absolute; top: -13px; right: 20px; background: var(--accent); color: #fff;
-      font-size: 0.78rem; font-weight: 700; padding: 4px 12px; border-radius: 99px;
-    }
-    .plan-name { font-size: 1.15rem; font-weight: 800; color: var(--primary); }
-    .plan-price { font-size: 2rem; font-weight: 800; color: var(--primary); margin: 12px 0 4px; }
-    .plan-price span { font-size: 0.95rem; font-weight: 600; color: #64748b; }
-    .plan-sub { font-size: 0.85rem; color: var(--muted); margin-bottom: 18px; }
-    .plan-list { list-style: none; margin-bottom: 24px; }
-    .plan-list li { padding: 7px 0; font-size: 0.94rem; border-bottom: 1px dashed #f1f5f9; }
-    .plan-list li::before { content: "✓ "; color: var(--green); font-weight: 800; }
-    .btn-plan {
-      width: 100%; padding: 12px; border-radius: 9px; border: none; font-weight: 700; font-size: 0.98rem;
-      cursor: pointer; background: var(--primary); color: #fff;
-    }
-    .price-card.popular .btn-plan { background: var(--accent); }
-    .btn-green { background: var(--green) !important; font-size: 1rem; }
-
-    .modal-bg {
-      display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.65);
-      align-items: center; justify-content: center; z-index: 999; padding: 16px;
-    }
-    .modal {
-      background: #fff; border-radius: 16px; max-width: 450px; width: 100%; padding: 28px; position: relative;
-    }
-    .close-x {
-      position: absolute; top: 14px; right: 16px; font-size: 1.4rem; cursor: pointer; border: none; background: none; color: var(--muted);
-    }
-    .form-grp { margin-bottom: 14px; }
-    .form-grp label { display: block; font-size: 0.88rem; font-weight: 700; margin-bottom: 5px; }
-    .form-grp input {
-      width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.95rem;
-    }
-    .readonly-inp { background: #f1f5f9; font-weight: 700; }
-
-    footer { background: var(--primary); color: #94a3b8; text-align: center; padding: 36px 20px; font-size: 0.92rem; }
-    footer strong { color: #fff; }
-    footer a { color: #60a5fa; font-weight: 700; }
-
-    @media (max-width: 680px) {
-      .hero h1 { font-size: 1.85rem; }
-      .nav-links { display: none; }
-    }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<meta name="theme-color" content="#0f294a" />
+<title>SmartJMR</title>
+<style>
+:root{--navy:#0f294a;--blue:#1e3a8a;--amber:#f59e0b;--green:#10b981;--red:#ef4444;--bg:#f1f5f9}
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif}
+html,body{overflow-x:hidden;background:#cbd5e1;color:#1e293b}
+body{display:flex;justify-content:center;min-height:100vh}
+.app{width:100%;max-width:500px;background:var(--bg);min-height:100vh;padding-bottom:76px;position:relative;overflow-x:hidden}
+.hdr{background:linear-gradient(135deg,#0f294a,#1e3a8a);color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:30}
+.hbtn{position:relative;background:rgba(255,255,255,.15);border:none;color:#fff;width:34px;height:34px;border-radius:50%;cursor:pointer;margin-left:5px}
+.nbadge{position:absolute;top:-3px;right:-3px;background:var(--red);color:#fff;font-size:10px;padding:1px 5px;border-radius:10px}
+.bnav{position:fixed;bottom:0;width:100%;max-width:500px;background:#fff;border-top:1px solid #cbd5e1;display:flex;justify-content:space-around;padding:8px 0;z-index:30}
+.nbtn{background:none;border:none;color:#64748b;display:flex;flex-direction:column;align-items:center;font-size:11px;font-weight:600;cursor:pointer}
+.nbtn.active{color:var(--blue);font-weight:700}
+.box{padding:12px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.kpi{background:#fff;padding:10px;border-radius:10px;border-left:4px solid var(--blue)}
+.kpi.amb{border-left-color:var(--amber)}.kpi.grn{border-left-color:var(--green)}
+.card{background:#fff;border-radius:12px;padding:12px;margin-bottom:10px;border:1px solid #e2e8f0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.bdg{padding:3px 8px;border-radius:10px;font-size:10px;font-weight:700;background:#e2e8f0}
+.bdg-a{background:#fef3c7;color:#92400e}.bdg-g{background:#d1fae5;color:#065f46}.bdg-r{background:#fee2e2;color:#991b1b}
+.fg{margin-bottom:9px}
+label{display:block;font-size:11px;font-weight:700;color:#475569;margin-bottom:3px}
+input,select{width:100%;min-width:0;padding:9px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;background:#fff}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.btn{background:var(--blue);color:#fff;border:none;padding:10px 12px;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer;width:100%}
+.bsm{padding:7px 10px;font-size:12px;width:auto}
+.bout{background:#fff;color:var(--blue);border:1.5px solid var(--blue)}
+.bgrn{background:#059669}.bamb{background:#d97706}.bdrk{background:#334155}
+.chks{display:flex;flex-wrap:wrap;gap:6px}
+.pill{display:flex;align-items:center;gap:4px;background:#f8fafc;border:1px solid #cbd5e1;padding:5px 8px;border-radius:6px;font-size:12px}
+.pill input{width:auto}
+.sbox{border:1px solid #cbd5e1;border-radius:8px;padding:8px;margin-bottom:8px;background:#f8fafc}
+.sbox.lck{opacity:.6;background:#e2e8f0}
+canvas.pad{width:100%;height:95px;background:#fff;border:1px dashed #94a3b8;border-radius:6px;touch-action:none;display:block}
+.simg{width:100%;height:95px;object-fit:contain;background:#fff;border-radius:6px}
+.mdl{position:fixed;inset:0;background:rgba(15,23,42,.65);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.mbody{background:#fff;width:100%;max-width:500px;border-radius:16px 16px 0 0;padding:16px;max-height:92vh;overflow-y:auto;overflow-x:hidden}
+.ldr{position:fixed;inset:0;background:rgba(15,23,42,.7);color:#fff;z-index:60;display:flex;align-items:center;justify-content:center;font-weight:700}
+.hidden{display:none!important}
+@page { size: A4; margin: 0; }
+@media print {
+  body * { visibility: hidden !important; }
+  #printArea, #printArea * { visibility: visible !important; }
+  #printArea { display: block !important; position: absolute; left: 0; top: 0; width: 100%; padding: 14mm; background: #fff; }
+}
+#printArea{display:none}
+table.a4{width:100%;border-collapse:collapse;margin:12px 0;font-size:13px}
+table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left}
+</style>
 </head>
-<body>
-
-  <header>
-    <div class="nav-wrap">
-      <div class="logo">SmartJMR <span>PRO</span></div>
-      <div class="nav-links">
-        <a href="#how">How It Works</a>
-        <a href="#profit">Why SmartJMR</a>
-        <a href="#pricing">Pricing</a>
-        <a href="https://smartjmr-app.github.io/demo/" target="_blank" class="btn-sm">Live Demo</a>
-      </div>
+<body oncontextmenu="return false">
+<div class="app" id="appRoot">
+  <header id="topHdr" class="hdr hidden">
+    <div style="display:flex;align-items:center;gap:10px;min-width:0">
+      <svg width="34" height="34" viewBox="0 0 64 64" style="flex-shrink:0">
+        <rect width="64" height="64" rx="14" fill="#0f294a"/>
+        <path d="M12 14V52H50Z" fill="#1e3a8a" stroke="#38bdf8" stroke-width="3.5" stroke-linejoin="round"/>
+        <path d="M19 31V45H33Z" fill="#0f294a"/>
+        <rect x="33" y="10" width="21" height="26" rx="3.5" fill="#f59e0b" stroke="#0f294a" stroke-width="2"/>
+        <path d="M38 17H49M38 22H49" stroke="#0f294a" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M39 28L42 31L49 25" stroke="#0f294a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      </svg>
+      <div id="compTitle" style="font-weight:800;font-size:16px">SmartJMR</div>
+    </div>
+    <div style="flex-shrink:0">
+      <button class="hbtn" title="Pending Approval Alerts" onclick="openNotif()">🔔<span id="nCnt" class="nbadge hidden">0</span></button>
+<button class="hbtn" title="Sync Data with Google Sheet" onclick="syncData(true)">↻</button>
+<button class="hbtn" title="Sign Out" onclick="logout()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg></button>
     </div>
   </header>
-
-  <div class="hero">
-    <div class="hero-inner">
-      <div class="badge">Built for Civil Construction &amp; Engineering Teams</div>
-      <h1>Stop Rewriting Site Measurement Books (MB) Into Excel.</h1>
-      <p>Record site measurements with deductions on mobile, get 3-level digital sign-offs, attach photo proof, and export print-ready A4 PDFs &amp; Excel in 1 click.</p>
-      <div class="hero-btns">
-        <a href="https://smartjmr-app.github.io/demo/" target="_blank" class="btn-primary">Try Live Interactive Demo</a>
-        <button class="btn-outline" onclick="openModal('Free Trial (10 JMRs Free)')">Start 10-JMR Free Trial</button>
+  <div id="ldr" class="ldr hidden">⏳ Syncing...</div>
+  <section id="loginScr" style="min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:20px;background:linear-gradient(180deg,#0f294a 42%,#f1f5f9 42%)">
+    <div class="card" style="padding:26px">
+      <div style="text-align:center;margin-bottom:14px">
+        <svg width="58" height="58" viewBox="0 0 64 64">
+          <rect width="64" height="64" rx="16" fill="#0f294a"/>
+          <path d="M12 14V52H50Z" fill="#1e3a8a" stroke="#38bdf8" stroke-width="3.5" stroke-linejoin="round"/>
+          <path d="M19 31V45H33Z" fill="#0f294a"/>
+          <rect x="33" y="10" width="21" height="26" rx="3.5" fill="#f59e0b" stroke="#0f294a" stroke-width="2"/>
+          <path d="M38 17H49M38 22H49" stroke="#0f294a" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M39 28L42 31L49 25" stroke="#0f294a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        </svg>
+        <h2 style="font-size:22px;margin-top:8px;color:#0f294a">SmartJMR</h2>
+        <p style="font-size:12px;color:#64748b">Sign in with your email</p>
       </div>
-      <div class="demo-box">
-        <span>Demo Login Email: <strong>demo@smartjmr.com</strong></span>
-        <button class="copy-btn" onclick="copyDemo()">Copy</button>
+      <div class="fg"><input id="lEmail" type="email" placeholder="name@company.com" /></div>
+      <button class="btn" onclick="doLogin()">Sign In</button>
+    </div>
+  </section>
+  <main id="appMain" class="box hidden">
+    <div id="tabJMR">
+      <div class="kpis">
+        <div class="kpi"><div style="font-size:10px;color:#64748b;font-weight:700">TOTAL</div><div id="kTot" style="font-size:20px;font-weight:800">0</div></div>
+        <div class="kpi amb"><div style="font-size:10px;color:#64748b;font-weight:700">PENDING</div><div id="kPen" style="font-size:20px;font-weight:800;color:#d97706">0</div></div>
+        <div class="kpi grn"><div style="font-size:10px;color:#64748b;font-weight:700">APPROVED</div><div id="kApp" style="font-size:20px;font-weight:800;color:#059669">0</div></div>
+      </div>
+      <div class="row" style="margin-bottom:8px">
+        <select id="stFilt" onchange="onStatusFilterChange()" style="width:52%">
+          <option value="ALL">All Statuses</option>
+          <option value="PENDING">Pending Approval</option>
+          <option value="Draft">Drafts</option>
+          <option value="Approved">Approved</option>
+          <option value="Returned_Correction">Returned</option>
+        </select>
+        <button class="btn bsm" onclick="openJMR()">+ Create New JMR</button>
+      </div>
+      <div class="fg" style="display:flex;gap:6px;align-items:center">
+  <input id="srchBox" oninput="renderJMR()" placeholder="🔍 Search JMR, tower, contractor..." style="flex:1" />
+  <input type="date" id="fDate" onchange="renderJMR()" title="Filter by JMR Date" style="width:132px;padding:9px 6px;font-size:12px" />
+  <button type="button" id="clrDateBtn" onclick="$('fDate').value='';renderJMR()" title="Clear Date" style="display:none;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;cursor:pointer;font-weight:700">✕</button>
+</div>
+      <div class="g3" style="margin-bottom:8px">
+        <select id="fProj" onchange="renderJMR()" style="padding:6px;font-size:12px"><option value="">All Projects</option></select>
+        <select id="fZone" onchange="renderJMR()" style="padding:6px;font-size:12px"><option value="">All Towers</option></select>
+        <select id="fRA" onchange="renderJMR()" style="padding:6px;font-size:12px"><option value="">All RA Bills</option></select>
+      </div>
+      <div class="g2" style="margin-bottom:10px">
+  <button type="button" class="btn bdrk bsm" style="width:100%" onclick="printSelectedPDF()">🖨️ A4 PDF <span id="selCnt1"></span></button>
+  <button type="button" class="btn bgrn bsm" style="width:100%" onclick="exportSelectedExcel()">📊 Export Excel <span id="selCnt2"></span></button>
+</div>
+      <div id="jmrList"></div>
+    </div>
+
+    <div id="tabProjects" class="hidden">
+      <div class="row" style="margin-bottom:10px">
+        <div class="g2" style="width:72%">
+          <button id="fldInProg" class="btn bsm" onclick="swProjFolder('In Progress')">📁 In Progress</button>
+          <button id="fldComp" class="btn bout bsm" onclick="swProjFolder('Completed')">✅ Completed</button>
+        </div>
+        <button id="btnNewP" class="btn bsm hidden" onclick="openProj()">+ New</button>
+      </div>
+      <div id="projList"></div>
+    </div>
+
+    <div id="tabTeam" class="hidden">
+      <h3 style="font-size:15px;margin-bottom:8px">In Progress Projects — Team Mapping</h3>
+      <div id="teamProjList"></div>
+    </div>
+  </main>
+
+  <nav id="bNav" class="bnav hidden">
+    <button id="navJMR" class="nbtn active" onclick="swTab('JMR')"><span>📋</span>JMR List</button>
+    <button id="navProjects" class="nbtn" onclick="swTab('Projects')"><span>🏢</span>Projects</button>
+    <button id="navTeam" class="nbtn hidden" onclick="swTab('Team')"><span>👥</span>Manage Team</button>
+  </nav>
+  <div id="pMdl" class="mdl hidden">
+    <div class="mbody">
+      <div class="row" style="margin-bottom:10px"><h3>Project Details</h3><button onclick="cls('pMdl')" style="border:none;background:none;font-size:18px">✕</button></div>
+      <input type="hidden" id="epId" /><input type="hidden" id="epStatus" value="In Progress" />
+      <div class="g2">
+        <div class="fg"><label>Project Name *</label><input id="pName" /></div>
+        <div class="fg"><label>Project Code *</label><input id="pCode" placeholder="GV2" /></div>
+      </div>
+      <div class="g2">
+        <div class="fg"><label>Company Name</label><input id="pComp" /></div>
+        <div class="fg"><label>Location</label><input id="pLoc" /></div>
+      </div>
+      <div class="fg"><label>Towers / Zones (comma separated) *</label><input id="pZones" placeholder="Tower 1, Tower 2" /></div>
+      <div class="fg"><label>Contractors (comma separated) *</label><input id="pCont" placeholder="AB Engineers, Metro" /></div>
+      <button class="btn" onclick="saveProj()">Save Project</button>
+    </div>
+  </div>
+
+  <div id="tMdl" class="mdl hidden">
+    <div class="mbody">
+      <div class="row" style="margin-bottom:10px"><h3 id="tmTitle">Team</h3><button onclick="cls('tMdl')" style="border:none;background:none;font-size:18px">✕</button></div>
+      <input type="hidden" id="tmProjId" />
+      <div class="card" style="background:#f8fafc">
+        <div class="g2">
+          <div class="fg"><label>Name *</label><input id="tmName" /></div>
+          <div class="fg"><label>Email *</label><input id="tmEmail" type="email" /></div>
+        </div>
+        <div class="g2">
+          <div class="fg">
+            <label>Role *</label>
+            <select id="tmRole">
+  <option value="Prepared_By">Prepared By (Level 1)</option>
+  <option value="Verified_By">Verified By (Level 2)</option>
+  <option value="Approved_By">Approved By (Level 3)</option>
+</select>
+          </div>
+          <div class="fg"><label>Admin?</label><select id="tmAdm"><option value="No">No</option><option value="Yes">Yes</option></select></div>
+        </div>
+        <div class="fg"><label>Assigned Towers:</label><div id="zChks" class="chks"></div></div>
+        <div class="fg"><label>Assigned Contractors:</label><div id="cChks" class="chks"></div></div>
+        <button class="btn" onclick="saveMember()">Save Team Member</button>
+      </div>
+      <div id="memList"></div>
+    </div>
+  </div>
+  <div id="jMdl" class="mdl hidden">
+    <div class="mbody">
+      <div class="row" style="margin-bottom:8px">
+        <div><h3>JMR Entry</h3><span id="jStBdg" class="bdg bdg-a">Draft</span></div>
+        <button onclick="cls('jMdl')" style="border:none;background:none;font-size:18px">✕</button>
+      </div>
+      <div class="g3" style="margin-bottom:10px;text-align:center;font-size:11px;font-weight:700">
+        <div id="st1" style="padding:5px;border-bottom:2px solid var(--blue);color:var(--blue)">1. Details</div>
+        <div id="st2" style="padding:5px;border-bottom:2px solid #cbd5e1;color:#64748b">2. Measure</div>
+        <div id="st3" style="padding:5px;border-bottom:2px solid #cbd5e1;color:#64748b">3. Sign</div>
+      </div>
+      <input type="hidden" id="jId" /><input type="hidden" id="jRev" value="0" />
+
+      <div id="jPg1">
+        <div id="retBanner" class="card hidden" style="background:#fee2e2;color:#991b1b;font-size:12px"></div>
+        <div class="fg"><label>Project *</label><select id="jProj" onchange="onJProj()"></select></div>
+        <div class="g2">
+          <div class="fg"><label>Date *</label><input id="jDate" type="date" /></div>
+          <div class="fg"><label>Tower / Zone *</label><select id="jZone" onchange="genNo()"></select></div>
+        </div>
+        <div class="g2">
+          <div class="fg"><label>Contractor *</label><select id="jCont" onchange="genNo()"></select></div>
+          <div class="fg"><label>JMR No</label><input id="jNo" /></div>
+        </div>
+        <div class="g2">
+          <div class="fg"><label>Prepared By *</label><input id="jPrep" /></div>
+          <div class="fg"><label>Drawing Ref</label><input id="jDraw" /></div>
+        </div>
+        <div id="raTagBox" class="fg hidden"><label>RA Bill Tag (Billing Only)</label><input id="jRA" placeholder="e.g. RA-01" /></div>
+        <button class="btn" onclick="goPg(2)">Next: Measurements →</button>
+      </div>
+
+      <div id="jPg2" class="hidden">
+        <div id="mEntryBox" class="card" style="background:#f8fafc">
+          <div class="g2">
+            <div class="fg"><label>Work Item</label><select id="mItem" onchange="onItemChg()"></select></div>
+            <div class="fg">
+              <label>Unit (Editable)</label>
+              <select id="mUnit"><option>Sq.m</option><option>Sq.ft</option><option>Cu.m</option><option>Cu.ft</option><option>Rmt</option><option>Rft</option><option>Nos</option><option>Kg</option></select>
+            </div>
+          </div>
+          <div id="custBox" class="fg hidden"><label>Custom Item Name</label><input id="mCust" oninput="autoDetectUnitGrade(this.value)" /></div>
+          <div class="g2">
+            <div class="fg"><label>Grade / Ratio</label><input id="mGrade" placeholder="e.g. M25 or 1:6" /></div>
+            <div class="fg"><label>Location</label><input id="mLoc" placeholder="e.g. 3rd Flr Slab" /></div>
+          </div>
+          <div class="fg"><label>Description</label><input id="mDesc" oninput="autoDetectUnitGrade(this.value)" /></div>
+          <div class="g4" style="margin-bottom:6px">
+            <div><label>Nos</label><input id="mNos" type="number" step="0.001" value="1" /></div>
+            <div><label>L</label><input id="mLen" type="number" step="0.001" /></div>
+            <div><label>B</label><input id="mBrd" type="number" step="0.001" /></div>
+            <div><label>H</label><input id="mHgt" type="number" step="0.001" value="1" /></div>
+          </div>
+          <div style="background:#fee2e2;padding:8px;border-radius:6px;margin-bottom:8px">
+            <label style="color:#991b1b">Deduction Items (Doors, Windows, Cutouts):</label>
+            <input id="dDesc" placeholder="Deduction Name (e.g. Door D1)" style="padding:5px;font-size:12px;margin-bottom:4px" />
+            <div class="g4" style="margin-bottom:5px">
+              <input id="dNos" type="number" step="0.001" placeholder="Nos" style="padding:5px;font-size:12px" />
+              <input id="dLen" type="number" step="0.001" placeholder="L" style="padding:5px;font-size:12px" />
+              <input id="dBrd" type="number" step="0.001" placeholder="B" style="padding:5px;font-size:12px" />
+              <input id="dHgt" type="number" step="0.001" placeholder="H" style="padding:5px;font-size:12px" />
+            </div>
+            <button type="button" class="btn bsm" style="background:#b91c1c;width:100%;font-size:11px;padding:5px" onclick="addDed()">+ Add Deduction</button>
+            <div id="dedList" style="margin-top:5px"></div>
+          </div>
+          <div class="g2">
+  <button type="button" class="btn bgrn bsm" style="width:100%" onclick="addRow(false)">✓ Save Item</button>
+  <button type="button" class="btn bout bsm" style="width:100%" onclick="addRow(true)">+ Add New Row</button>
+</div>
+        </div>
+<div style="background:#f8fafc;border:1px dashed #94a3b8;padding:8px;border-radius:6px;margin-bottom:8px">
+  <label style="font-size:11px;font-weight:700;color:#0f294a">📷 Site Proof Photo (Optional):</label>
+  <input type="file" id="jPhotoInp" accept="image/*" capture="environment" onchange="handleSitePhoto(this)" style="font-size:11px;margin-top:4px" />
+  <div id="jPhotoPrev" style="margin-top:6px"></div>
+</div>
+        <div id="recItems" style="margin-bottom:10px"></div>
+        <div class="g2">
+          <button type="button" class="btn bout" onclick="goPg(1)">← Prev</button>
+          <button type="button" class="btn" onclick="goPg(3)">Next: Signatures →</button>
+        </div>
+      </div>
+
+      <div id="jPg3" class="hidden">
+        <div id="sigPads"></div>
+        <button id="btnCorrResub" type="button" class="btn hidden" style="margin-bottom:8px" onclick="resubmitCorrected()">✓ Mark as Corrected & Resubmit</button>
+        <div class="g2" style="margin-top:6px">
+          <button type="button" class="btn bout" onclick="goPg(2)">← Prev</button>
+          <button type="button" class="btn bgrn" onclick="saveJMR()">Save & Update</button>
+        </div>
+        <div class="g2" style="margin-top:6px">
+          <button type="button" class="btn bamb bsm" style="width:100%" onclick="retJMR()">↺ Return for Correction</button>
+          <button type="button" class="btn bdrk bsm" style="width:100%" onclick="prtPDF()">🖨️ A4 PDF</button>
+        </div>
       </div>
     </div>
   </div>
 
-  <div class="sec-wrap" id="how">
-    <div class="sec-title">
-      <h2>How SmartJMR Works on Site</h2>
-      <p>Simple enough for any site engineer — structured enough for corporate billing audits.</p>
-    </div>
-    <div class="grid-3">
-      <div class="card">
-        <div class="icon-circle">1</div>
-        <h3>Mobile Site Entry &amp; Deductions</h3>
-        <p>Enter Nos &times; L &times; W &times; H directly from site. Add multiple window/door/cutout deductions — Net Qty &amp; Item-wise Summaries calculate automatically.</p>
-      </div>
-      <div class="card">
-        <div class="icon-circle">2</div>
-        <h3>3-Tier Digital Approval Workflow</h3>
-        <p>Built-in Maker-Checker flow: <strong>Prepared By &rarr; Verified By &rarr; Approved By</strong> with digital sign stamps and Revision tracking (Rev-01, 02).</p>
-      </div>
-      <div class="card">
-        <div class="icon-circle">3</div>
-        <h3>1-Click A4 PDF &amp; Multi-Tab Excel</h3>
-        <p>Select single or multiple approved JMRs and export corporate-grade A4 PDFs or bordered Excel sheets (with red deduction rows) ready for RA Bills.</p>
-      </div>
+  <div id="nMdl" class="mdl hidden">
+    <div class="mbody">
+      <div class="row" style="margin-bottom:10px"><h3>Pending Alerts</h3><button onclick="cls('nMdl')" style="border:none;background:none;font-size:18px">✕</button></div>
+      <div id="nList"></div>
     </div>
   </div>
-
-  <div class="profit-bg" id="profit">
-    <div class="profit-inner">
-      <div class="sec-title">
-        <h2>How SmartJMR Increases Your Project Profitability</h2>
-        <p>Eliminate billing delays, calculation disputes, and double data-entry overhead.</p>
-      </div>
-      <div class="profit-grid">
-        <div class="stat-card">
-          <div class="stat-num">80%</div>
-          <div class="stat-lbl">Faster RA Bill Preparation</div>
-          <div class="stat-desc">No more spending nights copying handwritten MB diaries into Excel sheets.</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-num">0%</div>
-          <div class="stat-lbl">Calculation &amp; Deduction Errors</div>
-          <div class="stat-desc">Automated gross, deduction, and net quantity totals prevent over/under-billing.</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-num">3x</div>
-          <div class="stat-lbl">Quicker Signature Sign-Offs</div>
-          <div class="stat-desc">Approvers verify photo proof and sign digitally from office or site in seconds.</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-num">100%</div>
-          <div class="stat-lbl">Isolated Company Data</div>
-          <div class="stat-desc">Every organization gets a dedicated database and private web link.</div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="sec-wrap" id="pricing">
-    <div class="sec-title">
-      <h2>Simple, Transparent Pricing Plans</h2>
-      <p>Start with a zero-risk Free Trial on your ongoing site. Upgrade anytime.</p>
-    </div>
-    <div class="pricing-grid">
-      <div class="price-card">
-        <div>
-          <div class="plan-name">1. Free Trial</div>
-          <div class="plan-price">&#8377;0</div>
-          <div class="plan-sub">Test on 1 live site — no card needed</div>
-          <ul class="plan-list">
-            <li>Up to <strong>10 JMRs</strong> included</li>
-            <li>1 Active Project / Site</li>
-            <li>Up to 5 Team Users</li>
-            <li>A4 PDF &amp; Excel Export</li>
-          </ul>
-        </div>
-        <button class="btn-plan" onclick="openModal('Free Trial (10 JMRs Free)')">Start Free Trial</button>
-      </div>
-
-      <div class="price-card">
-        <div>
-          <div class="plan-name">2. Basic Pack</div>
-          <div class="plan-price">&#8377;999 <span>/ mo</span></div>
-          <div class="plan-sub">or &#8377;9,999 / year (Save 2 months)</div>
-          <ul class="plan-list">
-            <li><strong>Unlimited JMRs</strong></li>
-            <li>1 Project / Site</li>
-            <li>Up to 5 Users (Engg + Approvers)</li>
-            <li>Site Photo Proof &amp; Revisions</li>
-          </ul>
-        </div>
-        <button class="btn-plan" onclick="openModal('Basic Pack (Rs 999/mo or Rs 9,999/yr)')">Buy Basic Plan</button>
-      </div>
-
-      <div class="price-card popular">
-        <div class="pop-tag">MOST POPULAR</div>
-        <div>
-          <div class="plan-name">3. Pro Pack</div>
-          <div class="plan-price">&#8377;2,499 <span>/ mo</span></div>
-          <div class="plan-sub">or &#8377;24,999 / year (Save &#8377;5,000)</div>
-          <ul class="plan-list">
-            <li><strong>Unlimited JMRs</strong></li>
-            <li>Up to <strong>3 Projects / Towers</strong></li>
-            <li>Up to <strong>15 Users</strong> across teams</li>
-            <li>Dedicated Private Company Link</li>
-          </ul>
-        </div>
-        <button class="btn-plan" onclick="openModal('Pro Pack (Rs 2,499/mo or Rs 24,999/yr)')">Buy Pro Plan</button>
-      </div>
-
-      <div class="price-card">
-        <div>
-          <div class="plan-name">4. Enterprise Pack</div>
-          <div class="plan-price">&#8377;39,999 <span>/ yr</span></div>
-          <div class="plan-sub">Complete multi-site billing control</div>
-          <ul class="plan-list">
-            <li><strong>Unlimited Projects &amp; Sites</strong></li>
-            <li><strong>Unlimited Users</strong> &amp; Teams</li>
-            <li>Priority Setup &amp; Custom Branding</li>
-            <li>Dedicated Onboarding Support</li>
-          </ul>
-        </div>
-        <button class="btn-plan" onclick="openModal('Enterprise Pack (Rs 39,999/yr)')">Buy Enterprise Plan</button>
-      </div>
-    </div>
-  </div>
-
-  <footer>
-    <p><strong>SmartJMR</strong> by <strong>ScaleAxis</strong> — Digital Construction Measurement &amp; Billing Platform</p>
-    <p style="margin-top:8px;">For Enquiries, Quotations &amp; Onboarding: <a href="mailto:team.scaleaxis@gmail.com">team.scaleaxis@gmail.com</a></p>
-    <p style="margin-top:12px; font-size:0.82rem;">&copy; 2026 ScaleAxis. All rights reserved.</p>
-  </footer>
-
-  <div class="modal-bg" id="orderModal">
-    <div class="modal">
-      <button class="close-x" onclick="closeModal()">&times;</button>
-      <h3 style="margin-bottom:6px; color:var(--primary);">Activate Your SmartJMR Account</h3>
-      <p style="font-size:0.88rem; color:var(--muted); margin-bottom:16px;">Fill your details below. Our ScaleAxis team will set up your private company portal &amp; share activation details via email.</p>
-      <form onsubmit="submitOrder(event)">
-        <div class="form-grp">
-          <label>Selected Plan</label>
-          <input type="text" id="selPlan" readonly class="readonly-inp" />
-        </div>
-        <div class="form-grp">
-          <label>Your Name *</label>
-          <input type="text" id="custName" required placeholder="e.g. Rajesh Patil" />
-        </div>
-        <div class="form-grp">
-          <label>Company / Organization Name *</label>
-          <input type="text" id="custComp" required placeholder="e.g. Patil Constructions Pvt Ltd" />
-        </div>
-        <div class="form-grp">
-          <label>Mobile / WhatsApp Number *</label>
-          <input type="tel" id="custPhone" required placeholder="e.g. 98XXXXXXXX" />
-        </div>
-        <div class="form-grp">
-          <label>Work Email (for Admin Login) *</label>
-          <input type="email" id="custEmail" required placeholder="e.g. billing@company.com" />
-        </div>
-        <button type="submit" class="btn-plan btn-green">Submit Request &rarr;</button>
-      </form>
-    </div>
-  </div>
-
+</div>
+<div id="printArea"></div>
   <script>
-    function copyDemo() {
-      navigator.clipboard.writeText('demo@smartjmr.com');
-      alert('Copied: demo@smartjmr.com — Paste this on the Demo Login screen!');
+const API = "https://script.google.com/macros/s/AKfycbztlCddeA3QlA1wYyRAiwyMte9479dR_IT3tcPeNhvW4hIitGw217FNsjrmrQzhdIA/exec";
+const ALLOWED_HOSTS = ['smart-jmr.netlify.app', 'github.io'];
+const $ = id => document.getElementById(id);
+
+let DB = { projects: [], users: [], itemMaster: [], jmrHeaders: [], jmrItems: [], deductions: [] };
+let uRecs = [], uMail = localStorage.getItem('jmr_mail') || '', projFolder = 'In Progress';
+let items = [], sigs = { 1: '', 2: '', 3: '' };
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && ['I','J','C'].includes(e.key.toUpperCase())) ||
+      (e.ctrlKey && ['U','S'].includes(e.key.toUpperCase()))) e.preventDefault();
+});
+
+window.onload = async () => {
+  const h = window.location.hostname;
+  if (h && !ALLOWED_HOSTS.some(d => h.includes(d))) {
+    $('appRoot').innerHTML = '<div style="padding:40px;text-align:center"><h2>🔒 Unauthorized Domain</h2></div>';
+    return;
+  }
+  const cached = localStorage.getItem('jmr_db_cache');
+  if (cached) DB = JSON.parse(cached);
+  if (uMail) {
+    $('lEmail').value = uMail;
+    if (DB.users.length) checkUser(uMail);
+    await syncData(false);
+  }
+};
+
+const cls = id => $(id).classList.add('hidden');
+const uid = () => 'ID-' + Math.random().toString(36).slice(2, 9).toUpperCase();
+const normRole = r => ({ Contractor_Engg: 'Prepared_By', Contractor_PM: 'Verified_By', Client_PM: 'Approved_By' }[r] || r);
+const roleLabel = r => ({ Prepared_By: 'Prepared By', Verified_By: 'Verified By', Approved_By: 'Approved By' }[normRole(r)] || r);
+
+async function syncData(showSpin = true) {
+  if (showSpin) $('ldr').classList.remove('hidden');
+  try {
+    const ctrl = new AbortController();
+    setTimeout(() => ctrl.abort(), 9000);
+    const url = API + '?action=getAllData&email=' + encodeURIComponent(uMail);
+    const r = await (await fetch(url, { signal: ctrl.signal })).json();
+    if (r.status === 'success') {
+      DB = r;
+      localStorage.setItem('jmr_db_cache', JSON.stringify(DB));
+      if (uMail) checkUser(uMail);
+    } else if (r.message) alert(r.message);
+  } catch (e) {}
+  $('ldr').classList.add('hidden');
+}
+
+async function doLogin() {
+  const m = $('lEmail').value.trim().toLowerCase();
+  if (!m) return alert('Enter email');
+  uMail = m;
+  localStorage.setItem('jmr_mail', m);
+  await syncData(true);
+  checkUser(m);
+}
+
+function checkUser(m) {
+ uRecs = DB.users.filter(u => String(u.User_Email).trim().toLowerCase() === m && String(u.Status).trim().toLowerCase() === 'active');
+  if (!uRecs.length) return alert('Sheet Users: ' + JSON.stringify(DB.users));
+  $('loginScr').classList.add('hidden');
+  $('topHdr').classList.remove('hidden');
+  $('appMain').classList.remove('hidden');
+  $('bNav').classList.remove('hidden');
+
+  const up = DB.projects.find(p => String(p.Project_ID) === String(uRecs[0].Project_ID));
+  if (up && up.Company_Name) $('compTitle').innerText = up.Company_Name;
+
+  const adm = uRecs.some(u => String(u.Is_Company_Admin).toLowerCase() === 'yes');
+  $('btnNewP').classList.toggle('hidden', !adm);
+  $('navTeam').classList.toggle('hidden', !adm);
+
+  onStatusFilterChange();
+  renderProj();
+  renderTeamProj();
+  updNotif();
+}
+
+function logout() { localStorage.removeItem('jmr_mail'); location.reload(); }
+
+function swTab(t) {
+  ['tabJMR', 'tabProjects', 'tabTeam'].forEach(x => $(x).classList.add('hidden'));
+  ['navJMR', 'navProjects', 'navTeam'].forEach(x => $(x).classList.remove('active'));
+  $('tab' + t).classList.remove('hidden');
+  $('nav' + t).classList.add('active');
+}
+
+let syncTimer = null;
+const JMR_LOGO_URI = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://w3.org" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0f294a"/><path d="M12 14V52H50Z" fill="#1e3a8a" stroke="#38bdf8" stroke-width="3.5" stroke-linejoin="round"/><path d="M19 31V45H33Z" fill="#0f294a"/><rect x="33" y="10" width="21" height="26" rx="3.5" fill="#f59e0b" stroke="#0f294a" stroke-width="2"/><path d="M38 17H49M38 22H49" stroke="#0f294a" stroke-width="2.2" stroke-linecap="round"/><path d="M39 28L42 31L49 25" stroke="#0f294a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>');
+
+function playNotifRing() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [880, 1174].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.15, ctx.currentTime + i * 0.14);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.14 + 0.35);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + i * 0.14);
+      osc.stop(ctx.currentTime + i * 0.14 + 0.35);
+    });
+  } catch (e) {}
+}
+
+function myPending() {
+  return DB.jmrHeaders.filter(j => {
+    // 1. Ignore Draft and fully Approved JMRs
+    if (!j.Status || j.Status === 'Draft' || j.Status === 'Approved') return false;
+
+    // 2. Check if logged-in user belongs to this specific Project + Tower + Contractor
+    const matchingRecs = uRecs.filter(u => {
+      const p = DB.projects.find(x => String(x.Project_ID) === String(u.Project_ID));
+      if (!p || p.Project_Name !== j.Project_Name || p.Account_Status === 'Suspended') return false;
+      return String(u.Assigned_Zones).includes(j.Zone) && String(u.Assigned_Contractors).includes(j.Contractor_Name);
+    });
+    if (!matchingRecs.length) return false;
+
+    // 3. Do not notify the person who just submitted/signed at the current stage
+    const isPreparerOnly = matchingRecs.every(u => normRole(u.Role) === 'Prepared_By');
+  if (j.Status === 'Pending Verified By' && isPreparerOnly && String(j.Prepared_Email).toLowerCase() === uMail) return false;
+  if (j.Status === 'Returned_Correction' && !matchingRecs.some(u => normRole(u.Role) === 'Prepared_By')) return false;
+
+    // 4. Notify all checking/verifying/approving members of this project (so skip-level works if someone is absent)
+    if (String(j.Status).includes('Pending')) {
+    return matchingRecs.some(u => ['Verified_By', 'Approved_By'].includes(normRole(u.Role)));
+  }
+    return j.Status === 'Returned_Correction';
+  });
+}
+
+function startAutoSync() {
+  if ('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission();
+  }
+  if (!syncTimer) {
+    syncTimer = setInterval(() => {
+      if (uMail && $('jMdl').classList.contains('hidden')) syncData(false);
+    }, 30000);
+  }
+}
+
+function triggerPushAlert(j) {
+  playNotifRing();
+  const title = 'SmartJMR: ' + j.JMR_No + ' (' + j.Status + ')';
+  const body = j.Project_Name + ' • ' + j.Zone + ' • ' + j.Contractor_Name;
+
+  if ('Notification' in window && Notification.permission === 'granted') {
+    const n = new Notification(title, { body: body, icon: JMR_LOGO_URI, tag: j.JMR_ID + '_' + j.Status });
+    n.onclick = () => {
+      window.focus();
+      cls('nMdl');
+      openJMR(j.JMR_ID);
+      n.close();
+    };
+  }
+
+  const toast = document.createElement('div');
+  toast.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);width:92%;max-width:460px;background:#0f294a;color:#fff;padding:12px 14px;border-radius:12px;box-shadow:0 8px 20px rgba(0,0,0,.35);z-index:99;border-left:5px solid #f59e0b;cursor:pointer';
+  toast.innerHTML = '<div style="font-size:12px;font-weight:800;color:#fbbf24">🔔 ' + title + '</div><div style="font-size:11px;margin-top:2px">' + body + ' • Tap to view</div>';
+  toast.onclick = () => { toast.remove(); cls('nMdl'); openJMR(j.JMR_ID); };
+  document.body.appendChild(toast);
+  setTimeout(() => { if (toast.parentNode) toast.remove(); }, 9000);
+}
+
+function updNotif() {
+  startAutoSync();
+  const p = myPending();
+  $('nCnt').innerText = p.length;
+  $('nCnt').classList.toggle('hidden', !p.length);
+
+  const seen = JSON.parse(localStorage.getItem('jmr_seen_alerts') || '[]');
+  const currentKeys = p.map(j => j.JMR_ID + '_' + j.Status + '_' + (j.Revision_No || 0));
+  p.forEach(j => {
+    const key = j.JMR_ID + '_' + j.Status + '_' + (j.Revision_No || 0);
+    if (!seen.includes(key)) triggerPushAlert(j);
+  });
+  localStorage.setItem('jmr_seen_alerts', JSON.stringify(currentKeys));
+}
+
+function openNotif() {
+  const p = myPending();
+  $('nList').innerHTML = p.length
+    ? p.map(j => '<div class="card" style="cursor:pointer" onclick="cls(\'nMdl\');openJMR(\'' + j.JMR_ID + '\')"><b>' + j.JMR_No + '</b> (' + j.Status + ')<div style="font-size:11px">' + j.Project_Name + ' • ' + j.Zone + ' • ' + j.Contractor_Name + '</div></div>').join('')
+    : '<p style="text-align:center;color:#64748b">No pending alerts</p>';
+  $('nMdl').classList.remove('hidden');
+}
+
+function getStatusScopedJMRs() {
+  const adm = uRecs.some(u => String(u.Is_Company_Admin).toLowerCase() === 'yes');
+  let vis = DB.jmrHeaders.filter(j => {
+    const p = DB.projects.find(x => x.Project_Name === j.Project_Name);
+    if (p && p.Account_Status === 'Suspended') return false;
+    if (adm) return true;
+    return uRecs.some(u => {
+      const up = DB.projects.find(x => String(x.Project_ID) === String(u.Project_ID));
+      return up && up.Project_Name === j.Project_Name && String(u.Assigned_Zones).includes(j.Zone) && String(u.Assigned_Contractors).includes(j.Contractor_Name);
+    });
+  });
+  $('kTot').innerText = vis.length;
+  $('kPen').innerText = vis.filter(j => String(j.Status).includes('Pending')).length;
+  $('kApp').innerText = vis.filter(j => j.Status === 'Approved').length;
+
+  const f = $('stFilt').value;
+  if (f === 'PENDING') return vis.filter(j => String(j.Status).includes('Pending'));
+  if (f !== 'ALL') return vis.filter(j => j.Status === f);
+  return vis;
+}
+
+function onStatusFilterChange() {
+  const list = getStatusScopedJMRs();
+  const projs = [...new Set(list.map(x => x.Project_Name).filter(Boolean))];
+  const zones = [...new Set(list.map(x => x.Zone).filter(Boolean))];
+  const ras = [...new Set(list.map(x => x.RA_Bill_Tag).filter(Boolean))];
+  $('fProj').innerHTML = '<option value="">All Projects</option>' + projs.map(x => '<option value="' + x + '">' + x + '</option>').join('');
+  $('fZone').innerHTML = '<option value="">All Towers</option>' + zones.map(x => '<option value="' + x + '">' + x + '</option>').join('');
+  $('fRA').innerHTML = '<option value="">All RA Bills</option>' + ras.map(x => '<option value="' + x + '">' + x + '</option>').join('');
+  renderJMR();
+}
+
+let selJMRs = new Set();
+let lpTimer = null;
+
+function updSelUI() {
+  const n = selJMRs.size;
+  if ($('selCnt1')) $('selCnt1').innerText = n ? '(' + n + ')' : '';
+  if ($('selCnt2')) $('selCnt2').innerText = n ? '(' + n + ')' : '';
+}
+
+function toggleSelJMR(id, e) {
+  if (e) e.stopPropagation();
+  id = String(id);
+  if (selJMRs.has(id)) selJMRs.delete(id);
+  else selJMRs.add(id);
+  updSelUI();
+  renderJMR();
+}
+
+function handleCardClick(id) {
+  id = String(id);
+  if (selJMRs.size > 0) {
+    toggleSelJMR(id);
+  } else {
+    openJMR(id);
+  }
+}
+
+function startLongPress(id) {
+  lpTimer = setTimeout(() => {
+    toggleSelJMR(id);
+  }, 450);
+}
+
+function cancelLongPress() {
+  if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; }
+}
+
+function renderJMR() {
+  const q = ($('srchBox').value || '').toLowerCase();
+  const fp = $('fProj').value, fz = $('fZone').value, fra = $('fRA').value;
+  const fd = $('fDate') ? $('fDate').value : '';
+  if ($('clrDateBtn')) $('clrDateBtn').style.display = fd ? 'inline-block' : 'none';
+
+  const list = getStatusScopedJMRs().filter(j => {
+    if (fp && j.Project_Name !== fp) return false;
+    if (fz && j.Zone !== fz) return false;
+    if (fra && j.RA_Bill_Tag !== fra) return false;
+    if (fd && String(j.JMR_Date).slice(0, 10) !== fd) return false;
+    if (q && !(String(j.JMR_No) + ' ' + j.Project_Name + ' ' + j.Zone + ' ' + j.Contractor_Name + ' ' + String(j.JMR_Date).slice(0, 10)).toLowerCase().includes(q)) return false;
+    return true;
+  }).sort((a, b) => {
+    const da = String(a.JMR_Date || '').slice(0, 10);
+    const db = String(b.JMR_Date || '').slice(0, 10);
+    if (db !== da) return db.localeCompare(da);
+    return String(b.JMR_ID || '').localeCompare(String(a.JMR_ID || ''));
+  });
+
+  updSelUI();
+  $('jmrList').innerHTML = list.length ? list.map(j => {
+    const id = String(j.JMR_ID);
+    const isSel = selJMRs.has(id);
+    const rev = +j.Revision_No || 0;
+    const revTag = rev > 0 ? ' <span style="color:#b45309;font-size:12px">(Rev-' + String(rev).padStart(2, '0') + ')</span>' : '';
+    const raTag = j.RA_Bill_Tag ? '<span class="bdg" style="background:#e0e7ff;color:#1e3a8a;margin-left:4px">' + j.RA_Bill_Tag + '</span>' : '';
+    const cardBg = isSel ? 'background:#eff6ff;border:2px solid #2563eb;' : '';
+    return '<div class="card" style="cursor:pointer;' + cardBg + '" ' +
+      'onpointerdown="startLongPress(\'' + id + '\')" onpointerup="cancelLongPress()" onpointerleave="cancelLongPress()" ' +
+      'onclick="handleCardClick(\'' + id + '\')">' +
+      '<div class="row">' +
+      '<div style="display:flex;align-items:flex-start;gap:8px">' +
+      '<input type="checkbox" ' + (isSel ? 'checked' : '') + ' onclick="toggleSelJMR(\'' + id + '\', event)" style="width:16px;height:16px;margin-top:3px;accent-color:#1e3a8a;cursor:pointer" />' +
+      '<div><div style="font-size:11px;color:#64748b;font-weight:700">' + j.Project_Name + '</div>' +
+      '<b style="font-size:14px;color:#0f294a">' + j.JMR_No + revTag + '</b>' + raTag + '</div></div>' +
+      '<span class="bdg ' + stCls(j.Status) + '">' + j.Status + '</span></div>' +
+      '<div class="row" style="margin-top:6px;font-size:11px;color:#475569">' +
+      '<span>🏢 ' + j.Zone + '</span><span>👷 ' + j.Contractor_Name + '</span><span>📅 ' + String(j.JMR_Date).slice(0, 10) + '</span></div></div>';
+  }).join('') : '<p style="text-align:center;color:#64748b;margin-top:20px">No matching JMR records found</p>';
+}
+
+function openJMR(id = '') {
+  goPg(1);
+  const activeProjs = DB.projects.filter(
+    p => (p.Project_Status || 'In Progress') === 'In Progress'
+  );
+  const listForDrop = id ? DB.projects : activeProjs;
+  $('jProj').innerHTML = listForDrop
+    .map(p => '<option value="' + p.Project_Name + '">' + p.Project_Name + '</option>')
+    .join('');
+
+  $('mItem').innerHTML = DB.itemMaster
+    .map(m => '<option value="' + m.Work_Item + '" data-u="' + m.Default_Unit + '">' + m.Work_Item + '</option>')
+    .join('') + '<option value="OTHER">+ Other</option>';
+
+  sigs = { 1: '', 2: '', 3: '', 4: '' };
+  items = [];
+  const isBilling = uRecs.some(
+    u => normRole(u.Role) === 'Approved_By' || String(u.Is_Company_Admin).toLowerCase() === 'yes'
+  );
+  $('raTagBox').classList.toggle('hidden', !isBilling);
+
+  if (id) {
+    const h = DB.jmrHeaders.find(x => String(x.JMR_ID) === String(id));
+    $('jId').value = h.JMR_ID;
+    $('jRev').value = h.Revision_No || 0;
+    $('jStBdg').innerText = h.Status || 'Draft';
+    $('jProj').value = h.Project_Name;
+    onJProj();
+    $('jZone').value = h.Zone || '';
+    $('jCont').value = h.Contractor_Name || '';
+    $('jDate').value = String(h.JMR_Date).slice(0, 10);
+    $('jNo').value = h.JMR_No || '';
+    $('jPrep').value = h.Prepared_By || '';
+    $('jDraw').value = h.Drawing_Ref || '';
+    $('jRA').value = h.RA_Bill_Tag || '';
+    $('retBanner').classList.toggle('hidden', h.Status !== 'Returned_Correction');
+    $('retBanner').innerText = '⚠ Returned for Correction: ' + (h.Correction_Remarks || '');
+    $('btnCorrResub').classList.toggle('hidden', h.Status !== 'Returned_Correction');
+    $('mEntryBox').classList.toggle('hidden', h.Status === 'Approved');
+     sigs = {
+   1: h.Sign_1_Prepared_By || '',
+   2: h.Sign_2_Verified_By || '',
+   3: h.Sign_3_Approved_By || ''
+ };
+const canVoid = h.Status === 'Approved' && uRecs.some(u => normRole(u.Role) === 'Approved_By' || String(u.Is_Company_Admin).toLowerCase() === 'yes');
+sitePhotoData = h.Site_Photo || ''; renderSitePhoto();
+    items = DB.jmrItems
+      .filter(i => String(i.JMR_ID) === String(id))
+      .map(x => ({ ...x }));
+  } else {
+    $('jId').value = uid();
+    $('jRev').value = 0;
+    $('jStBdg').innerText = 'Draft';
+    $('jDate').valueAsDate = new Date();
+    $('jPrep').value = uRecs[0].User_Name;
+    $('jDraw').value = '';
+    $('jRA').value = '';
+    $('retBanner').classList.add('hidden');
+    $('btnCorrResub').classList.add('hidden');
+    $('mEntryBox').classList.remove('hidden');
+    onJProj();
+    genNo();
+sitePhotoData = ''; renderSitePhoto();
+  }
+  renderItems();
+  $('jMdl').classList.remove('hidden');
+}
+
+function onJProj() {
+  const p = DB.projects.find(x => x.Project_Name === $('jProj').value) || {};
+  $('jZone').innerHTML = String(p.Zones_List || '')
+    .split(',').map(s => s.trim()).filter(Boolean)
+    .map(z => '<option value="' + z + '">' + z + '</option>').join('');
+  $('jCont').innerHTML = String(p.Contractors_List || '')
+    .split(',').map(s => s.trim()).filter(Boolean)
+    .map(c => '<option value="' + c + '">' + c + '</option>').join('');
+  genNo();
+}
+
+function genNo() {
+  const p = DB.projects.find(x => x.Project_Name === $('jProj').value) || {};
+  const c = ($('jCont').value || 'CN').slice(0, 2).toUpperCase();
+  const z = ($('jZone').value || 'Z').replace(/\s+/g, '').toUpperCase();
+  const seq = String(DB.jmrHeaders.length + 1).padStart(3, '0');
+  $('jNo').value = (p.Project_Code || 'PRJ') + '-' + c + '-' + z + '-JMR-' + seq;
+}
+function goPg(n) {
+  [1, 2, 3].forEach(i => {
+    $('jPg' + i).classList.toggle('hidden', i !== n);
+    $('st' + i).style.color = i === n ? 'var(--blue)' : '#64748b';
+    $('st' + i).style.borderBottomColor = i === n ? 'var(--blue)' : '#cbd5e1';
+  });
+  if (n === 3) setupPads();
+}
+
+function autoDetectUnitGrade(txt) {
+  const t = String(txt).toLowerCase();
+  const gm = txt.match(/\b(M\d{2}|1:\d)\b/i);
+  if (gm) $('mGrade').value = gm[1].toUpperCase();
+  if (t.includes('plaster') || t.includes('tiling') || t.includes('paint') || t.includes('shutter') || t.includes('115mm')) {
+    $('mUnit').value = 'Sq.m';
+  } else if (t.includes('rcc') || t.includes('pcc') || t.includes('concrete') || t.includes('excavat') || t.includes('230mm') || t.includes('block')) {
+    $('mUnit').value = 'Cu.m';
+  } else if (t.includes('skirt') || t.includes('pipe') || t.includes('coping')) {
+    $('mUnit').value = 'Rmt';
+  } else if (t.includes('steel') || t.includes('rebar')) {
+    $('mUnit').value = 'Kg';
+  }
+}
+
+function onItemChg() {
+  const s = $('mItem');
+  $('custBox').classList.toggle('hidden', s.value !== 'OTHER');
+  const u = s.selectedOptions[0]?.dataset.u;
+  if (u) $('mUnit').value = u;
+  autoDetectUnitGrade(s.value);
+}
+let curDeds = [];
+
+function addDed() {
+  const desc = $('dDesc').value.trim() || 'Opening';
+  const dn = +$('dNos').value || 1;
+  const dl = +$('dLen').value || 0;
+  const db = $('dBrd').value === '' ? 1 : (+$('dBrd').value || 0);
+  const dh = $('dHgt').value === '' ? 1 : (+$('dHgt').value || 0);
+  if (dl <= 0) return alert('Enter Deduction Length (L)');
+  const qty = +(dn * dl * db * dh).toFixed(3);
+  curDeds.push({ desc, nos: dn, len: dl, brd: db, hgt: dh, qty });
+  ['dDesc', 'dNos', 'dLen', 'dBrd', 'dHgt'].forEach(x => $(x).value = '');
+  renderDeds();
+}
+
+function editDed(idx) {
+  const d = curDeds[idx];
+  $('dDesc').value = d.desc || '';
+  $('dNos').value = d.nos || '';
+  $('dLen').value = d.len || '';
+  $('dBrd').value = d.brd || '';
+  $('dHgt').value = d.hgt || '';
+  curDeds.splice(idx, 1);
+  renderDeds();
+}
+
+function renderDeds() {
+  $('dedList').innerHTML = curDeds.map((d, idx) =>
+    '<div class="row" style="background:#fff;padding:4px 6px;border-radius:4px;font-size:11px;margin-top:3px">' +
+    '<span>' + (idx + 1) + '. ' + d.desc + ' (' + d.nos + '×' + d.len + '×' + d.brd + '×' + d.hgt + ') = <b>-' + d.qty + '</b></span>' +
+    '<div>' +
+    '<button type="button" title="Edit Deduction" onclick="editDed(' + idx + ')" style="font-size:11px;margin-right:6px;border:none;background:none;cursor:pointer">✎</button>' +
+    '<button type="button" title="Remove Deduction" onclick="curDeds.splice(' + idx + ',1);renderDeds()" style="color:red;border:none;background:none;font-weight:bold;cursor:pointer">✕</button>' +
+    '</div></div>'
+  ).join('');
+}
+
+function addRow(clearAll = false) {
+  const w = $('mItem').value === 'OTHER' ? $('mCust').value.trim() : $('mItem').value;
+  if (!w) return alert('Select item');
+  const n = +$('mNos').value || 1;
+  const l = +$('mLen').value || 0;
+  const b = $('mBrd').value === '' ? 1 : (+$('mBrd').value || 0);
+  const h = $('mHgt').value === '' ? 1 : (+$('mHgt').value || 0);
+  const g = +(n * l * b * h).toFixed(3);
+
+  // If user typed a deduction without clicking "+ Add Deduction", include it automatically
+  if ((+$('dLen').value || 0) > 0) addDed();
+
+  const totalDed = +(curDeds.reduce((s, x) => s + x.qty, 0)).toFixed(3);
+  const first = curDeds[0] || {};
+
+  items.push({
+    Item_Row_ID: uid(), JMR_ID: $('jId').value, Work_Item: w, Grade_Ratio: $('mGrade').value.trim(),
+    Location: $('mLoc').value, Detailed_Description: $('mDesc').value, Unit: $('mUnit').value,
+    Nos: n, Length: l, Breadth: b, Height: h, Gross_Qty: g,
+    Ded_Desc: curDeds.length ? JSON.stringify(curDeds) : '',
+    Ded_Nos: first.nos || 0, Ded_Len: first.len || 0, Ded_Brd: first.brd || 0, Ded_Hgt: first.hgt || 0,
+    Total_Deduction: totalDed, Net_Qty: +(g - totalDed).toFixed(3)
+  });
+
+  curDeds = [];
+  renderDeds();
+  const fields = clearAll
+    ? ['mGrade', 'mLoc', 'mDesc', 'mCust', 'mLen', 'mBrd', 'dDesc', 'dNos', 'dLen', 'dBrd', 'dHgt']
+    : ['mLen', 'mBrd', 'dDesc', 'dNos', 'dLen', 'dBrd', 'dHgt'];
+  fields.forEach(x => $(x).value = '');
+  if (clearAll) { $('mNos').value = '1'; $('mHgt').value = '1'; }
+  renderItems();
+}
+
+function parseDeds(it) {
+  if (it.Ded_Desc && String(it.Ded_Desc).startsWith('[')) {
+    try { return JSON.parse(it.Ded_Desc); } catch (e) {}
+  }
+  if (+it.Total_Deduction > 0) {
+    return [{ desc: it.Ded_Desc || 'Opening', nos: it.Ded_Nos || 1, len: it.Ded_Len || 0, brd: it.Ded_Brd || 1, hgt: it.Ded_Hgt || 1, qty: +it.Total_Deduction }];
+  }
+  return [];
+}
+
+function copyRow(i) {
+  const c = { ...items[i], Item_Row_ID: uid() };
+  items.splice(i + 1, 0, c);
+  renderItems();
+}
+
+function editRow(i) {
+  const it = items[i];
+  const target = String(it.Work_Item || '').trim().toLowerCase();
+  const matchOpt = [...$('mItem').options].find(o => o.value.trim().toLowerCase() === target);
+  if (matchOpt) {
+    $('mItem').value = matchOpt.value;
+    $('custBox').classList.add('hidden');
+  } else {
+    $('mItem').value = 'OTHER';
+    $('custBox').classList.remove('hidden');
+    $('mCust').value = it.Work_Item;
+  }
+  $('mUnit').value = it.Unit;
+  $('mGrade').value = it.Grade_Ratio || '';
+  $('mLoc').value = it.Location || '';
+  $('mDesc').value = it.Detailed_Description || '';
+  $('mNos').value = it.Nos;
+  $('mLen').value = it.Length;
+  $('mBrd').value = it.Breadth;
+  $('mHgt').value = it.Height;
+  curDeds = parseDeds(it);
+  renderDeds();
+  items.splice(i, 1);
+  renderItems();
+}
+
+function renderItems() {
+  const locked = $('jStBdg').innerText === 'Approved';
+  $('recItems').innerHTML = items.map((it, i) => {
+    const gr = it.Grade_Ratio ? ' (' + it.Grade_Ratio + ')' : '';
+    const dCount = parseDeds(it).length;
+    const acts = locked ? '' :
+      '<div>' +
+      '<button type="button" title="Duplicate Row" onclick="copyRow(' + i + ')" style="font-size:11px;margin-right:4px">📋</button>' +
+      '<button type="button" title="Edit Row" onclick="editRow(' + i + ')" style="font-size:11px;margin-right:4px">✎</button>' +
+      '<button type="button" title="Delete Row" onclick="items.splice(' + i + ',1);renderItems()" style="color:red">✕</button>' +
+      '</div>';
+    return '<div class="card" style="padding:8px"><div class="row"><b>' + (i + 1) + '. ' + it.Work_Item + gr + '</b>' + acts + '</div>' +
+      '<div style="font-size:11px">' + it.Nos + '×' + it.Length + '×' + it.Breadth + '×' + it.Height +
+      ' | Ded (' + dCount + '): ' + it.Total_Deduction + ' → Net: <b>' + it.Net_Qty + ' ' + it.Unit + '</b></div></div>';
+  }).join('');
+}
+
+function canSign(role) {
+  return uRecs.some(u => {
+    const p = DB.projects.find(x => String(x.Project_ID) === String(u.Project_ID));
+    return u.Status === 'Active' &&
+           normRole(u.Role) === role &&
+           p && p.Project_Name === $('jProj').value &&
+           String(u.Assigned_Zones).includes($('jZone').value) &&
+           String(u.Assigned_Contractors).includes($('jCont').value);
+  });
+}
+
+let sitePhotoData = '';
+
+function handleSitePhoto(inp) {
+  const file = inp.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      const scale = Math.min(1, 600 / img.width);
+      c.width = img.width * scale; c.height = img.height * scale;
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      sitePhotoData = c.toDataURL('image/jpeg', 0.6);
+      renderSitePhoto();
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function renderSitePhoto() {
+  $('jPhotoPrev').innerHTML = sitePhotoData
+    ? '<div style="position:relative;display:inline-block"><img src="' + sitePhotoData + '" style="max-height:110px;border-radius:6px;border:1px solid #cbd5e1">' +
+      '<button type="button" onclick="sitePhotoData=\'\';$(\'jPhotoInp\').value=\'\';renderSitePhoto()" style="position:absolute;top:2px;right:2px;background:#ef4444;color:#fff;border:none;border-radius:50%;width:20px;height:20px;font-size:11px;cursor:pointer">✕</button></div>'
+    : '';
+}
+
+function autoSignPad(n, roleKey) {
+  const c = $('pad' + n);
+  if (!c) return;
+  const u = uRecs.find(x => normRole(x.Role) === roleKey) || uRecs[0];
+  const ctx = c.getContext('2d');
+  const cx = c.width / 2;
+  ctx.clearRect(0, 0, c.width, c.height);
+
+  // Draw on screen pad
+  ctx.strokeStyle = '#047857';
+  ctx.lineWidth = 5.5;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx - 18, 26);
+  ctx.lineTo(cx - 4, 40);
+  ctx.lineTo(cx + 22, 10);
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#0f294a';
+  ctx.font = 'bold 16px system-ui, sans-serif';
+  ctx.fillText('Digitally Signed', cx, 62);
+
+  const dt = new Date().toLocaleDateString('en-GB');
+  ctx.fillStyle = '#1e293b';
+  ctx.font = 'bold 14px system-ui, sans-serif';
+  ctx.fillText((u.User_Name || uMail) + ' | ' + dt, cx, 82);
+
+  // Save tight-cropped crisp image so PDF font matches "Approved By" size
+  const t = document.createElement('canvas');
+  t.width = 240; t.height = 84;
+  const tx = t.getContext('2d');
+  tx.strokeStyle = '#047857'; tx.lineWidth = 6.5; tx.lineCap = 'round'; tx.lineJoin = 'round';
+  tx.beginPath(); tx.moveTo(100, 24); tx.lineTo(115, 39); tx.lineTo(143, 9); tx.stroke();
+  tx.textAlign = 'center';
+  tx.fillStyle = '#0f294a'; tx.font = 'bold 19px system-ui, sans-serif';
+  tx.fillText('Digitally Signed', 120, 60);
+  tx.fillStyle = '#1e293b'; tx.font = 'bold 17px system-ui, sans-serif';
+  tx.fillText((u.User_Name || uMail) + ' | ' + dt, 120, 80);
+
+  sigs[n] = t.toDataURL();
+}
+
+function setupPads() {
+  const roles = [
+    { n: 1, k: 'Prepared_By', l: '1. Prepared By (Mandatory)' },
+    { n: 2, k: 'Verified_By', l: '2. Verified By' },
+    { n: 3, k: 'Approved_By', l: '3. Approved By (Final)' }
+  ];
+  $('sigPads').innerHTML = roles.map(r => {
+    const ok = canSign(r.k);
+    const top = ok
+      ? '<div><button type="button" onclick="autoSignPad(' + r.n + ',\'' + r.k + '\')" style="font-size:10px;padding:2px 6px;margin-right:4px;background:#dbeafe;color:#1e3a8a;border:1px solid #93c5fd;border-radius:4px;font-weight:700">✍️ Auto-Sign</button>' +
+        '<button type="button" onclick="clrPad(' + r.n + ')" style="font-size:10px;padding:2px 6px">Clear</button></div>'
+      : '<span style="font-size:10px">🔒 Locked</span>';
+    const body = (sigs[r.n] && !ok) ? '<img src="' + sigs[r.n] + '" class="simg">' : '<canvas id="pad' + r.n + '" class="pad"></canvas>';
+    return '<div class="sbox ' + (ok ? '' : 'lck') + '"><div class="row" style="margin-bottom:4px"><b style="font-size:11px">' + r.l + '</b>' + top + '</div>' + body + '</div>';
+  }).join('');
+
+  roles.forEach(r => {
+    const c = $('pad' + r.n);
+    if (!c) return;
+    c.width = c.offsetWidth; c.height = 95;
+    const ctx = c.getContext('2d'); ctx.lineWidth = 2; ctx.strokeStyle = '#1e3a8a';
+    if (sigs[r.n]) { const img = new Image(); img.onload = () => ctx.drawImage(img, 0, 0, c.width, c.height); img.src = sigs[r.n]; }
+    if (!canSign(r.k)) return;
+    let dr = false;
+    const pos = e => { const rc = c.getBoundingClientRect(), t = e.touches ? e.touches[0] : e; return { x: t.clientX - rc.left, y: t.clientY - rc.top }; };
+    c.addEventListener('pointerdown', e => { dr = true; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); });
+    c.addEventListener('pointermove', e => { if (!dr) return; const p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); sigs[r.n] = c.toDataURL(); });
+    window.addEventListener('pointerup', () => dr = false);
+  });
+}
+
+function clrPad(n) { const c = $('pad' + n); if (c) c.getContext('2d').clearRect(0, 0, c.width, c.height); sigs[n] = ''; }
+
+let corrRemarks = '';
+let wasApproved = false;
+
+async function saveJMR(ov = null) {
+  if (!sigs[1] && !ov) return alert('Level 1 (Prepared By) signature is mandatory!');
+  let st = ov || $('jStBdg').innerText;
+    if (!ov) {
+    st = sigs[3] ? 'Approved' :
+         sigs[2] ? 'Pending Approved By' :
+         sigs[1] ? 'Pending Verified By' : 'Draft';
+  }
+  const now = new Date().toLocaleString();
+  const header = {
+    JMR_ID: $('jId').value, Project_Name: $('jProj').value, Zone: $('jZone').value, Contractor_Name: $('jCont').value,
+    JMR_No: $('jNo').value, Revision_No: +$('jRev').value || 0, JMR_Date: $('jDate').value,
+    Drawing_Ref: $('jDraw').value, RA_Bill_Tag: $('jRA').value, Prepared_By: $('jPrep').value, Prepared_Email: uMail,
+    Status: st, Correction_Remarks: (ov === 'Returned_Correction' || ov === 'Cancelled') ? corrRemarks : '',
+    Site_Photo: sitePhotoData,
+    Sign_1_Prepared_By: sigs[1], Date_1: sigs[1] ? now : '',
+    Sign_2_Verified_By: sigs[2], Date_2: sigs[2] ? now : '',
+    Sign_3_Approved_By: sigs[3], Date_3: sigs[3] ? now : ''
+  };
+  $('ldr').classList.remove('hidden');
+  await fetch(API, { method: 'POST', body: JSON.stringify({ action: 'saveJMR', userEmail: uMail, header, items }) });
+  corrRemarks = '';
+  cls('jMdl'); await syncData(true);
+}
+
+async function voidAndReissue() {
+  const reason = prompt('Reason for Cancelling / Re-issuing this Approved JMR:');
+  if (!reason || !reason.trim()) return;
+  const oldNo = $('jNo').value;
+  const nextRev = (+$('jRev').value || 0) + 1;
+  corrRemarks = 'VOIDED: ' + reason.trim();
+  await saveJMR('Cancelled');
+  openJMR('');
+  $('jNo').value = oldNo;
+  $('jRev').value = nextRev;
+  $('jStBdg').innerText = 'Draft';
+  alert('Old JMR marked Cancelled. Starting replacement: ' + oldNo + ' (Rev-' + String(nextRev).padStart(2, '0') + ')');
+}
+
+function resubmitCorrected() {
+  if (wasApproved) { $('jRev').value = (+$('jRev').value || 0) + 1; wasApproved = false; }
+  saveJMR('Pending Verified By');
+}
+
+function retJMR() {
+  const r = prompt('Correction Remarks:');
+  if (r !== null && r.trim()) {
+    if ($('jStBdg').innerText === 'Approved') wasApproved = true;
+    corrRemarks = r.trim();
+    saveJMR('Returned_Correction');
+  }
+}
+
+function buildTag(tag, attrs, inner) {
+  return '<' + tag + (attrs ? ' ' + attrs : '') + '>' + inner + '</' + tag + '>';
+}
+
+function buildSummaryRows(list) {
+  const map = {};
+  list.forEach(it => {
+    const key = it.Work_Item + (it.Grade_Ratio ? ' (' + it.Grade_Ratio + ')' : '') + '||' + it.Unit;
+    if (!map[key]) {
+      map[key] = {
+        name: it.Work_Item + (it.Grade_Ratio ? ' (' + it.Grade_Ratio + ')' : ''),
+        unit: it.Unit,
+        gross: 0,
+        ded: 0,
+        net: 0
+      };
     }
-    function openModal(plan) {
-      document.getElementById('selPlan').value = plan;
-      document.getElementById('orderModal').style.display = 'flex';
-    }
-    function closeModal() {
-      document.getElementById('orderModal').style.display = 'none';
-    }
-    function submitOrder(e) {
-      e.preventDefault();
-      const plan = document.getElementById('selPlan').value;
-      const name = document.getElementById('custName').value;
-      const comp = document.getElementById('custComp').value;
-      const phone = document.getElementById('custPhone').value;
-      const email = document.getElementById('custEmail').value;
+    map[key].gross += (+it.Gross_Qty || 0);
+    map[key].ded += (+it.Total_Deduction || 0);
+    map[key].net += (+it.Net_Qty || 0);
+  });
+  return Object.values(map);
+}
 
-      const subject = encodeURIComponent('SmartJMR Activation Request: ' + plan + ' - ' + comp);
-      const body = encodeURIComponent(
-        'Hello ScaleAxis Team,
-
-Please activate my SmartJMR account with the following details:
-
-' +
-        'Selected Plan: ' + plan + '
-' +
-        'Name: ' + name + '
-' +
-        'Company: ' + comp + '
-' +
-        'Mobile / WhatsApp: ' + phone + '
-' +
-        'Admin Login Email: ' + email + '
-
-Thank you!'
+function prtPDF() {
+  const rows = items.map((it, i) => {
+    let r = buildTag('tr', '',
+      buildTag('td', '', i + 1) +
+      buildTag('td', '', it.Work_Item) +
+      buildTag('td', '', it.Detailed_Description || '-') +
+      buildTag('td', '', it.Grade_Ratio || '-') +
+      buildTag('td', '', it.Location || '') +
+      buildTag('td', '', it.Nos) +
+      buildTag('td', '', it.Length) +
+      buildTag('td', '', it.Breadth) +
+      buildTag('td', '', it.Height) +
+      buildTag('td', '', it.Gross_Qty) +
+      buildTag('td', '', it.Total_Deduction) +
+      buildTag('td', '', buildTag('b', '', it.Net_Qty)) +
+      buildTag('td', '', it.Unit)
+    );
+    parseDeds(it).forEach(d => {
+      r += buildTag('tr', 'style="background:#fff8f8"',
+        buildTag('td', '', '') +
+        buildTag('td', '', '<i>↳ Less Deduction</i>') +
+        buildTag('td', '', '<i>' + d.desc + '</i>') +
+        buildTag('td', '', '-') +
+        buildTag('td', '', '') +
+        buildTag('td', '', d.nos) +
+        buildTag('td', '', d.len) +
+        buildTag('td', '', d.brd) +
+        buildTag('td', '', d.hgt) +
+        buildTag('td', '', '') +
+        buildTag('td', '', '-' + d.qty) +
+        buildTag('td', '', '') +
+        buildTag('td', '', it.Unit)
       );
-      window.location.href = 'mailto:team.scaleaxis@gmail.com?subject=' + subject + '&body=' + body;
-      closeModal();
-    }
-  </script>
+    });
+    return r;
+  }).join('');
+
+  const sums = buildSummaryRows(items).map((s, idx) =>
+    buildTag('tr', '',
+      buildTag('td', '', idx + 1) +
+      buildTag('td', '', buildTag('b', '', s.name)) +
+      buildTag('td', '', s.gross.toFixed(3)) +
+      buildTag('td', '', s.ded.toFixed(3)) +
+      buildTag('td', '', buildTag('b', '', s.net.toFixed(3))) +
+      buildTag('td', '', s.unit)
+    )
+  ).join('');
+
+  const sumTbl = buildTag('h4', 'style="margin-top:12px"', 'ITEM-WISE QUANTITY SUMMARY') +
+    buildTag('table', 'class="a4"',
+      buildTag('thead', '', buildTag('tr', '', '<th>#</th><th>Work Item Summary</th><th>Total Gross</th><th>Total Ded</th><th>Net Qty</th><th>Unit</th>')) +
+      buildTag('tbody', '', sums)
+    );
+
+      const sigLabels = ['Prepared By', 'Verified By', 'Approved By'];
+  const sigBoxes = [1, 2, 3].map((n, idx) => {
+    const img = sigs[n]
+      ? '<img src="' + sigs[n] + '" style="max-width:100%;height:68px;object-fit:contain;display:block;margin:0 auto">'
+      : '<div style="height:68px"></div>';
+    return buildTag('div', 'style="min-width:0;text-align:center"', img + '<hr style="margin:4px 0">' + sigLabels[idx]);
+  }).join('');
+  const sigGrid = buildTag('div', 'style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:22px;text-align:center;font-size:12px"', sigBoxes);
+
+  const thead = buildTag('thead', '', buildTag('tr', '',
+    '<th>#</th><th>Work Item</th><th>Description</th><th>Grade</th><th>Loc</th><th>Nos</th><th>L</th><th>W</th><th>H</th><th>Gross</th><th>Ded</th><th>Net</th><th>Unit</th>'
+  ));
+  const tbl = buildTag('table', 'class="a4"', thead + buildTag('tbody', '', rows));
+
+   const logoSvg = '<svg width="46" height="46" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0f294a"/><path d="M12 14V52H50Z" fill="#1e3a8a" stroke="#38bdf8" stroke-width="3.5" stroke-linejoin="round"/><path d="M19 31V45H33Z" fill="#0f294a"/><rect x="33" y="10" width="21" height="26" rx="3.5" fill="#f59e0b" stroke="#0f294a" stroke-width="2"/><path d="M38 17H49M38 22H49" stroke="#0f294a" stroke-width="2.2" stroke-linecap="round"/><path d="M39 28L42 31L49 25" stroke="#0f294a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
+
+  const hdrBox = buildTag('table', 'class="a4" style="margin-bottom:10px;table-layout:fixed;width:100%"',
+    buildTag('tr', '',
+      buildTag('td', 'style="width:74px;text-align:center;vertical-align:middle;padding:6px"', logoSvg) +
+      buildTag('td', 'colspan="3" style="text-align:center;vertical-align:middle"',
+        '<div style="font-size:18px;font-weight:800;letter-spacing:0.6px">JOINT MEASUREMENT REPORT</div>'
+      )
+    ) +
+    buildTag('tr', '',
+      buildTag('td', 'colspan="2" style="width:55%;font-weight:700;word-wrap:break-word"', 'Project: ' + $('jProj').value) +
+          buildTag('td', 'colspan="2" style="width:45%;font-weight:700;word-wrap:break-word"', 'JMR No: ' + $('jNo').value + ((+$('jRev').value || 0) > 0 ? ' (Rev-' + String(+$('jRev').value).padStart(2, '0') + ')' : ''))  
+    ) +
+    buildTag('tr', '',
+      buildTag('td', 'colspan="2" style="font-weight:700;word-wrap:break-word"', 'Client: ' + $('compTitle').innerText) +
+      buildTag('td', 'colspan="2" style="font-weight:700;word-wrap:break-word"', 'Date: ' + $('jDate').value)
+    ) +
+    buildTag('tr', '',
+      buildTag('td', 'colspan="2" style="font-weight:700;word-wrap:break-word"', 'Contractor: ' + $('jCont').value) +
+      buildTag('td', 'colspan="2" style="font-weight:700;word-wrap:break-word"', 'Location: ' + $('jZone').value)
+    )
+  );
+
+  const attNote = sitePhotoData
+    ? '<div style="margin-top:6px;font-size:11px;font-style:italic;color:#334155">(Note: Site Proof Photo is attached to this JMR — view full image in SmartJMR App)</div>'
+    : '';
+  $('printArea').innerHTML = hdrBox + tbl + sumTbl + attNote + sigGrid;
+  window.print();
+}
+
+function buildSingleJMRHtml(j, jItems) {
+  const logoSvg = '<svg width="46" height="46" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0f294a"/><path d="M12 14V52H50Z" fill="#1e3a8a" stroke="#38bdf8" stroke-width="3.5" stroke-linejoin="round"/><path d="M19 31V45H33Z" fill="#0f294a"/><rect x="33" y="10" width="21" height="26" rx="3.5" fill="#f59e0b" stroke="#0f294a" stroke-width="2"/><path d="M38 17H49M38 22H49" stroke="#0f294a" stroke-width="2.2" stroke-linecap="round"/><path d="M39 28L42 31L49 25" stroke="#0f294a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
+  const revNo = +j.Revision_No || 0;
+  const revTxt = revNo > 0 ? ' (Rev-' + String(revNo).padStart(2, '0') + ')' : '';
+  const compObj = DB.projects.find(p => p.Project_Name === j.Project_Name);
+  const clientName = (compObj && compObj.Company_Name) ? compObj.Company_Name : $('compTitle').innerText;
+
+  const hdrBox = buildTag('table', 'class="a4" style="margin-bottom:10px;table-layout:fixed;width:100%"',
+    buildTag('tr', '',
+      buildTag('td', 'style="width:74px;text-align:center;vertical-align:middle;padding:6px"', logoSvg) +
+      buildTag('td', 'colspan="3" style="text-align:center;vertical-align:middle"',
+        '<div style="font-size:18px;font-weight:800;letter-spacing:0.6px">JOINT MEASUREMENT REPORT</div>'
+      )
+    ) +
+    buildTag('tr', '',
+      buildTag('td', 'colspan="2" style="width:55%;font-weight:700;word-wrap:break-word"', 'Project: ' + j.Project_Name) +
+      buildTag('td', 'colspan="2" style="width:45%;font-weight:700;word-wrap:break-word"', 'JMR No: ' + j.JMR_No + revTxt)
+    ) +
+    buildTag('tr', '',
+      buildTag('td', 'colspan="2" style="font-weight:700;word-wrap:break-word"', 'Client: ' + clientName) +
+      buildTag('td', 'colspan="2" style="font-weight:700;word-wrap:break-word"', 'Date: ' + String(j.JMR_Date).slice(0, 10))
+    ) +
+    buildTag('tr', '',
+      buildTag('td', 'colspan="2" style="font-weight:700;word-wrap:break-word"', 'Contractor: ' + j.Contractor_Name) +
+      buildTag('td', 'colspan="2" style="font-weight:700;word-wrap:break-word"', 'Location: ' + j.Zone)
+    )
+  );
+
+  const rows = jItems.map((it, i) => {
+    let r = buildTag('tr', '',
+      buildTag('td', '', i + 1) +
+      buildTag('td', '', it.Work_Item) +
+      buildTag('td', '', it.Detailed_Description || '-') +
+      buildTag('td', '', it.Grade_Ratio || '-') +
+      buildTag('td', '', it.Location || '') +
+      buildTag('td', '', it.Nos) +
+      buildTag('td', '', it.Length) +
+      buildTag('td', '', it.Breadth) +
+      buildTag('td', '', it.Height) +
+      buildTag('td', '', it.Gross_Qty) +
+      buildTag('td', '', it.Total_Deduction) +
+      buildTag('td', '', buildTag('b', '', it.Net_Qty)) +
+      buildTag('td', '', it.Unit)
+    );
+    parseDeds(it).forEach(d => {
+      r += buildTag('tr', 'style="background:#fff8f8"',
+        buildTag('td', '', '') +
+        buildTag('td', '', '<i>↳ Less Deduction</i>') +
+        buildTag('td', '', '<i>' + d.desc + '</i>') +
+        buildTag('td', '', '-') +
+        buildTag('td', '', '') +
+        buildTag('td', '', d.nos) +
+        buildTag('td', '', d.len) +
+        buildTag('td', '', d.brd) +
+        buildTag('td', '', d.hgt) +
+        buildTag('td', '', '') +
+        buildTag('td', '', '-' + d.qty) +
+        buildTag('td', '', '') +
+        buildTag('td', '', it.Unit)
+      );
+    });
+    return r;
+  }).join('');
+
+  const thead = buildTag('thead', '', buildTag('tr', '',
+    '<th>#</th><th>Work Item</th><th>Description</th><th>Grade</th><th>Loc</th><th>Nos</th><th>L</th><th>W</th><th>H</th><th>Gross</th><th>Ded</th><th>Net</th><th>Unit</th>'
+  ));
+  const tbl = buildTag('table', 'class="a4"', thead + buildTag('tbody', '', rows));
+
+  const sums = buildSummaryRows(jItems).map((s, idx) =>
+    buildTag('tr', '',
+      buildTag('td', '', idx + 1) +
+      buildTag('td', '', buildTag('b', '', s.name)) +
+      buildTag('td', '', s.gross.toFixed(3)) +
+      buildTag('td', '', s.ded.toFixed(3)) +
+      buildTag('td', '', buildTag('b', '', s.net.toFixed(3))) +
+      buildTag('td', '', s.unit)
+    )
+  ).join('');
+
+  const sumTbl = buildTag('h4', 'style="margin-top:12px"', 'ITEM-WISE QUANTITY SUMMARY') +
+    buildTag('table', 'class="a4"',
+      buildTag('thead', '', buildTag('tr', '', '<th>#</th><th>Work Item Summary</th><th>Total Gross</th><th>Total Ded</th><th>Net Qty</th><th>Unit</th>')) +
+      buildTag('tbody', '', sums)
+    );
+
+  const attNote = j.Site_Photo
+    ? '<div style="margin-top:6px;font-size:11px;font-style:italic;color:#334155">(Note: Site Proof Photo is attached to this JMR — view full image in SmartJMR App)</div>'
+    : '';
+
+    const jSigs = [j.Sign_1_Prepared_By, j.Sign_2_Verified_By, j.Sign_3_Approved_By];
+  const sigLabels = ['Prepared By', 'Verified By', 'Approved By'];
+  const sigBoxes = [0, 1, 2].map(idx => {
+    const img = jSigs[idx]
+      ? '<img src="' + jSigs[idx] + '" style="max-width:100%;height:68px;object-fit:contain;display:block;margin:0 auto">'
+      : '<div style="height:68px"></div>';
+    return buildTag('div', 'style="min-width:0;text-align:center"', img + '<hr style="margin:4px 0">' + sigLabels[idx]);
+  }).join('');
+  const sigGrid = buildTag('div', 'style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:22px;text-align:center;font-size:12px"', sigBoxes);
+
+  return hdrBox + tbl + sumTbl + attNote + sigGrid;
+}
+
+function printSelectedPDF() {
+  if (!selJMRs.size) return alert('Please select at least 1 JMR (tap checkbox or long-press any JMR card)');
+  const chosen = DB.jmrHeaders.filter(j => selJMRs.has(String(j.JMR_ID)));
+  const pages = chosen.map((j, idx) => {
+    const jItems = DB.jmrItems.filter(it => String(it.JMR_ID) === String(j.JMR_ID));
+    const brk = idx < chosen.length - 1 ? 'page-break-after:always;' : '';
+    return '<div style="' + brk + '">' + buildSingleJMRHtml(j, jItems) + '</div>';
+  }).join('');
+  $('printArea').innerHTML = pages;
+  window.print();
+}
+
+function buildJMRRows(j, jItems) {
+  const revNo = +j.Revision_No || 0;
+  const revTxt = revNo > 0 ? ' (Rev-' + String(revNo).padStart(2, '0') + ')' : '';
+  const compObj = DB.projects.find(p => p.Project_Name === j.Project_Name);
+  const clientName = (compObj && compObj.Company_Name) ? compObj.Company_Name : $('compTitle').innerText;
+
+  const aoa = [
+    ['JOINT MEASUREMENT REPORT'],
+    ['Project: ' + j.Project_Name, '', '', '', '', '', '', 'JMR No: ' + j.JMR_No + revTxt],
+    ['Client: ' + clientName, '', '', '', '', '', '', 'Date: ' + String(j.JMR_Date).slice(0, 10)],
+    ['Contractor: ' + j.Contractor_Name, '', '', '', '', '', '', 'Location: ' + j.Zone],
+    [],
+    ['Sr', 'Work Item', 'Description', 'Grade', 'Loc', 'Nos', 'L', 'W', 'H', 'Gross', 'Ded', 'Net', 'Unit']
+  ];
+
+  jItems.forEach((it, idx) => {
+    aoa.push([
+      idx + 1, it.Work_Item, it.Detailed_Description || '-', it.Grade_Ratio || '-', it.Location || '',
+      +it.Nos || 0, +it.Length || 0, +it.Breadth || 0, +it.Height || 0,
+      +it.Gross_Qty || 0, +it.Total_Deduction || 0, +it.Net_Qty || 0, it.Unit
+    ]);
+    parseDeds(it).forEach(d => {
+      aoa.push([
+        '', '-> Less Deduction', d.desc, '-', '',
+        +d.nos || 0, +d.len || 0, +d.brd || 0, +d.hgt || 0,
+        '', -(+d.qty || 0), '', it.Unit
+      ]);
+    });
+  });
+
+  aoa.push([]);
+  aoa.push(['ITEM-WISE QUANTITY SUMMARY']);
+  aoa.push(['Sr', 'Work Item Summary', '', '', '', '', '', '', '', 'Total Gross', 'Total Ded', 'Net Qty', 'Unit']);
+  buildSummaryRows(jItems).forEach((s, idx) => {
+    aoa.push([idx + 1, s.name, '', '', '', '', '', '', '', +s.gross.toFixed(3), +s.ded.toFixed(3), +s.net.toFixed(3), s.unit]);
+  });
+
+  return aoa;
+}
+
+function makeExcelXml(sheets) {
+  const esc = s => String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+  const widths = new Array(35, 160, 145, 70, 95, 45, 55, 55, 55, 75, 65, 75, 50);
+  const wsXml = sheets.map(sh => {
+    const cols = widths.map(w => '<Column ss:AutoFitWidth="0" ss:Width="' + w + '"/>').join('');
+    const rows = sh.rows.map((row, rIdx) => {
+      const firstVal = row.at(0);
+      const secondVal = row.at(1);
+      const isTopInfo = rIdx <= 3;
+      const isBlank = row.length === 0;
+      const isSecTitle = firstVal === 'ITEM-WISE QUANTITY SUMMARY';
+      const isTblHdr = rIdx === 5 || (firstVal === 'Sr' && rIdx > 6);
+      const isDedRow = secondVal === '-> Less Deduction';
+
+      const stId = isBlank ? '' : isTopInfo ? 'sTop' : isSecTitle ? 'sSec' : isTblHdr ? 'sHdr' : isDedRow ? 'sDed' : 'sCell';
+      const stAttr = stId ? 'ss:StyleID="' + stId + '"' : '';
+
+      const cells = row.map(val => {
+        if (val === '' || val == null) return buildTag('Cell', stAttr, '');
+        if (typeof val === 'number' && !isNaN(val)) {
+          return buildTag('Cell', stAttr, buildTag('Data', 'ss:Type="Number"', val));
+        }
+        return buildTag('Cell', stAttr, buildTag('Data', 'ss:Type="String"', esc(val)));
+      }).join('');
+      return buildTag('Row', '', cells);
+    }).join('');
+    return buildTag('Worksheet', 'ss:Name="' + esc(sh.name) + '"', buildTag('Table', '', cols + rows));
+  }).join('');
+
+  const bdr = '<Borders>' +
+    '<Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/>' +
+    '<Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/>' +
+    '<Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>' +
+    '<Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/>' +
+    '</Borders>';
+  const ctr = '<Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/>';
+
+  const styles = buildTag('Styles', '',
+    buildTag('Style', 'ss:ID="sTop"', '<Font ss:Bold="1"/>' + bdr) +
+    buildTag('Style', 'ss:ID="sSec"', '<Font ss:Bold="1"/>') +
+    buildTag('Style', 'ss:ID="sHdr"', '<Font ss:Bold="1"/><Interior ss:Color="#E2E8F0" ss:Pattern="Solid"/>' + ctr + bdr) +
+    buildTag('Style', 'ss:ID="sDed"', '<Font ss:Color="#DC2626"/>' + ctr + bdr) +
+    buildTag('Style', 'ss:ID="sCell"', ctr + bdr)
+  );
+
+  const wbAttrs = 'xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"';
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<?mso-application progid="Excel.Sheet"?>\n' +
+    buildTag('Workbook', wbAttrs, styles + wsXml);
+}
+
+function downloadXlsx(sheets, fileName) {
+  const xml = makeExcelXml(sheets);
+  const blob = new Blob([xml], { type: 'application/vnd.ms-excel;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = fileName.replace(/\.xlsx$/i, '.xls');
+  a.click();
+}
+
+function exportSelectedExcel() {
+  if (!selJMRs.size) return alert('Please select at least 1 JMR (tap checkbox or long-press any JMR card)');
+  const chosen = DB.jmrHeaders.filter(j => selJMRs.has(String(j.JMR_ID)));
+  const usedNames = new Set();
+  const sheets = chosen.map((j, idx) => {
+    const jItems = DB.jmrItems.filter(it => String(it.JMR_ID) === String(j.JMR_ID));
+    let tabName = String(j.JMR_No || ('JMR_' + (idx + 1))).replace(/[\\/?*[\]:]/g, '_').slice(0, 28);
+    if (usedNames.has(tabName)) tabName = tabName.slice(0, 25) + '_' + (idx + 1);
+    usedNames.add(tabName);
+    return { name: tabName, rows: buildJMRRows(j, jItems) };
+  });
+
+  const fileName = chosen.length === 1
+    ? String(chosen[0].JMR_No || 'JMR').replace(/[^a-zA-Z0-9_-]/g, '_') + '.xls'
+    : 'Selected_JMRs_' + chosen.length + '.xls';
+  downloadXlsx(sheets, fileName);
+}
+
+function exportMB() {
+  const curJ = {
+    Project_Name: $('jProj').value, JMR_No: $('jNo').value, Revision_No: $('jRev').value,
+    JMR_Date: $('jDate').value, Contractor_Name: $('jCont').value, Zone: $('jZone').value
+  };
+  const tabName = String(curJ.JMR_No || 'JMR_Sheet').replace(/[\\/?*[\]:]/g, '_').slice(0, 28);
+  const safeName = (curJ.JMR_No || 'JMR').replace(/[^a-zA-Z0-9_-]/g, '_');
+  downloadXlsx([{ name: tabName, rows: buildJMRRows(curJ, items) }], safeName + '.xls');
+}
+function stCls(s) {
+  if (s === 'Approved') return 'bdg-g';
+  if (s === 'Returned_Correction') return 'bdg-r';
+  return 'bdg-a';
+}
+
+function swProjFolder(f) {
+  projFolder = f;
+  $('fldInProg').className = f === 'In Progress' ? 'btn bsm' : 'btn bout bsm';
+  $('fldComp').className = f === 'Completed' ? 'btn bsm' : 'btn bout bsm';
+  renderProj();
+}
+
+function renderProj() {
+  const adm = uRecs.some(u => String(u.Is_Company_Admin).toLowerCase() === 'yes');
+  const list = DB.projects.filter(p => (p.Project_Status || 'In Progress') === projFolder);
+  $('projList').innerHTML = list.length ? list.map(p => {
+    const acts = adm ? '<div style="margin-top:8px;display:flex;gap:6px">' +
+      '<button class="btn bout bsm" onclick="openProj(\'' + p.Project_ID + '\')">✎ Edit</button>' +
+      '<button class="btn bsm" style="background:#475569" onclick="togProjSt(\'' + p.Project_ID + '\')">' +
+      (projFolder === 'In Progress' ? '✅ Mark Completed' : '↩ Reopen') + '</button></div>' : '';
+    return '<div class="card"><div class="row"><b>' + p.Project_Name + ' (' + (p.Project_Code || '') + ')</b>' +
+      '<span class="bdg">' + (p.Location || '') + '</span></div>' +
+      '<div style="font-size:11px;color:#475569;margin-top:4px">🏢 Towers: ' + (p.Zones_List || '-') + '<br>👷 Contractors: ' + (p.Contractors_List || '-') + '</div>' + acts + '</div>';
+  }).join('') : '<p style="text-align:center;color:#64748b">No projects in this folder</p>';
+}
+
+function openProj(id = '') {
+  if (id) {
+    const p = DB.projects.find(x => String(x.Project_ID) === String(id));
+    $('epId').value = p.Project_ID; $('epStatus').value = p.Project_Status || 'In Progress';
+    $('pName').value = p.Project_Name; $('pCode').value = p.Project_Code || '';
+    $('pComp').value = p.Company_Name || ''; $('pLoc').value = p.Location || '';
+    $('pZones').value = p.Zones_List || ''; $('pCont').value = p.Contractors_List || '';
+  } else {
+    $('epId').value = uid(); $('epStatus').value = 'In Progress';
+    ['pName', 'pCode', 'pComp', 'pLoc', 'pZones', 'pCont'].forEach(x => $(x).value = '');
+  }
+  $('pMdl').classList.remove('hidden');
+}
+
+async function saveProj() {
+  if (!$('pName').value.trim()) return alert('Enter Project Name');
+  const proj = {
+    Project_ID: $('epId').value, Project_Name: $('pName').value.trim(), Project_Code: $('pCode').value.trim(),
+    Company_Name: $('pComp').value.trim(), Location: $('pLoc').value.trim(),
+    Zones_List: $('pZones').value.trim(), Contractors_List: $('pCont').value.trim(),
+    Project_Status: $('epStatus').value || 'In Progress', Account_Status: 'Active'
+  };
+  $('ldr').classList.remove('hidden');
+  await fetch(API, { method: 'POST', body: JSON.stringify({ action: 'saveProject', userEmail: uMail, project: proj }) });
+  cls('pMdl'); await syncData(true);
+}
+
+async function togProjSt(id) {
+  const p = DB.projects.find(x => String(x.Project_ID) === String(id));
+  if (!p) return;
+  const nextSt = (p.Project_Status || 'In Progress') === 'In Progress' ? 'Completed' : 'In Progress';
+  $('ldr').classList.remove('hidden');
+  await fetch(API, { method: 'POST', body: JSON.stringify({ action: 'saveProject', userEmail: uMail, project: { ...p, Project_Status: nextSt } }) });
+  await syncData(true);
+}
+
+function renderTeamProj() {
+  const list = DB.projects.filter(p => (p.Project_Status || 'In Progress') === 'In Progress');
+  $('teamProjList').innerHTML = list.map(p =>
+    '<div class="card row"><div><b>' + p.Project_Name + '</b><div style="font-size:11px;color:#64748b">' + (p.Zones_List || '') + '</div></div>' +
+    '<button class="btn bsm" onclick="openTeam(\'' + p.Project_ID + '\')">👥 Map Team</button></div>'
+  ).join('');
+}
+
+function openTeam(pid) {
+  const p = DB.projects.find(x => String(x.Project_ID) === String(pid));
+  $('tmProjId').value = pid;
+  $('tmTitle').innerText = p.Project_Name + ' — Team';
+  $('zChks').innerHTML = String(p.Zones_List || '').split(',').map(s => s.trim()).filter(Boolean)
+    .map(z => '<label class="pill"><input type="checkbox" value="' + z + '" checked />' + z + '</label>').join('');
+  $('cChks').innerHTML = String(p.Contractors_List || '').split(',').map(s => s.trim()).filter(Boolean)
+    .map(c => '<label class="pill"><input type="checkbox" value="' + c + '" checked />' + c + '</label>').join('');
+  const mems = DB.users.filter(u => String(u.Project_ID) === String(pid));
+  $('memList').innerHTML = mems.map(m =>
+    '<div class="card" style="padding:8px"><div class="row"><b>' + m.User_Name + ' (' + roleLabel(m.Role) + ')</b><span class="bdg">' + m.Status + '</span></div>' +
+    '<div style="font-size:11px;color:#475569">' + m.User_Email + ' • Towers: ' + m.Assigned_Zones + '</div></div>'
+  ).join('');
+  $('tMdl').classList.remove('hidden');
+}
+
+async function saveMember() {
+  const zs = [...$('zChks').querySelectorAll('input:checked')].map(x => x.value).join(', ');
+  const cs = [...$('cChks').querySelectorAll('input:checked')].map(x => x.value).join(', ');
+  const mem = {
+    User_ID: uid(), Project_ID: $('tmProjId').value, User_Name: $('tmName').value.trim(),
+    User_Email: $('tmEmail').value.trim().toLowerCase(), Role: $('tmRole').value,
+    Is_Company_Admin: $('tmAdm').value, Assigned_Zones: zs, Assigned_Contractors: cs, Status: 'Active'
+  };
+  if (!mem.User_Name || !mem.User_Email) return alert('Enter Name & Email');
+  $('ldr').classList.remove('hidden');
+  await fetch(API, { method: 'POST', body: JSON.stringify({ action: 'saveMember', userEmail: uMail, member: mem }) });
+  cls('tMdl'); await syncData(true);
+}
+
+</script>
 </body>
 </html>
