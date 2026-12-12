@@ -92,7 +92,7 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
         <h2 style="font-size:22px;margin-top:8px;color:#0f294a">SmartJMR</h2>
         <p style="font-size:12px;color:#64748b">Sign in with your email</p>
       </div>
-      <div class="fg"><input id="lEmail" type="email" placeholder="name@company.com" /></div>
+      <div class="fg"><input id="lEmail" type="email" placeholder="name@company.com" oninput="pinMode='CHECK';$('pinBox').classList.add('hidden');$('lBtn').innerText='Continue →'" /></div>
       <div id="pinBox" class="fg hidden">
         <label id="pinLbl">Enter Security PIN (4–8 Digits)</label>
         <input id="lPin" type="password" inputmode="numeric" maxlength="8" placeholder="e.g. DDMMYYYY or 123456" />
@@ -351,7 +351,7 @@ const uid = () => 'ID-' + Math.random().toString(36).slice(2, 9).toUpperCase();
 const normRole = r => ({ Contractor_Engg: 'Prepared_By', Contractor_PM: 'Verified_By', Client_PM: 'Approved_By' }[r] || r);
 const roleLabel = r => ({ Prepared_By: 'Prepared By', Verified_By: 'Verified By', Approved_By: 'Approved By', Admin_Only: 'Admin Only' }[normRole(r)] || r);
 
-async function syncData(showSpin = true) {
+async function syncData(showSpin = true, autoOpen = true) {
   if (showSpin) $('ldr').classList.remove('hidden');
   try {
     const ctrl = new AbortController();
@@ -361,7 +361,7 @@ async function syncData(showSpin = true) {
     if (r.status === 'success') {
       DB = r;
       localStorage.setItem('jmr_db_cache', JSON.stringify(DB));
-      if (uMail) checkUser(uMail);
+      if (uMail && autoOpen) checkUser(uMail);
     } else if (r.message) alert(r.message);
   } catch (e) {}
   $('ldr').classList.add('hidden');
@@ -374,7 +374,7 @@ async function doLogin() {
   uMail = m;
 
   if (pinMode === 'CHECK') {
-    await syncData(true);
+    await syncData(true, false);
     const recs = DB.users.filter(u => String(u.User_Email).trim().toLowerCase() === m && String(u.Status).trim().toLowerCase() === 'active');
     if (!recs.length) return alert('Email not registered or inactive. Contact your Admin.');
     if (m === 'demo@smartjmr.com') {
