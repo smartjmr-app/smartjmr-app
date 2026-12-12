@@ -174,16 +174,16 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
     </div>
   </div>
 
-  <div id="tMdl" class="mdl hidden" onclick="if(event.target===this)cls('tMdl')">
+    <div id="tMdl" class="mdl hidden" onclick="if(event.target===this)cls('tMdl')">
     <div class="mbody">
-      <div class="row" style="margin-bottom:10px"><h3 id="tmTitle">Team</h3><button onclick="cls('tMdl')" style="border:none;background:none;font-size:18px">✕</button></div>
+      <div class="row" style="margin-bottom:10px"><h3 id="tmTitle">Team</h3><button onclick="cls('tMdl')" style="border:none;background:none;font-size:18px;cursor:pointer">✕</button></div>
       <input type="hidden" id="tmProjId" />
       <div class="card" style="background:#f8fafc">
         <div class="g2">
           <div class="fg"><label>Name *</label><input id="tmName" /></div>
           <div class="fg"><label>Email *</label><input id="tmEmail" type="email" /></div>
         </div>
-                <div class="g2">
+        <div class="g2">
           <div class="fg">
             <label>Role *</label>
             <select id="tmRole">
@@ -202,14 +202,16 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
             </select>
           </div>
         </div>
-          <div class="fg"><label>Admin?</label><select id="tmAdm"><option value="No">No</option><option value="Yes">Yes</option></select></div>
-        </div>
         <div class="fg"><label>Assigned Towers:</label><div id="zChks" class="chks"></div></div>
         <div class="fg"><label>Assigned Contractors:</label><div id="cChks" class="chks"></div></div>
-        <button class="btn" onclick="saveMember()">Save Team Member</button>
+        <div class="g2" style="margin-top:8px">
+          <button type="button" class="btn" style="background:#0284c7" onclick="saveMember(false)">+ Add Another</button>
+          <button type="button" class="btn" onclick="saveMember(true)">Save &amp; Close</button>
+        </div>
       </div>
       <div id="memList"></div>
     </div>
+  </div>
   </div>
   <div id="jMdl" class="mdl hidden">
     <div class="mbody">
@@ -1549,18 +1551,31 @@ function openTeam(pid) {
   $('tMdl').classList.remove('hidden');
 }
 
-async function saveMember() {
+async function saveMember(shouldClose = true) {
+  const pid = $('tmProjId').value;
   const zs = [...$('zChks').querySelectorAll('input:checked')].map(x => x.value).join(', ');
   const cs = [...$('cChks').querySelectorAll('input:checked')].map(x => x.value).join(', ');
   const mem = {
-    User_ID: uid(), Project_ID: $('tmProjId').value, User_Name: $('tmName').value.trim(),
+    User_ID: uid(), Project_ID: pid, User_Name: $('tmName').value.trim(),
     User_Email: $('tmEmail').value.trim().toLowerCase(), Role: $('tmRole').value,
     Is_Company_Admin: $('tmAdm').value, Assigned_Zones: zs, Assigned_Contractors: cs, Status: 'Active'
   };
   if (!mem.User_Name || !mem.User_Email) return alert('Enter Name & Email');
   $('ldr').classList.remove('hidden');
-  await fetch(API, { method: 'POST', body: JSON.stringify({ action: 'saveMember', userEmail: uMail, member: mem }) });
-  cls('tMdl'); await syncData(true);
+  const raw = await fetch(API, { method: 'POST', body: JSON.stringify({ action: 'saveMember', userEmail: uMail, member: mem }) });
+  const res = await raw.json();
+  if (res.status !== 'success') {
+    $('ldr').classList.add('hidden');
+    return alert(res.message || 'Error saving member');
+  }
+  await syncData(true, false);
+  $('tmName').value = '';
+  $('tmEmail').value = '';
+  if (shouldClose) {
+    cls('tMdl');
+  } else {
+    openTeam(pid);
+  }
 }
 async function resetUserPin(targetEmail) {
   if (!confirm('Reset 6-digit PIN for ' + targetEmail + '? They will set a new PIN on next login.')) return;
