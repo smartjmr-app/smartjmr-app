@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
 <meta name="theme-color" content="#0f294a" />
 <title>SmartJMR</title>
+<link rel="manifest" href="manifest.json" />
 <style>
 :root{--navy:#0f294a;--blue:#1e3a8a;--amber:#f59e0b;--green:#10b981;--red:#ef4444;--bg:#f1f5f9}
 *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif}
@@ -73,6 +74,8 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
       <div id="compTitle" style="font-weight:800;font-size:16px">SmartJMR</div>
     </div>
     <div style="flex-shrink:0">
+<button id="btnInst" class="hbtn hidden" title="Install SmartJMR App" onclick="installPWA()">📲</button>
+<button class="hbtn" title="Share App Link with Team" onclick="shareAppTeam()">📤</button>
       <button class="hbtn" title="Pending Approval Alerts" onclick="openNotif()">🔔<span id="nCnt" class="nbadge hidden">0</span></button>
 <button class="hbtn" title="Sync Data with Google Sheet" onclick="syncData(true)">↻</button>
 <button class="hbtn" title="Sign Out" onclick="logout()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg></button>
@@ -99,6 +102,7 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
         <input id="lPin" type="password" inputmode="numeric" maxlength="8" placeholder="e.g. DDMMYYYY or 123456" />
       </div>
       <button id="lBtn" class="btn" onclick="doLogin()">Continue →</button>
+<button id="loginInstBtn" type="button" class="btn bout hidden" style="margin-top:8px" onclick="installPWA()">📲 Install SmartJMR App</button>
     </div>
   </section>
   <main id="appMain" class="box hidden">
@@ -123,15 +127,14 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
   <input type="date" id="fDate" onchange="renderJMR()" title="Filter by JMR Date" style="width:132px;padding:9px 6px;font-size:12px" />
   <button type="button" id="clrDateBtn" onclick="$('fDate').value='';renderJMR()" title="Clear Date" style="display:none;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;cursor:pointer;font-weight:700">✕</button>
 </div>
-      <div class="g3" style="margin-bottom:8px">
+            <div class="g2" style="margin-bottom:8px">
         <select id="fProj" onchange="renderJMR()" style="padding:6px;font-size:12px"><option value="">All Projects</option></select>
         <select id="fZone" onchange="renderJMR()" style="padding:6px;font-size:12px"><option value="">All Towers</option></select>
-        <select id="fRA" onchange="renderJMR()" style="padding:6px;font-size:12px"><option value="">All RA Bills</option></select>
       </div>
       <div class="g2" style="margin-bottom:10px">
-  <button type="button" class="btn bdrk bsm" style="width:100%" onclick="printSelectedPDF()">🖨️ A4 PDF <span id="selCnt1"></span></button>
-  <button type="button" class="btn bgrn bsm" style="width:100%" onclick="exportSelectedExcel()">📊 Export Excel <span id="selCnt2"></span></button>
-</div>
+        <button type="button" class="btn bdrk bsm" style="width:100%" onclick="printSelectedPDF()">🖨️ A4 PDF <span id="selCnt1"></span></button>
+        <button type="button" class="btn bgrn bsm" style="width:100%" onclick="exportSelectedExcel()">📤 Share / Excel <span id="selCnt2"></span></button>
+      </div>
       <div id="jmrList"></div>
     </div>
 
@@ -146,7 +149,25 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
       <div id="projList"></div>
     </div>
 
-    <div id="tabTeam" class="hidden">
+        <div id="tabTeam" class="hidden">
+      <div id="hoPlanBox" class="card hidden" style="background:linear-gradient(135deg,#0f294a,#1e3a8a);color:#fff;margin-bottom:12px">
+        <div class="row" style="margin-bottom:6px">
+          <div style="font-size:13px;font-weight:800;color:#fbbf24">💳 Company Plan &amp; Quota</div>
+          <span id="plExp" class="bdg" style="background:rgba(255,255,255,.15);color:#fff">Valid till: -</span>
+        </div>
+        <div id="plName" style="font-size:15px;font-weight:800;margin-bottom:4px">Free Trial</div>
+        <div id="plQuota" style="font-size:12px;color:#cbd5e1;margin-bottom:10px">Projects: 0/1 • Users: 0/3</div>
+        <div style="display:flex;gap:6px">
+          <select id="inAppAddon" style="padding:7px;font-size:12px;border-radius:7px;flex:1">
+            <option value="Pro Pack (₹24,999/yr)">Upgrade: Pro Pack (10 Proj / 30 Users)</option>
+            <option value="Enterprise Pack (₹39,999/yr)">Upgrade: Enterprise Pack (20 Proj / 60 Users)</option>
+            <option value="Add-On: +1 Extra Project (₹4,499/yr)">Add-On: +1 Extra Project</option>
+            <option value="Add-On: +1 Single User (₹1,299/yr)">Add-On: +1 Single User</option>
+            <option value="Add-On: +5 Users Bundle (₹4,999/yr)">Add-On: +5 Users Bundle</option>
+          </select>
+          <button type="button" class="btn bsm" style="background:#f59e0b;color:#0f294a;white-space:nowrap" onclick="reqInAppUpgrade()">Request →</button>
+        </div>
+      </div>
       <h3 style="font-size:15px;margin-bottom:8px">In Progress Projects — Team Mapping</h3>
       <div id="teamProjList"></div>
     </div>
@@ -256,7 +277,6 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
           <div class="fg"><label>Prepared By *</label><input id="jPrep" /></div>
           <div class="fg"><label>Drawing Ref</label><input id="jDraw" /></div>
         </div>
-        <div id="raTagBox" class="fg hidden"><label>RA Bill Tag (Billing Only)</label><input id="jRA" placeholder="e.g. RA-01" /></div>
         <button class="btn" onclick="goPg(2)">Next: Measurements →</button>
       </div>
 
@@ -600,11 +620,8 @@ function getStatusScopedJMRs() {
 function onStatusFilterChange() {
   const list = getStatusScopedJMRs();
   const projs = [...new Set(list.map(x => x.Project_Name).filter(Boolean))];
-  const zones = [...new Set(list.map(x => x.Zone).filter(Boolean))];
-  const ras = [...new Set(list.map(x => x.RA_Bill_Tag).filter(Boolean))];
-  $('fProj').innerHTML = '<option value="">All Projects</option>' + projs.map(x => '<option value="' + x + '">' + x + '</option>').join('');
+  const zones = [...new Set(list.map(x => x.Zone).filter(Boolean))];  $('fProj').innerHTML = '<option value="">All Projects</option>' + projs.map(x => '<option value="' + x + '">' + x + '</option>').join('');
   $('fZone').innerHTML = '<option value="">All Towers</option>' + zones.map(x => '<option value="' + x + '">' + x + '</option>').join('');
-  $('fRA').innerHTML = '<option value="">All RA Bills</option>' + ras.map(x => '<option value="' + x + '">' + x + '</option>').join('');
   renderJMR();
 }
 
@@ -647,14 +664,13 @@ function cancelLongPress() {
 
 function renderJMR() {
   const q = ($('srchBox').value || '').toLowerCase();
-  const fp = $('fProj').value, fz = $('fZone').value, fra = $('fRA').value;
+  const fp = $('fProj').value, fz = $('fZone').value;
   const fd = $('fDate') ? $('fDate').value : '';
   if ($('clrDateBtn')) $('clrDateBtn').style.display = fd ? 'inline-block' : 'none';
 
   const list = getStatusScopedJMRs().filter(j => {
     if (fp && j.Project_Name !== fp) return false;
     if (fz && j.Zone !== fz) return false;
-    if (fra && j.RA_Bill_Tag !== fra) return false;
     if (fd && String(j.JMR_Date).slice(0, 10) !== fd) return false;
     if (q && !(String(j.JMR_No) + ' ' + j.Project_Name + ' ' + j.Zone + ' ' + j.Contractor_Name + ' ' + String(j.JMR_Date).slice(0, 10)).toLowerCase().includes(q)) return false;
     return true;
@@ -706,7 +722,6 @@ function openJMR(id = '') {
   const isBilling = uRecs.some(
     u => normRole(u.Role) === 'Approved_By' || String(u.Is_Company_Admin).toLowerCase() === 'yes'
   );
-  $('raTagBox').classList.toggle('hidden', !isBilling);
 
   if (id) {
     const h = DB.jmrHeaders.find(x => String(x.JMR_ID) === String(id));
@@ -721,7 +736,6 @@ function openJMR(id = '') {
     $('jNo').value = h.JMR_No || '';
     $('jPrep').value = h.Prepared_By || '';
     $('jDraw').value = h.Drawing_Ref || '';
-    $('jRA').value = h.RA_Bill_Tag || '';
     $('retBanner').classList.toggle('hidden', h.Status !== 'Returned_Correction');
     $('retBanner').innerText = '⚠ Returned for Correction: ' + (h.Correction_Remarks || '');
     $('btnCorrResub').classList.toggle('hidden', h.Status !== 'Returned_Correction');
@@ -743,7 +757,6 @@ sitePhotoData = h.Site_Photo || ''; renderSitePhoto();
     $('jDate').valueAsDate = new Date();
     $('jPrep').value = uRecs[0].User_Name;
     $('jDraw').value = '';
-    $('jRA').value = '';
     $('retBanner').classList.add('hidden');
     $('btnCorrResub').classList.add('hidden');
     $('mEntryBox').classList.remove('hidden');
@@ -1436,12 +1449,26 @@ function makeExcelXml(sheets) {
     buildTag('Workbook', wbAttrs, styles + wsXml);
 }
 
-function downloadXlsx(sheets, fileName) {
+async function downloadXlsx(sheets, fileName) {
   const xml = makeExcelXml(sheets);
+  const cleanName = fileName.replace(/\.xlsx$/i, '.xls');
   const blob = new Blob([xml], { type: 'application/vnd.ms-excel;charset=utf-8' });
+  const file = new File([blob], cleanName, { type: 'application/vnd.ms-excel' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({
+        files: [file],
+        title: cleanName,
+        text: 'SmartJMR Measurement Sheet: ' + cleanName
+      });
+      return;
+    } catch (e) {
+      if (e.name === 'AbortError') return;
+    }
+  }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = fileName.replace(/\.xlsx$/i, '.xls');
+  a.download = cleanName;
   a.click();
 }
 
@@ -1586,7 +1613,18 @@ async function togProjSt(id) {
 }
 
 function renderTeamProj() {
-    const isHO = uRecs.some(u => String(u.Is_Company_Admin).toLowerCase() === 'yes');
+  const isHO = uRecs.some(u => String(u.Is_Company_Admin).toLowerCase() === 'yes');
+  if ($('hoPlanBox')) {
+    $('hoPlanBox').classList.toggle('hidden', !isHO);
+    if (isHO && DB.company) {
+      const c = DB.company;
+      const usedP = DB.projects.length;
+      const usedU = new Set(DB.users.map(u => String(u.User_Email).trim().toLowerCase())).size;
+      $('plName').innerText = (c.Plan_Type || 'Active Plan') + ' (' + (c.Status || 'Active') + ')';
+      $('plExp').innerText = c.Expiry_Date ? ('Valid till: ' + String(c.Expiry_Date).slice(0, 10)) : 'Active';
+      $('plQuota').innerText = 'Projects: ' + usedP + ' / ' + (c.Max_Projects || 1) + '  •  Users: ' + usedU + ' / ' + (c.Max_Users || 3);
+    }
+  }
   const myPids = uRecs.map(u => String(u.Project_ID));
   const list = DB.projects.filter(p => (p.Project_Status || 'In Progress') === 'In Progress' && (isHO || myPids.includes(String(p.Project_ID))));
   $('teamProjList').innerHTML = list.map(p =>
@@ -1595,6 +1633,30 @@ function renderTeamProj() {
   ).join('');
 }
 
+async function reqInAppUpgrade() {
+  const selPlan = $('inAppAddon').value;
+  if (!confirm('Send request for "' + selPlan + '"?')) return;
+  const c = DB.company || {};
+  $('ldr').classList.remove('hidden');
+  const raw = await fetch(API, {
+    method: 'POST',
+    body: JSON.stringify({
+      action: 'autoRegisterCompany',
+      plan: selPlan,
+      name: uRecs[0]?.User_Name || '',
+      company: c.Company_Name || $('compTitle').innerText,
+      email: uMail,
+      phone: c.Phone || ''
+    })
+  });
+  const res = await raw.json();
+  $('ldr').classList.add('hidden');
+  if (res.status === 'success') {
+    alert('✅ Request submitted for ' + selPlan + '! Our team will share the payment link shortly.');
+  } else {
+    alert(res.message || 'Could not submit request.');
+  }
+}
 function openTeam(pid) {
   const p = DB.projects.find(x => String(x.Project_ID) === String(pid));
   $('tmProjId').value = pid;
@@ -1661,6 +1723,38 @@ async function removeMember(targetUserId, targetName) {
   await syncData(true, false);
   openTeam(pid);
 }
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  if ($('btnInst')) $('btnInst').classList.remove('hidden');
+  if ($('loginInstBtn')) $('loginInstBtn').classList.remove('hidden');
+});
+
+async function installPWA() {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    if ($('btnInst')) $('btnInst').classList.add('hidden');
+    if ($('loginInstBtn')) $('loginInstBtn').classList.add('hidden');
+  } else {
+    alert('Install SmartJMR App:\n\n• Android / PC (Chrome or Edge): Click the Install icon in the address bar or menu (⋮) → "Install SmartJMR"\n• iPhone / iPad (Safari): Tap Share (□↑) → "Add to Home Screen"');
+  }
+}
+
+function shareAppTeam() {
+  const appUrl = window.location.origin + window.location.pathname;
+  const comp = ($('compTitle') && $('compTitle').innerText) || 'our company';
+  const msg = 'Hi Team,\n\nPlease install and use the *SmartJMR App* for digital Joint Measurement Reports (JMR) for *' + comp + '*:\n👉 ' + appUrl + '\n\n*Quick Steps:*\n1. Open the link above and tap *Install SmartJMR App*\n2. Sign in with your registered email\n3. Set your personal 4–8 digit PIN on first login';
+  if (navigator.share) {
+    navigator.share({ title: 'SmartJMR App', text: msg }).catch(() => {});
+  } else {
+    window.open('https://wa.me' + encodeURIComponent(msg), '_blank');
+  }
+}
+
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js').catch(() => {}); }
 
 </script>
 </body>
