@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
 <meta name="theme-color" content="#0f294a" />
 <title>SmartJMR</title>
+<script src="https://cloudflare.com"></script>
 <link rel="manifest" href="manifest.json" />
 <style>
 :root{--navy:#0f294a;--blue:#1e3a8a;--amber:#f59e0b;--green:#10b981;--red:#ef4444;--bg:#f1f5f9}
@@ -131,9 +132,36 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
         <select id="fProj" onchange="renderJMR()" style="padding:6px;font-size:12px"><option value="">All Projects</option></select>
         <select id="fZone" onchange="renderJMR()" style="padding:6px;font-size:12px"><option value="">All Towers</option></select>
       </div>
-      <div class="g2" style="margin-bottom:10px">
-        <button type="button" class="btn bdrk bsm" style="width:100%" onclick="printSelectedPDF()">🖨️ A4 PDF <span id="selCnt1"></span></button>
-        <button type="button" class="btn bgrn bsm" style="width:100%" onclick="exportSelectedExcel()">📤 Share / Excel <span id="selCnt2"></span></button>
+            <div style="margin-bottom:10px">
+        <button type="button" class="btn" style="width:100%;display:flex;align-items:center;justify-content:center;gap:8px;background:#0f294a;padding:11px;border-radius:10px;font-size:15px" onclick="openShareChoice()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+          <span>Share <span id="selCnt1"></span></span>
+        </button>
+      </div>
+
+      <div id="shMdl" class="mdl hidden" onclick="if(event.target===this)cls('shMdl')">
+        <div class="mbody" style="max-width:360px">
+          <div class="row" style="margin-bottom:14px">
+            <h3 style="color:#0f294a;font-size:17px;font-weight:800">Share as:</h3>
+            <button type="button" onclick="cls('shMdl')" style="border:none;background:none;font-size:18px;cursor:pointer;color:#64748b">✕</button>
+          </div>
+          <div class="g2" style="gap:12px">
+            <button type="button" onclick="shareChosenFormat('pdf')" style="background:#fff;border:1.5px solid #e2e8f0;border-radius:12px;padding:16px 10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 2px 6px rgba(0,0,0,.04)">
+              <div style="width:42px;height:42px;border-radius:10px;background:#fee2e2;display:flex;align-items:center;justify-content:center">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="13" y2="17"/></svg>
+              </div>
+              <b style="color:#0f294a;font-size:14px">PDF</b>
+              <span style="font-size:11px;color:#64748b">A4 Document</span>
+            </button>
+            <button type="button" onclick="shareChosenFormat('excel')" style="background:#fff;border:1.5px solid #e2e8f0;border-radius:12px;padding:16px 10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 2px 6px rgba(0,0,0,.04)">
+              <div style="width:42px;height:42px;border-radius:10px;background:#d1fae5;display:flex;align-items:center;justify-content:center">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+              </div>
+              <b style="color:#0f294a;font-size:14px">Excel</b>
+              <span style="font-size:11px;color:#64748b">Spreadsheet</span>
+            </button>
+          </div>
+        </div>
       </div>
       <div id="jmrList"></div>
     </div>
@@ -1756,6 +1784,57 @@ window.open(waBase + encodeURIComponent(msg), '_blank');
 }
 
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js').catch(() => {}); }
+function openShareChoice() {
+  if (!selJMRs.size) return alert('Please select at least 1 JMR (tap checkbox on any JMR card)');
+  $('shMdl').classList.remove('hidden');
+}
+
+async function shareChosenFormat(fmt) {
+  cls('shMdl');
+  if (fmt === 'excel') {
+    await exportSelectedExcel();
+    return;
+  }
+  const chosen = DB.jmrHeaders.filter(j => selJMRs.has(String(j.JMR_ID)));
+  const pages = chosen.map((j, idx) => {
+    const jItems = DB.jmrItems.filter(it => String(it.JMR_ID) === String(j.JMR_ID));
+    const brk = idx < chosen.length - 1 ? 'page-break-after:always;' : '';
+    return '<div style="' + brk + 'padding:10mm;background:#fff">' + buildSingleJMRHtml(j, jItems) + '</div>';
+  }).join('');
+
+  const fileName = chosen.length === 1
+    ? String(chosen[0].JMR_No || 'JMR').replace(/[^a-zA-Z0-9_-]/g, '_') + '.pdf'
+    : 'Selected_JMRs_' + chosen.length + '.pdf';
+
+  $('ldr').classList.remove('hidden');
+  try {
+    const wrap = document.createElement('div');
+    wrap.innerHTML = pages;
+    const pdfBlob = await html2pdf().set({
+      margin: 0,
+      filename: fileName,
+      image: { type: 'jpeg', quality: 0.96 },
+      html2canvas: { scale: 2, useCORS: true },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+    }).from(wrap).outputPdf('blob');
+
+    const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
+    $('ldr').classList.add('hidden');
+    if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+      await navigator.share({
+        files: [pdfFile],
+        title: fileName,
+        text: 'SmartJMR Report: ' + fileName
+      });
+      return;
+    }
+  } catch (e) {
+    $('ldr').classList.add('hidden');
+    if (e && e.name === 'AbortError') return;
+  }
+  $('printArea').innerHTML = pages;
+  window.print();
+}
 
 </script>
 </body>
