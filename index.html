@@ -1866,10 +1866,17 @@ async function prepareShareFile(fmt) {
         rows.push(['Prepared By', j.Prepared_By || '', 'Verified By', j.Verified_By || '', 'Approved By', j.Approved_By || '']);
         return { name: String(j.JMR_No || 'JMR').slice(0, 28), rows: rows };
       });
-      const xml = makeExcelXml(sheets);
-      readyShareName = baseName + '.xls';
-      readyShareBlob = new Blob([xml], { type: 'application/vnd.ms-excel;charset=utf-8' });
-      readyShareFile = new File([readyShareBlob], readyShareName, { type: 'application/vnd.ms-excel' });
+            const csvLines = [];
+      sheets.forEach(sh => {
+        sh.rows.forEach(r => {
+          csvLines.push(r.map(v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"').join(','));
+        });
+        csvLines.push('');
+      });
+      const csvText = '\uFEFF' + csvLines.join('\r\n');
+      readyShareName = baseName + '.csv';
+      readyShareBlob = new Blob([csvText], { type: 'text/csv;charset=utf-8' });
+      readyShareFile = new File([readyShareBlob], readyShareName, { type: 'text/csv' });
     } else {
       readySharePages = chosen.map((j, idx) => {
         const jItems = DB.jmrItems.filter(it => String(it.JMR_ID) === String(j.JMR_ID));
