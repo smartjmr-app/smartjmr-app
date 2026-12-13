@@ -1750,7 +1750,8 @@ function shareAppTeam() {
   if (navigator.share) {
     navigator.share({ title: 'SmartJMR App', text: msg }).catch(() => {});
   } else {
-    window.open('https://wa.me' + encodeURIComponent(msg), '_blank');
+    const waBase = 'https://' + 'wa.me/?text=';
+window.open(waBase + encodeURIComponent(msg), '_blank');
   }
 }
 
