@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
 <meta name="theme-color" content="#0f294a" />
 <title>SmartJMR</title>
+<script>
+(function(){var s=document.createElement('script');s.src='https://cloudflare.com'+'/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';document.head.appendChild(s);})();
+</script>
 <style>
 :root{--navy:#0f294a;--blue:#1e3a8a;--amber:#f59e0b;--green:#10b981;--red:#ef4444;--bg:#f1f5f9}
 *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif}
@@ -1873,10 +1876,17 @@ async function prepareShareFile(fmt) {
         const brk = idx < chosen.length - 1 ? 'page-break-after:always;' : '';
         return '<div style="' + brk + 'padding:10mm;background:#fff">' + buildSingleJMRHtml(j, jItems) + '</div>';
       }).join('');
-      readyShareName = baseName + '_A4_Report.html';
-      const fullDoc = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + baseName + '</title><style>body{font-family:Arial,sans-serif;margin:0;padding:0;color:#111}table{width:100%;border-collapse:collapse;font-size:11px}th,td{border:1px solid #333;padding:5px}@media print{body{margin:0}}</style></head><body onload="window.print()">' + readySharePages + '</body></html>';
-      readyShareBlob = new Blob([fullDoc], { type: 'text/html;charset=utf-8' });
-      readyShareFile = new File([readyShareBlob], readyShareName, { type: 'text/html' });
+            readyShareName = baseName + '.pdf';
+      const wrap = document.createElement('div');
+      wrap.innerHTML = readySharePages;
+      readyShareBlob = await html2pdf().set({
+        margin: 0,
+        filename: readyShareName,
+        image: { type: 'jpeg', quality: 0.96 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      }).from(wrap).outputPdf('blob');
+      readyShareFile = new File([readyShareBlob], readyShareName, { type: 'application/pdf' });
     }
     $('viaFileName').innerText = readyShareName;
     $('viaRow').classList.remove('hidden');
