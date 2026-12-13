@@ -160,24 +160,40 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
             </button>
           </div>
 
-          <div id="viaRow" class="hidden" style="margin-top:14px;padding-top:12px;border-top:1px dashed #cbd5e1">
+                    <div id="viaRow" class="hidden" style="margin-top:14px;padding-top:12px;border-top:1px dashed #cbd5e1">
             <div style="font-size:12px;font-weight:800;color:#475569;margin-bottom:10px">Via: <span id="viaFileName" style="font-weight:600;color:#1e3a8a"></span></div>
             <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center">
-              <button type="button" onclick="triggerVia('whatsapp')" style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:10px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px">
-                <span style="font-size:20px">💬</span>
-                <span style="font-size:10.5px;font-weight:700;color:#166534">WhatsApp</span>
+              <button type="button" onclick="triggerVia('whatsapp')" style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:9px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px">
+                <svg width="22" height="22" viewBox="0 0 32 32" fill="#25D366"><path d="M16 3C8.82 3 3 8.82 3 16c0 2.3.6 4.54 1.74 6.52L3 29l6.66-1.71A12.93 12.93 0 0 0 16 29c7.18 0 13-5.82 13-13S23.18 3 16 3zm7.56 18.37c-.32.9-1.86 1.72-2.58 1.83-.66.1-1.5.14-2.42-.15-.56-.18-1.28-.42-2.2-.82-3.87-1.67-6.4-5.57-6.59-5.83-.19-.26-1.57-2.09-1.57-3.99s.99-2.83 1.34-3.22c.35-.39.77-.49 1.03-.49.26 0 .51 0 .74.01.24.01.56-.09.87.66.32.77 1.09 2.66 1.19 2.85.1.19.16.42.03.68-.13.26-.19.42-.39.65-.19.23-.41.51-.58.68-.19.19-.39.4-.17.78.23.39 1.01 1.66 2.16 2.69 1.49 1.33 2.74 1.74 3.13 1.93.39.19.61.16.84-.1.23-.26.97-1.13 1.23-1.52.26-.39.52-.32.87-.19.35.13 2.25 1.06 2.64 1.26.39.19.65.29.74.45.1.16.1.93-.22 1.83z"/></svg>
+                <span style="font-size:10px;font-weight:700;color:#166534">WhatsApp</span>
               </button>
-              <button type="button" onclick="triggerVia('mail')" style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:10px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px">
-                <span style="font-size:20px">✉️</span>
-                <span style="font-size:10.5px;font-weight:700;color:#991b1b">Mail</span>
+              <button type="button" onclick="triggerVia('mail')" style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:9px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px">
+                <svg width="22" height="22" viewBox="0 0 24 24"><path fill="#EA4335" d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4.2-8 5-8-5V6l8 5 8-5v2.2z"/></svg>
+                <span style="font-size:10px;font-weight:700;color:#991b1b">Gmail</span>
               </button>
-              <button type="button" onclick="triggerVia('bluetooth')" style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px">
-                <span style="font-size:20px">📶</span>
-                <span style="font-size:10.5px;font-weight:700;color:#1e40af">Bluetooth</span>
+              <button type="button" onclick="triggerVia('drive')" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:9px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px">
+                <svg width="22" height="22" viewBox="0 0 24 24"><path fill="#0F9D58" d="M7.71 3.5 1.15 15l3.43 6 6.55-11.5z"/><path fill="#FFCD40" d="M22.85 15 16.29 3.5H9.43L16 15z"/><path fill="#4285F4" d="M8.57 16 5.14 22h13.72l3.43-6z"/></svg>
+                <span style="font-size:10px;font-weight:700;color:#1e293b">Drive</span>
               </button>
-              <button type="button" onclick="triggerVia('download')" style="background:#fffbeb;border:1.5px solid #f59e0b;border-radius:10px;padding:10px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px">
-                <span style="font-size:20px;font-weight:900;color:#d97706">↓</span>
-                <span style="font-size:10.5px;font-weight:800;color:#92400e">Download</span>
+              <button type="button" onclick="triggerVia('more')" style="background:#f1f5f9;border:1px solid #cbd5e1;border-radius:10px;padding:9px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#334155" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/><circle cx="5" cy="12" r="1.5"/></svg>
+                <span style="font-size:10px;font-weight:700;color:#334155">More Apps</span>
+              </button>
+              <button type="button" onclick="triggerVia('quickshare')" style="background:#eff6ff;border:1px solid #93c5fd;border-radius:10px;padding:9px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1a73e8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 7l-10 10"/><path d="M8 7h9v9"/><circle cx="12" cy="12" r="10" stroke-opacity="0.25"/></svg>
+                <span style="font-size:10px;font-weight:700;color:#1d4ed8">Quick Share</span>
+              </button>
+              <button type="button" onclick="triggerVia('airdrop')" style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:9px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1.5" fill="#0284c7"/></svg>
+                <span style="font-size:10px;font-weight:700;color:#0369a1">AirDrop</span>
+              </button>
+              <button type="button" onclick="triggerVia('bluetooth')" style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:9px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0082FC" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/></svg>
+                <span style="font-size:10px;font-weight:700;color:#1e40af">Bluetooth</span>
+              </button>
+              <button type="button" onclick="triggerVia('download')" style="background:#fffbeb;border:1.5px solid #f59e0b;border-radius:10px;padding:9px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span style="font-size:10px;font-weight:800;color:#92400e">Download</span>
               </button>
             </div>
           </div>
