@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0f294a" />
 <title>SmartJMR</title>
 <script>
-(function(){var s=document.createElement('script');s.src='https://cloudflare.com'+'/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';document.head.appendChild(s);})();
+(function(){var s=document.createElement('script');s.src='https://'+'https://cloudflare.com;})();
 </script>
 <style>
 :root{--navy:#0f294a;--blue:#1e3a8a;--amber:#f59e0b;--green:#10b981;--red:#ef4444;--bg:#f1f5f9}
@@ -1907,7 +1907,20 @@ async function triggerVia(mode) {
     cls('shMdl');
     return;
   }
-  if (navigator.canShare && navigator.canShare({ files: [readyShareFile] })) {
+    if (navigator.share) {
+    try {
+      await navigator.share({
+        files: [readyShareFile],
+        title: readyShareName,
+        text: 'SmartJMR Report: ' + readyShareName
+      });
+      cls('shMdl');
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+  }
+ {
     try {
       await navigator.share({
         files: [readyShareFile],
