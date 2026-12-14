@@ -1999,11 +1999,6 @@ async function doPassLogin() {
   const pass = $('lPass').value.trim();
   if (!email || !pass) return alert('Please enter both Email ID and Password.');
   $('ldr').classList.remove('hidden');
-  async function doPassLogin() {
-  const email = $('lEmail').value.trim().toLowerCase();
-  const pass = $('lPass').value.trim();
-  if (!email || !pass) return alert('Please enter both Email ID and Password.');
-  $('ldr').classList.remove('hidden');
   try {
     const res = await fetch(API, {
       method: 'POST',
