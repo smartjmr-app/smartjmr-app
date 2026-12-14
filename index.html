@@ -1994,9 +1994,9 @@ function openForgotMdl() {
   $('forgotMdl').classList.remove('hidden');
 }
 
-async function doPassLogin() {
-  const email = $('lEmail').value.trim().toLowerCase();
-  const pass = $('lPass').value.trim();
+async function doPassLogin(autoEmail, autoPass) {
+  const email = (autoEmail || $('lEmail').value || '').trim().toLowerCase();
+  const pass = (autoPass || $('lPass').value || '').trim();
   if (!email || !pass) return alert('Please enter both Email ID and Password.');
   $('ldr').classList.remove('hidden');
   try {
@@ -2006,19 +2006,27 @@ async function doPassLogin() {
     });
     const d = await res.json();
     $('ldr').classList.add('hidden');
-    if (d.status !== 'ok') return alert(d.message || 'Invalid Email ID or Password.');
+    if (d.status !== 'ok') {
+      localStorage.removeItem('sjmr_user');
+      return alert(d.message || 'Invalid Email ID or Password.');
+    }
 
     const activeUser = (d.users || []).find(u => String(u.User_Email || '').trim().toLowerCase() === email);
     if (activeUser && String(activeUser.Force_Reset || '').trim().toLowerCase() === 'yes') {
       alert('Welcome! Please set your permanent password now.');
+      $('lEmail').value = email;
+      $('lPass').value = pass;
       openResetMdl();
       return;
     }
 
-    // Save session for auto-login & populate workspace safely
+    // 1. Save session for seamless auto-login on refresh
     localStorage.setItem('sjmr_user', JSON.stringify({ email: email, pin: pass }));
     localStorage.setItem('sjmr_email', email);
     if (typeof curEmail !== 'undefined') curEmail = email;
+    if (typeof USER !== 'undefined') window.USER = activeUser || { User_Email: email };
+
+    // 2. Populate global DB with all existing JMRs, Projects & Users
     if (typeof DB !== 'undefined' && d.company) {
       DB.company = d.company;
       DB.projects = d.projects || [];
@@ -2029,18 +2037,58 @@ async function doPassLogin() {
       DB.deductions = d.deductions || [];
     }
 
-    // Hide login screen and open main app workspace
+    // 3. Switch from Login Screen to Main Workspace & Header
     const lScr = document.getElementById('loginScr') || document.getElementById('loginBox') || document.getElementById('authScr');
     if (lScr) lScr.classList.add('hidden');
     const aMain = document.getElementById('appMain') || document.getElementById('appBox');
     if (aMain) aMain.classList.remove('hidden');
-document.querySelectorAll('header, nav, .topbar, .bnav, #appHdr, #botNav').forEach(el => el.classList.remove('hidden'));
-if (typeof bootWorkspace === 'function') bootWorkspace(d, email);
-else if (typeof startApp === 'function') startApp(d, email);
+    document.querySelectorAll('header, nav, .topbar, .bnav, #appHdr, #botNav').forEach(el => el.classList.remove('hidden'));
 
-    if (typeof initAppUI === 'function') initAppUI();
-    else if (typeof renderDashboard === 'function') renderDashboard();
-    else if (typeof loadData === 'function') loadData();
+    // 4. Set Company Name BIG on top and 'SmartJMR' small below it (No Role)
+    const compName = (d.company && d.company.Company_Name) ? d.company.Company_Name : 'SmartJMR';
+    const hdrMain = document.getElementById('hdrTitle') || document.querySelector('header b, header strong, header .brand-title, .topbar b, .topbar strong');
+    const hdrSub = document.getElementById('hdrComp') || document.getElementById('compNameLbl') || document.querySelector('header small, header .sub, .topbar small, .topbar .sub');
+    if (hdrMain && hdrSub) {
+      hdrMain.innerText = compName;
+      hdrSub.innerText = 'SmartJMR';
+      hdrSub.classList.remove('hidden');
+    } else if (hdrMain) {
+      hdrMain.innerHTML = '<div style="line-height:1.15"><div style="font-size:15px;font-weight:800">' + compName + '</div><div style="font-size:10.5px;font-weight:500;opacity:.85">SmartJMR</div></div>';
+    }
+
+    // 5. Show 'Get Full App' button linking to App-info ONLY for Free Trial users
+    const isTrialPlan = String((d.company && d.company.Plan_Type) || '').toLowerCase().includes('trial');
+    const fullAppBtn = document.getElementById('getFullAppBtn') || document.getElementById('hdrTrialBtn');
+    if (fullAppBtn) {
+      if (isTrialPlan) {
+        fullAppBtn.classList.remove('hidden');
+        fullAppBtn.onclick = () => window.open('https://smartjmr-app.github.' + 'io/App-info/', '_blank');
+      } else {
+        fullAppBtn.classList.add('hidden');
+      }
+    }
+
+    // 6. Reveal 'Manage Team' bottom tab for HO Admin / Site Admin
+    const isAdminUser = (d.users || []).some(u =>
+      String(u.User_Email || '').trim().toLowerCase() === email &&
+      (['yes', 'site_admin'].includes(String(u.Is_Company_Admin || '').trim().toLowerCase()) ||
+       String(u.Is_Project_Admin || '').trim().toLowerCase() === 'yes' ||
+       String(u.Role || '').trim() === 'Admin_Only')
+    );
+    document.querySelectorAll('[data-tab="team"], #tabTeam, #navTeam, .admin-only').forEach(el => {
+      if (isAdminUser) el.classList.remove('hidden');
+      else el.classList.add('hidden');
+    });
+
+    // 7. Trigger existing UI renderers so all old JMRs, filters & alerts appear
+    if (typeof renderAll === 'function') renderAll();
+    else {
+      if (typeof populateFilters === 'function') populateFilters();
+      if (typeof renderJMRList === 'function') renderJMRList();
+      if (typeof renderProjects === 'function') renderProjects();
+      if (typeof renderTeam === 'function') renderTeam();
+      if (typeof updateAlerts === 'function') updateAlerts();
+    }
   } catch (e) {
     $('ldr').classList.add('hidden');
     alert('Login error: ' + (e && e.message ? e.message : 'Please try again.'));
@@ -2064,10 +2112,11 @@ async function submitResetPass() {
     const d = await res.json();
     $('ldr').classList.add('hidden');
     if (d.status !== 'ok') return alert(d.message || 'Could not reset password.');
-    alert('Password updated! Please sign in with your new password.');
+    alert('Password updated! Signing you in now...');
     cls('resetMdl');
     $('lEmail').value = email;
     $('lPass').value = newPass;
+    doPassLogin(email, newPass);
   } catch (e) {
     $('ldr').classList.add('hidden');
     alert('Error updating password.');
@@ -2095,6 +2144,19 @@ async function submitForgotPass() {
     alert('Error sending temporary password.');
   }
 }
+
+// Auto-login on page refresh if session exists
+window.addEventListener('DOMContentLoaded', () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem('sjmr_user') || 'null');
+    if (saved && saved.email && saved.pin) {
+      $('lEmail').value = saved.email;
+      $('lPass').value = saved.pin;
+      doPassLogin(saved.email, saved.pin);
+    }
+  } catch (e) {}
+});
+
 </script>
 </body>
 </html>
