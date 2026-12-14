@@ -2034,6 +2034,9 @@ async function doPassLogin() {
     if (lScr) lScr.classList.add('hidden');
     const aMain = document.getElementById('appMain') || document.getElementById('appBox');
     if (aMain) aMain.classList.remove('hidden');
+document.querySelectorAll('header, nav, .topbar, .bnav, #appHdr, #botNav').forEach(el => el.classList.remove('hidden'));
+if (typeof bootWorkspace === 'function') bootWorkspace(d, email);
+else if (typeof startApp === 'function') startApp(d, email);
 
     if (typeof initAppUI === 'function') initAppUI();
     else if (typeof renderDashboard === 'function') renderDashboard();
