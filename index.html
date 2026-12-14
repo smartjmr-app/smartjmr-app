@@ -1999,6 +1999,11 @@ async function doPassLogin() {
   const pass = $('lPass').value.trim();
   if (!email || !pass) return alert('Please enter both Email ID and Password.');
   $('ldr').classList.remove('hidden');
+  async function doPassLogin() {
+  const email = $('lEmail').value.trim().toLowerCase();
+  const pass = $('lPass').value.trim();
+  if (!email || !pass) return alert('Please enter both Email ID and Password.');
+  $('ldr').classList.remove('hidden');
   try {
     const res = await fetch(API, {
       method: 'POST',
@@ -2007,17 +2012,40 @@ async function doPassLogin() {
     const d = await res.json();
     $('ldr').classList.add('hidden');
     if (d.status !== 'ok') return alert(d.message || 'Invalid Email ID or Password.');
-    const activeUser = (d.users || []).find(u => String(u.User_Email).trim().toLowerCase() === email);
-    if (activeUser && String(activeUser.Force_Reset || '').toLowerCase() === 'yes') {
+
+    const activeUser = (d.users || []).find(u => String(u.User_Email || '').trim().toLowerCase() === email);
+    if (activeUser && String(activeUser.Force_Reset || '').trim().toLowerCase() === 'yes') {
       alert('Welcome! Please set your permanent password now.');
       openResetMdl();
       return;
     }
+
+    // Save session for auto-login & populate workspace safely
     localStorage.setItem('sjmr_user', JSON.stringify({ email: email, pin: pass }));
-    bootWorkspace(d, email);
+    localStorage.setItem('sjmr_email', email);
+    if (typeof curEmail !== 'undefined') curEmail = email;
+    if (typeof DB !== 'undefined' && d.company) {
+      DB.company = d.company;
+      DB.projects = d.projects || [];
+      DB.users = d.users || [];
+      DB.itemMaster = d.itemMaster || [];
+      DB.jmrHeaders = d.jmrHeaders || [];
+      DB.jmrItems = d.jmrItems || [];
+      DB.deductions = d.deductions || [];
+    }
+
+    // Hide login screen and open main app workspace
+    const lScr = document.getElementById('loginScr') || document.getElementById('loginBox') || document.getElementById('authScr');
+    if (lScr) lScr.classList.add('hidden');
+    const aMain = document.getElementById('appMain') || document.getElementById('appBox');
+    if (aMain) aMain.classList.remove('hidden');
+
+    if (typeof initAppUI === 'function') initAppUI();
+    else if (typeof renderDashboard === 'function') renderDashboard();
+    else if (typeof loadData === 'function') loadData();
   } catch (e) {
     $('ldr').classList.add('hidden');
-    alert('Connection error. Please try again.');
+    alert('Login error: ' + (e && e.message ? e.message : 'Please try again.'));
   }
 }
 
