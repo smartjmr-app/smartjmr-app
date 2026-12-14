@@ -2007,7 +2007,8 @@ async function doPassLogin(autoEmail, autoPass) {
     const d = await res.json();
     $('ldr').classList.add('hidden');
     if (d.status !== 'ok') {
-      localStorage.removeItem('sjmr_user');
+      localStorage.removeItem('jmr_mail');
+  localStorage.removeItem('sjmr_user');
       return alert(d.message || 'Invalid Email ID or Password.');
     }
 
@@ -2020,74 +2021,48 @@ async function doPassLogin(autoEmail, autoPass) {
       return;
     }
 
-    // 1. Save session for seamless auto-login on refresh
+    // 1. Set exact original app globals & storage keys
+    uMail = email;
+    localStorage.setItem('jmr_mail', email);
     localStorage.setItem('sjmr_user', JSON.stringify({ email: email, pin: pass }));
-    localStorage.setItem('sjmr_email', email);
-    if (typeof curEmail !== 'undefined') curEmail = email;
-    if (typeof USER !== 'undefined') window.USER = activeUser || { User_Email: email };
 
-    // 2. Populate global DB with all existing JMRs, Projects & Users
-    if (typeof DB !== 'undefined' && d.company) {
-      DB.company = d.company;
-      DB.projects = d.projects || [];
-      DB.users = d.users || [];
-      DB.itemMaster = d.itemMaster || [];
-      DB.jmrHeaders = d.jmrHeaders || [];
-      DB.jmrItems = d.jmrItems || [];
-      DB.deductions = d.deductions || [];
+    DB.company = d.company || {};
+    DB.projects = d.projects || [];
+    DB.users = d.users || [];
+    DB.itemMaster = d.itemMaster || [];
+    DB.jmrHeaders = d.jmrHeaders || [];
+    DB.jmrItems = d.jmrItems || [];
+    DB.deductions = d.deductions || [];
+
+    // 2. Call original master initializer (restores + Create New JMR, + New Project, Manage Team & all old JMRs)
+    if (typeof checkUser === 'function') {
+      checkUser(email);
     }
 
-    // 3. Switch from Login Screen to Main Workspace & Header
-    const lScr = document.getElementById('loginScr') || document.getElementById('loginBox') || document.getElementById('authScr');
-    if (lScr) lScr.classList.add('hidden');
-    const aMain = document.getElementById('appMain') || document.getElementById('appBox');
-    if (aMain) aMain.classList.remove('hidden');
-    document.querySelectorAll('header, nav, .topbar, .bnav, #appHdr, #botNav').forEach(el => el.classList.remove('hidden'));
-
-    // 4. Set Company Name BIG on top and 'SmartJMR' small below it (No Role)
+    // 3. Customize Top Header (#compTitle): Company Name BIG on top + 'SmartJMR' small below (No Role)
     const compName = (d.company && d.company.Company_Name) ? d.company.Company_Name : 'SmartJMR';
-    const hdrMain = document.getElementById('hdrTitle') || document.querySelector('header b, header strong, header .brand-title, .topbar b, .topbar strong');
-    const hdrSub = document.getElementById('hdrComp') || document.getElementById('compNameLbl') || document.querySelector('header small, header .sub, .topbar small, .topbar .sub');
-    if (hdrMain && hdrSub) {
-      hdrMain.innerText = compName;
-      hdrSub.innerText = 'SmartJMR';
-      hdrSub.classList.remove('hidden');
-    } else if (hdrMain) {
-      hdrMain.innerHTML = '<div style="line-height:1.15"><div style="font-size:15px;font-weight:800">' + compName + '</div><div style="font-size:10.5px;font-weight:500;opacity:.85">SmartJMR</div></div>';
+    const ct = document.getElementById('compTitle');
+    if (ct) {
+      ct.innerHTML = '<div style="line-height:1.15"><div style="font-size:15.5px;font-weight:800;color:#fff">' + compName + '</div><div style="font-size:10.5px;font-weight:500;color:#cbd5e1">SmartJMR</div></div>';
     }
 
-    // 5. Show 'Get Full App' button linking to App-info ONLY for Free Trial users
+    // 4. Add/Show 'Get Full App' button in header ONLY for Free Trial users
     const isTrialPlan = String((d.company && d.company.Plan_Type) || '').toLowerCase().includes('trial');
-    const fullAppBtn = document.getElementById('getFullAppBtn') || document.getElementById('hdrTrialBtn');
-    if (fullAppBtn) {
-      if (isTrialPlan) {
-        fullAppBtn.classList.remove('hidden');
-        fullAppBtn.onclick = () => window.open('https://smartjmr-app.github.' + 'io/App-info/', '_blank');
-      } else {
-        fullAppBtn.classList.add('hidden');
+    let trialBtn = document.getElementById('hdrGetFullBtn');
+    const hdrRight = document.querySelector('#topHdr > div:last-child');
+    if (isTrialPlan && hdrRight) {
+      if (!trialBtn) {
+        trialBtn = document.createElement('button');
+        trialBtn.id = 'hdrGetFullBtn';
+        trialBtn.type = 'button';
+        trialBtn.innerText = 'Get Full App';
+        trialBtn.style.cssText = 'background:#f59e0b;color:#0f294a;border:none;border-radius:999px;padding:5px 11px;font-size:11px;font-weight:800;cursor:pointer;margin-right:6px;vertical-align:middle';
+        trialBtn.onclick = () => window.open('https://smartjmr-app.github.' + 'io/App-info/', '_blank');
+        hdrRight.insertBefore(trialBtn, hdrRight.firstChild);
       }
-    }
-
-    // 6. Reveal 'Manage Team' bottom tab for HO Admin / Site Admin
-    const isAdminUser = (d.users || []).some(u =>
-      String(u.User_Email || '').trim().toLowerCase() === email &&
-      (['yes', 'site_admin'].includes(String(u.Is_Company_Admin || '').trim().toLowerCase()) ||
-       String(u.Is_Project_Admin || '').trim().toLowerCase() === 'yes' ||
-       String(u.Role || '').trim() === 'Admin_Only')
-    );
-    document.querySelectorAll('[data-tab="team"], #tabTeam, #navTeam, .admin-only').forEach(el => {
-      if (isAdminUser) el.classList.remove('hidden');
-      else el.classList.add('hidden');
-    });
-
-    // 7. Trigger existing UI renderers so all old JMRs, filters & alerts appear
-    if (typeof renderAll === 'function') renderAll();
-    else {
-      if (typeof populateFilters === 'function') populateFilters();
-      if (typeof renderJMRList === 'function') renderJMRList();
-      if (typeof renderProjects === 'function') renderProjects();
-      if (typeof renderTeam === 'function') renderTeam();
-      if (typeof updateAlerts === 'function') updateAlerts();
+      trialBtn.classList.remove('hidden');
+    } else if (trialBtn) {
+      trialBtn.classList.add('hidden');
     }
   } catch (e) {
     $('ldr').classList.add('hidden');
@@ -2145,7 +2120,6 @@ async function submitForgotPass() {
   }
 }
 
-// Auto-login on page refresh if session exists
 window.addEventListener('DOMContentLoaded', () => {
   try {
     const saved = JSON.parse(localStorage.getItem('sjmr_user') || 'null');
@@ -2156,6 +2130,7 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   } catch (e) {}
 });
+
 
 </script>
 </body>
