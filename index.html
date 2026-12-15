@@ -1994,6 +1994,113 @@ function openForgotMdl() {
   $('forgotMdl').classList.remove('hidden');
 }
 
+function logout() {
+  localStorage.removeItem('sjmr_user');
+  localStorage.removeItem('jmr_mail');
+  uMail = '';
+  const aMain = document.getElementById('appMain') || document.getElementById('appBox');
+  if (aMain) aMain.classList.add('hidden');
+  const topHdr = document.getElementById('topHdr');
+  if (topHdr) topHdr.classList.add('hidden');
+  const lScr = document.getElementById('loginScr') || document.getElementById('loginBox') || document.getElementById('authScr');
+  if (lScr) lScr.classList.remove('hidden');
+  if ($('lPass')) $('lPass').value = '';
+}
+
+function applyAutoPreparedBy(email) {
+  const rec = (DB.users || []).find(u => String(u.User_Email || '').trim().toLowerCase() === email);
+  const fullName = rec && rec.User_Name ? rec.User_Name : email;
+  const prepInp = document.getElementById('jPrep') || document.getElementById('prepBy') || document.querySelector('input[placeholder*="Prepared"], input[id*="Prep"]');
+  if (prepInp) {
+    prepInp.value = fullName;
+    prepInp.readOnly = true;
+    prepInp.style.background = '#f1f5f9';
+    prepInp.style.color = '#334155';
+  }
+}
+function applyCompanyBranding(comp, isHOAdmin) {
+  const compName = (comp && comp.Company_Name) ? comp.Company_Name : 'SmartJMR';
+  const logoUrl = (comp && comp.Company_Logo) ? String(comp.Company_Logo).trim() : '';
+  const planLow = String((comp && comp.Plan_Type) || '').toLowerCase();
+  const hasLogoAccess = planLow.includes('pro') || planLow.includes('enterprise');
+
+  const ct = document.getElementById('compTitle');
+  if (ct) {
+    ct.innerHTML = '<div style="line-height:1.15"><div style="font-size:15.5px;font-weight:800;color:#fff">' + compName + '</div><div style="font-size:10.5px;font-weight:500;color:#cbd5e1">SmartJMR</div></div>';
+  }
+  const hdrSvg = document.querySelector('#topHdr svg');
+  let customImg = document.getElementById('hdrCustomLogo');
+  if (hasLogoAccess && logoUrl) {
+    if (hdrSvg) hdrSvg.classList.add('hidden');
+    if (!customImg && hdrSvg && hdrSvg.parentNode) {
+      customImg = document.createElement('img');
+      customImg.id = 'hdrCustomLogo';
+      customImg.style.cssText = 'width:34px;height:34px;border-radius:8px;object-fit:contain;background:#fff;padding:2px;flex-shrink:0';
+      hdrSvg.parentNode.insertBefore(customImg, hdrSvg);
+    }
+    if (customImg) {
+      customImg.src = logoUrl;
+      customImg.classList.remove('hidden');
+    }
+  } else {
+    if (customImg) customImg.classList.add('hidden');
+    if (hdrSvg) hdrSvg.classList.remove('hidden');
+  }
+
+  if (!isHOAdmin) return;
+  const teamSec = document.getElementById('secTeam') || document.getElementById('tabTeamSec') || document.querySelector('[data-sec="team"]');
+  if (!teamSec) return;
+  let logoCard = document.getElementById('compLogoCard');
+  if (!logoCard) {
+    logoCard = document.createElement('div');
+    logoCard.id = 'compLogoCard';
+    logoCard.className = 'card';
+    logoCard.style.cssText = 'margin-bottom:12px;padding:12px 14px;border-left:4px solid #f59e0b';
+    teamSec.insertBefore(logoCard, teamSec.firstChild);
+  }
+  if (hasLogoAccess) {
+    logoCard.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px">' +
+      '<div><div style="font-size:13px;font-weight:800;color:#0f294a">🖼️ Company Logo (' + comp.Plan_Type + ')</div>' +
+      '<div style="font-size:11.5px;color:#64748b">Appears on App Header &amp; A4 PDF Reports</div></div>' +
+      '<label style="background:#0f294a;color:#fff;padding:7px 12px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer">Upload Logo<input type="file" accept="image/*" style="display:none" onchange="handleLogoUpload(this)"/></label>' +
+      '</div>';
+  } else {
+    logoCard.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px">' +
+      '<div><div style="font-size:13px;font-weight:800;color:#0f294a">🔒 Custom Company Logo</div>' +
+      '<div style="font-size:11.5px;color:#64748b">Available in <b>Pro</b> &amp; <b>Enterprise</b> Plans</div></div>' +
+      '<button type="button" onclick="window.open(\'https://smartjmr-app.github.\' + \'io/App-info/\', \'_blank\')" style="background:#f59e0b;color:#0f294a;border:none;padding:7px 12px;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer">Upgrade to Pro →</button>' +
+      '</div>';
+  }
+}
+
+async function handleLogoUpload(inp) {
+  const file = inp.files && inp.files[0];
+  if (!file) return;
+  if (file.size > 200 * 1024) return alert('Please select a compact logo image under 200 KB (PNG/JPG).');
+  const reader = new FileReader();
+  reader.onload = async () => {
+    const b64 = reader.result;
+    $('ldr').classList.remove('hidden');
+    try {
+      const res = await fetch(API, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'saveCompanyLogo', userEmail: uMail, logoData: b64 })
+      });
+      const d = await res.json();
+      $('ldr').classList.add('hidden');
+      if (d.status !== 'ok') return alert(d.message || 'Could not save logo.');
+      DB.company.Company_Logo = b64;
+      applyCompanyBranding(DB.company, true);
+      alert('Company logo updated on Header & PDF Reports!');
+    } catch (e) {
+      $('ldr').classList.add('hidden');
+      alert('Error uploading logo.');
+    }
+  };
+  reader.readAsDataURL(file);
+}
 async function doPassLogin(autoEmail, autoPass) {
   const email = (autoEmail || $('lEmail').value || '').trim().toLowerCase();
   const pass = (autoPass || $('lPass').value || '').trim();
@@ -2007,8 +2114,8 @@ async function doPassLogin(autoEmail, autoPass) {
     const d = await res.json();
     $('ldr').classList.add('hidden');
     if (d.status !== 'ok') {
+      localStorage.removeItem('sjmr_user');
       localStorage.removeItem('jmr_mail');
-  localStorage.removeItem('sjmr_user');
       return alert(d.message || 'Invalid Email ID or Password.');
     }
 
@@ -2021,7 +2128,6 @@ async function doPassLogin(autoEmail, autoPass) {
       return;
     }
 
-    // 1. Set exact original app globals & storage keys
     uMail = email;
     localStorage.setItem('jmr_mail', email);
     localStorage.setItem('sjmr_user', JSON.stringify({ email: email, pin: pass }));
@@ -2034,19 +2140,12 @@ async function doPassLogin(autoEmail, autoPass) {
     DB.jmrItems = d.jmrItems || [];
     DB.deductions = d.deductions || [];
 
-    // 2. Call original master initializer (restores + Create New JMR, + New Project, Manage Team & all old JMRs)
-    if (typeof checkUser === 'function') {
-      checkUser(email);
-    }
+    if (typeof checkUser === 'function') checkUser(email);
 
-    // 3. Customize Top Header (#compTitle): Company Name BIG on top + 'SmartJMR' small below (No Role)
-    const compName = (d.company && d.company.Company_Name) ? d.company.Company_Name : 'SmartJMR';
-    const ct = document.getElementById('compTitle');
-    if (ct) {
-      ct.innerHTML = '<div style="line-height:1.15"><div style="font-size:15.5px;font-weight:800;color:#fff">' + compName + '</div><div style="font-size:10.5px;font-weight:500;color:#cbd5e1">SmartJMR</div></div>';
-    }
+    const isHO = (d.users || []).some(u => String(u.User_Email || '').trim().toLowerCase() === email && String(u.Is_Company_Admin || '').trim().toLowerCase() === 'yes');
+    applyCompanyBranding(DB.company, isHO);
+    applyAutoPreparedBy(email);
 
-    // 4. Add/Show 'Get Full App' button in header ONLY for Free Trial users
     const isTrialPlan = String((d.company && d.company.Plan_Type) || '').toLowerCase().includes('trial');
     let trialBtn = document.getElementById('hdrGetFullBtn');
     const hdrRight = document.querySelector('#topHdr > div:last-child');
@@ -2130,7 +2229,25 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   } catch (e) {}
 });
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if (btn && btn.innerText && btn.innerText.toLowerCase().includes('create new jmr') && typeof uMail !== 'undefined' && uMail) {
+    setTimeout(() => applyAutoPreparedBy(uMail), 80);
+  }
+});
 
+if (typeof syncData === 'function' && !syncData._patched) {
+  const origSync = syncData;
+  syncData = async function(...args) {
+    const res = await origSync.apply(this, args);
+    if (typeof DB !== 'undefined' && DB.company && typeof uMail !== 'undefined' && uMail) {
+      const isHO = (DB.users || []).some(u => String(u.User_Email || '').trim().toLowerCase() === uMail && String(u.Is_Company_Admin || '').trim().toLowerCase() === 'yes');
+      applyCompanyBranding(DB.company, isHO);
+    }
+    return res;
+  };
+  syncData._patched = true;
+}
 
 </script>
 </body>
