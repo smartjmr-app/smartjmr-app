@@ -2079,14 +2079,12 @@ function logout() {
   localStorage.removeItem('sjmr_user');
   localStorage.removeItem('jmr_mail');
   uMail = '';
-  const aMain = document.getElementById('appMain') ||
-    document.getElementById('appBox');
+  const aMain = document.getElementById('appMain') || document.getElementById('appBox');
   if (aMain) aMain.classList.add('hidden');
   const topHdr = document.getElementById('topHdr');
   if (topHdr) topHdr.classList.add('hidden');
   const lScr = document.getElementById('loginScr') ||
-    document.getElementById('loginBox') ||
-    document.getElementById('authScr');
+    document.getElementById('loginBox') || document.getElementById('authScr');
   if (lScr) lScr.classList.remove('hidden');
   if ($('lPass')) $('lPass').value = '';
 }
@@ -2096,8 +2094,7 @@ function applyAutoPreparedBy(email) {
     String(u.User_Email || '').trim().toLowerCase() === email
   );
   const fullName = rec && rec.User_Name ? rec.User_Name : email;
-  const prepInp = document.getElementById('jPrep') ||
-    document.getElementById('prepBy') ||
+  const prepInp = document.getElementById('jPrep') || document.getElementById('prepBy') ||
     document.querySelector('input[placeholder*="Prepared"], input[id*="Prep"]');
   if (prepInp) {
     prepInp.value = fullName;
@@ -2107,11 +2104,20 @@ function applyAutoPreparedBy(email) {
   }
 }
 
+function getTeamContainer() {
+  const quotaEl = Array.from(document.querySelectorAll('.card, div')).find(el =>
+    (el.innerText || '').includes('Company Plan & Quota') &&
+    el.offsetHeight > 60 && el.offsetHeight < 350
+  );
+  return {
+    box: quotaEl ? quotaEl.parentNode : null,
+    afterEl: quotaEl ? quotaEl.nextSibling : null
+  };
+}
+
 function renderHOAdminCard() {
-  const teamSec = document.getElementById('secTeam') ||
-    document.getElementById('tabTeamSec') ||
-    document.querySelector('[data-sec="team"]');
-  if (!teamSec) return;
+  const tc = getTeamContainer();
+  if (!tc.box) return;
   const hoList = (DB.users || []).filter(u =>
     (String(u.Is_Company_Admin || '').trim().toLowerCase() === 'yes' ||
      String(u.Role || '').trim() === 'Admin_Only') &&
@@ -2124,41 +2130,31 @@ function renderHOAdminCard() {
     hoCard.className = 'card';
     hoCard.style.cssText = 'margin-bottom:12px;padding:12px;border-left:4px solid #0f294a';
     const logoCard = document.getElementById('compLogoCard');
-    if (logoCard && logoCard.nextSibling) {
-      teamSec.insertBefore(hoCard, logoCard.nextSibling);
-    } else {
-      teamSec.insertBefore(hoCard, teamSec.firstChild);
-    }
+    const refNode = (logoCard && logoCard.nextSibling) ? logoCard.nextSibling : tc.afterEl;
+    tc.box.insertBefore(hoCard, refNode);
   }
   const rowsHtml = hoList.map(h => {
     const isSelf = String(h.User_Email || '').trim().toLowerCase() === (uMail || '');
-    const badge = isSelf ?
-      ' <span style="font-size:10px;background:#e0f2fe;color:#0369a1;' +
+    const badge = isSelf ? ' <span style="font-size:10px;background:#e0f2fe;color:#0369a1;' +
       'padding:2px 6px;border-radius:99px">You</span>' : '';
-    const delBtn = (!isSelf && h.User_ID) ?
-      '<button type="button" onclick="removeHOAdmin(\'' + h.User_ID +
-      '\',\'' + h.User_Email + '\')" style="border:none;background:none;' +
+    const delBtn = (!isSelf && h.User_ID) ? '<button type="button" onclick="removeHOAdmin(\'' +
+      h.User_ID + '\',\'' + h.User_Email + '\')" style="border:none;background:none;' +
       'color:#dc2626;cursor:pointer;font-size:15px">🗑️</button>' : '';
-    return '<div style="display:flex;justify-content:space-between;' +
-      'align-items:center;padding:7px 0;border-top:1px solid #f1f5f9">' +
-      '<div><div style="font-size:13px;font-weight:700;color:#0f294a">' +
+    return '<div style="display:flex;justify-content:space-between;align-items:center;' +
+      'padding:7px 0;border-top:1px solid #f1f5f9"><div>' +
+      '<div style="font-size:13px;font-weight:700;color:#0f294a">' +
       (h.User_Name || 'HO Admin') + badge + '</div>' +
       '<div style="font-size:11.5px;color:#64748b">' + h.User_Email +
       ' • Head Office Admin</div></div>' + delBtn + '</div>';
   }).join('');
 
-  hoCard.innerHTML =
-    '<div style="display:flex;justify-content:space-between;' +
+  hoCard.innerHTML = '<div style="display:flex;justify-content:space-between;' +
     'align-items:center;margin-bottom:6px">' +
-    '<div style="font-size:13.5px;font-weight:800;color:#0f294a">' +
-    '🛡️ Administrative (HO Admins)</div>' +
-    '<button type="button" onclick="promptAddHOAdmin()" ' +
-    'style="background:#0f294a;color:#fff;border:none;padding:6px 11px;' +
-    'border-radius:8px;font-size:11.5px;font-weight:700;cursor:pointer">' +
-    '+ Add HO Admin</button></div>' +
-    '<div style="font-size:11px;color:#64748b;margin-bottom:6px">' +
-    'Creates projects &amp; assigns Site Admins (Not in site quota)</div>' +
-    rowsHtml;
+    '<div style="font-size:13.5px;font-weight:800;color:#0f294a">🛡️ Administrative (HO Admins)</div>' +
+    '<button type="button" onclick="promptAddHOAdmin()" style="background:#0f294a;color:#fff;' +
+    'border:none;padding:6px 11px;border-radius:8px;font-size:11.5px;font-weight:700;cursor:pointer">' +
+    '+ Add HO Admin</button></div><div style="font-size:11px;color:#64748b;margin-bottom:6px">' +
+    'Creates projects &amp; assigns Site Admins (Not in site quota)</div>' + rowsHtml;
 }
 
 async function promptAddHOAdmin() {
@@ -2171,10 +2167,8 @@ async function promptAddHOAdmin() {
     const res = await fetch(API, {
       method: 'POST',
       body: JSON.stringify({
-        action: 'addHOAdmin',
-        userEmail: uMail,
-        name: hName.trim(),
-        email: hEmail.trim().toLowerCase()
+        action: 'addHOAdmin', userEmail: uMail,
+        name: hName.trim(), email: hEmail.trim().toLowerCase()
       })
     });
     const d = await res.json();
@@ -2195,11 +2189,7 @@ async function removeHOAdmin(uid, em) {
   try {
     await fetch(API, {
       method: 'POST',
-      body: JSON.stringify({
-        action: 'removeMember',
-        userEmail: uMail,
-        targetUserId: uid
-      })
+      body: JSON.stringify({ action: 'removeMember', userEmail: uMail, targetUserId: uid })
     });
     $('ldr').classList.add('hidden');
     if (typeof syncData === 'function') await syncData(true);
@@ -2242,40 +2232,35 @@ function applyCompanyBranding(comp, isHOAdmin) {
   }
 
   if (!isHOAdmin) return;
-  const teamSec = document.getElementById('secTeam') ||
-    document.getElementById('tabTeamSec') ||
-    document.querySelector('[data-sec="team"]');
-  if (!teamSec) return;
+  const tc = getTeamContainer();
+  if (!tc.box) return;
   let logoCard = document.getElementById('compLogoCard');
   if (!logoCard) {
     logoCard = document.createElement('div');
     logoCard.id = 'compLogoCard';
     logoCard.className = 'card';
     logoCard.style.cssText = 'margin-bottom:12px;padding:12px;border-left:4px solid #f59e0b';
-    teamSec.insertBefore(logoCard, teamSec.firstChild);
+    tc.box.insertBefore(logoCard, tc.afterEl);
   }
   if (hasLogoAccess) {
-    logoCard.innerHTML =
-      '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px">' +
-      '<div><div style="font-size:13px;font-weight:800;color:#0f294a">' +
-      '🖼️ Company Logo (' + comp.Plan_Type + ')</div>' +
-      '<div style="font-size:11.5px;color:#64748b">' +
+    logoCard.innerHTML = '<div style="display:flex;justify-content:space-between;' +
+      'align-items:center;gap:10px"><div>' +
+      '<div style="font-size:13px;font-weight:800;color:#0f294a">🖼️ Company Logo (' +
+      comp.Plan_Type + ')</div><div style="font-size:11.5px;color:#64748b">' +
       'Appears on App Header &amp; A4 PDF Reports</div></div>' +
-      '<label style="background:#0f294a;color:#fff;padding:7px 12px;' +
-      'border-radius:8px;font-size:12px;font-weight:700;cursor:pointer">Upload Logo' +
+      '<label style="background:#0f294a;color:#fff;padding:7px 12px;border-radius:8px;' +
+      'font-size:12px;font-weight:700;cursor:pointer">Upload Logo' +
       '<input type="file" accept="image/*" style="display:none" ' +
       'onchange="handleLogoUpload(this)"/></label></div>';
   } else {
-    logoCard.innerHTML =
-      '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px">' +
-      '<div><div style="font-size:13px;font-weight:800;color:#0f294a">' +
-      '🔒 Custom Company Logo</div>' +
-      '<div style="font-size:11.5px;color:#64748b">' +
-      'Available in <b>Pro</b> &amp; <b>Enterprise</b> Plans</div></div>' +
-      '<button type="button" onclick="window.open(\'https://smartjmr-app.github.\' + ' +
-      '\'io/App-info/\', \'_blank\')" style="background:#f59e0b;color:#0f294a;' +
-      'border:none;padding:7px 12px;border-radius:8px;font-size:12px;' +
-      'font-weight:800;cursor:pointer">Upgrade to Pro →</button></div>';
+    logoCard.innerHTML = '<div style="display:flex;justify-content:space-between;' +
+      'align-items:center;gap:10px"><div>' +
+      '<div style="font-size:13px;font-weight:800;color:#0f294a">🔒 Custom Company Logo</div>' +
+      '<div style="font-size:11.5px;color:#64748b">Available in <b>Pro</b> &amp; ' +
+      '<b>Enterprise</b> Plans</div></div><button type="button" ' +
+      'onclick="window.open(\'https://smartjmr-app.github.\' + \'io/App-info/\', \'_blank\')" ' +
+      'style="background:#f59e0b;color:#0f294a;border:none;padding:7px 12px;border-radius:8px;' +
+      'font-size:12px;font-weight:800;cursor:pointer">Upgrade to Pro →</button></div>';
   }
   renderHOAdminCard();
 }
@@ -2283,9 +2268,7 @@ function applyCompanyBranding(comp, isHOAdmin) {
 async function handleLogoUpload(inp) {
   const file = inp.files && inp.files[0];
   if (!file) return;
-  if (file.size > 200 * 1024) {
-    return alert('Please select a compact logo image under 200 KB (PNG/JPG).');
-  }
+  if (file.size > 200 * 1024) return alert('Select logo under 200 KB (PNG/JPG).');
   const reader = new FileReader();
   reader.onload = async () => {
     const b64 = reader.result;
@@ -2293,11 +2276,7 @@ async function handleLogoUpload(inp) {
     try {
       const res = await fetch(API, {
         method: 'POST',
-        body: JSON.stringify({
-          action: 'saveCompanyLogo',
-          userEmail: uMail,
-          logoData: b64
-        })
+        body: JSON.stringify({ action: 'saveCompanyLogo', userEmail: uMail, logoData: b64 })
       });
       const d = await res.json();
       $('ldr').classList.add('hidden');
@@ -2329,7 +2308,6 @@ async function doPassLogin(autoEmail, autoPass) {
       localStorage.removeItem('jmr_mail');
       return alert(d.message || 'Invalid Email ID or Password.');
     }
-
     const activeUser = (d.users || []).find(u =>
       String(u.User_Email || '').trim().toLowerCase() === email
     );
@@ -2340,11 +2318,9 @@ async function doPassLogin(autoEmail, autoPass) {
       openResetMdl();
       return;
     }
-
     uMail = email;
     localStorage.setItem('jmr_mail', email);
     localStorage.setItem('sjmr_user', JSON.stringify({ email: email, pin: pass }));
-
     DB.company = d.company || {};
     DB.projects = d.projects || [];
     DB.users = d.users || [];
@@ -2402,10 +2378,7 @@ async function submitResetPass() {
     const res = await fetch(API, {
       method: 'POST',
       body: JSON.stringify({
-        action: 'resetPassword',
-        email: email,
-        oldPass: oldPass,
-        newPass: newPass
+        action: 'resetPassword', email: email, oldPass: oldPass, newPass: newPass
       })
     });
     const d = await res.json();
@@ -2462,8 +2435,9 @@ setInterval(() => {
       String(u.Role || '').trim() === 'Admin_Only'
     )
     .map(u => String(u.User_Email || '').trim().toLowerCase());
-  document.querySelectorAll('#secTeam .card, #tabTeamSec .card, [data-sec="team"] .card')
-    .forEach(card => {
+  const tc = getTeamContainer();
+  if (tc.box) {
+    tc.box.querySelectorAll('.card').forEach(card => {
       if (card.id === 'compLogoCard' || card.id === 'hoAdminBox' ||
           (card.innerText || '').includes('Company Plan & Quota')) return;
       card.querySelectorAll('div, li, tr').forEach(row => {
@@ -2473,6 +2447,7 @@ setInterval(() => {
         }
       });
     });
+  }
 }, 350);
 
 document.addEventListener('click', (e) => {
