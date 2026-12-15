@@ -2397,6 +2397,14 @@ setInterval(() => {
       applyCompanyBranding(DB.company, true);
     }
   }
+  const quotaSel = Array.from(document.querySelectorAll('select')).find(s => (s.innerText || '').includes('Extra Project'));
+  if (quotaSel && !Array.from(quotaSel.options).some(o => o.value.includes('Logo'))) {
+    const isMoPlan = String((DB.company && DB.company.Plan_Type) || '').toLowerCase().includes('month');
+    const opt = document.createElement('option');
+    opt.value = isMoPlan ? 'Add-On: Custom Company Logo (Monthly)' : 'Add-On: Custom Company Logo (Yearly)';
+    opt.text = 'Add-On: Custom Company Logo';
+    quotaSel.appendChild(opt);
+  }
 }, 350);
 
 document.addEventListener('click', (e) => {
