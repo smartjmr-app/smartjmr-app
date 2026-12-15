@@ -2074,7 +2074,6 @@ function applyCompanyBranding(comp, isHOAdmin) {
       '</div>';
   }
 }
-
 function logout() {
   localStorage.removeItem('sjmr_user');
   localStorage.removeItem('jmr_mail');
@@ -2105,13 +2104,13 @@ function applyAutoPreparedBy(email) {
 }
 
 function getTeamContainer() {
-  const quotaEl = Array.from(document.querySelectorAll('.card, div')).find(el =>
-    (el.innerText || '').includes('Company Plan & Quota') &&
-    el.offsetHeight > 60 && el.offsetHeight < 350
-  );
+  const titleEl = Array.from(document.querySelectorAll('div, b, strong, h3, h4'))
+    .find(el => el.children.length === 0 &&
+      (el.innerText || '').trim().includes('Company Plan & Quota'));
+  const cardEl = titleEl ? titleEl.closest('div[style*="background"], .card') : null;
   return {
-    box: quotaEl ? quotaEl.parentNode : null,
-    afterEl: quotaEl ? quotaEl.nextSibling : null
+    box: cardEl ? cardEl.parentNode : null,
+    afterEl: cardEl ? cardEl.nextSibling : null
   };
 }
 
@@ -2129,9 +2128,7 @@ function renderHOAdminCard() {
     hoCard.id = 'hoAdminBox';
     hoCard.className = 'card';
     hoCard.style.cssText = 'margin-bottom:12px;padding:12px;border-left:4px solid #0f294a';
-    const logoCard = document.getElementById('compLogoCard');
-    const refNode = (logoCard && logoCard.nextSibling) ? logoCard.nextSibling : tc.afterEl;
-    tc.box.insertBefore(hoCard, refNode);
+    tc.box.insertBefore(hoCard, tc.afterEl);
   }
   const rowsHtml = hoList.map(h => {
     const isSelf = String(h.User_Email || '').trim().toLowerCase() === (uMail || '');
@@ -2156,7 +2153,6 @@ function renderHOAdminCard() {
     '+ Add HO Admin</button></div><div style="font-size:11px;color:#64748b;margin-bottom:6px">' +
     'Creates projects &amp; assigns Site Admins (Not in site quota)</div>' + rowsHtml;
 }
-
 async function promptAddHOAdmin() {
   const hName = prompt('Enter New HO Admin Full Name:');
   if (!hName || !hName.trim()) return;
@@ -2199,11 +2195,10 @@ async function removeHOAdmin(uid, em) {
     alert('Error removing HO Admin.');
   }
 }
+
 function applyCompanyBranding(comp, isHOAdmin) {
   const compName = (comp && comp.Company_Name) ? comp.Company_Name : 'SmartJMR';
   const logoUrl = (comp && comp.Company_Logo) ? String(comp.Company_Logo).trim() : '';
-  const planLow = String((comp && comp.Plan_Type) || '').toLowerCase();
-  const hasLogoAccess = planLow.includes('pro') || planLow.includes('enterprise');
 
   const ct = document.getElementById('compTitle');
   if (ct) {
@@ -2213,7 +2208,7 @@ function applyCompanyBranding(comp, isHOAdmin) {
   }
   const hdrSvg = document.querySelector('#topHdr svg');
   let customImg = document.getElementById('hdrCustomLogo');
-  if (hasLogoAccess && logoUrl) {
+  if (logoUrl) {
     if (hdrSvg) hdrSvg.classList.add('hidden');
     if (!customImg && hdrSvg && hdrSvg.parentNode) {
       customImg = document.createElement('img');
@@ -2231,65 +2226,10 @@ function applyCompanyBranding(comp, isHOAdmin) {
     if (hdrSvg) hdrSvg.classList.remove('hidden');
   }
 
-  if (!isHOAdmin) return;
-  const tc = getTeamContainer();
-  if (!tc.box) return;
-  let logoCard = document.getElementById('compLogoCard');
-  if (!logoCard) {
-    logoCard = document.createElement('div');
-    logoCard.id = 'compLogoCard';
-    logoCard.className = 'card';
-    logoCard.style.cssText = 'margin-bottom:12px;padding:12px;border-left:4px solid #f59e0b';
-    tc.box.insertBefore(logoCard, tc.afterEl);
-  }
-  if (hasLogoAccess) {
-    logoCard.innerHTML = '<div style="display:flex;justify-content:space-between;' +
-      'align-items:center;gap:10px"><div>' +
-      '<div style="font-size:13px;font-weight:800;color:#0f294a">🖼️ Company Logo (' +
-      comp.Plan_Type + ')</div><div style="font-size:11.5px;color:#64748b">' +
-      'Appears on App Header &amp; A4 PDF Reports</div></div>' +
-      '<label style="background:#0f294a;color:#fff;padding:7px 12px;border-radius:8px;' +
-      'font-size:12px;font-weight:700;cursor:pointer">Upload Logo' +
-      '<input type="file" accept="image/*" style="display:none" ' +
-      'onchange="handleLogoUpload(this)"/></label></div>';
-  } else {
-    logoCard.innerHTML = '<div style="display:flex;justify-content:space-between;' +
-      'align-items:center;gap:10px"><div>' +
-      '<div style="font-size:13px;font-weight:800;color:#0f294a">🔒 Custom Company Logo</div>' +
-      '<div style="font-size:11.5px;color:#64748b">Available in <b>Pro</b> &amp; ' +
-      '<b>Enterprise</b> Plans</div></div><button type="button" ' +
-      'onclick="window.open(\'https://smartjmr-app.github.\' + \'io/App-info/\', \'_blank\')" ' +
-      'style="background:#f59e0b;color:#0f294a;border:none;padding:7px 12px;border-radius:8px;' +
-      'font-size:12px;font-weight:800;cursor:pointer">Upgrade to Pro →</button></div>';
-  }
-  renderHOAdminCard();
-}
+  const oldLogoCard = document.getElementById('compLogoCard');
+  if (oldLogoCard) oldLogoCard.remove();
 
-async function handleLogoUpload(inp) {
-  const file = inp.files && inp.files[0];
-  if (!file) return;
-  if (file.size > 200 * 1024) return alert('Select logo under 200 KB (PNG/JPG).');
-  const reader = new FileReader();
-  reader.onload = async () => {
-    const b64 = reader.result;
-    $('ldr').classList.remove('hidden');
-    try {
-      const res = await fetch(API, {
-        method: 'POST',
-        body: JSON.stringify({ action: 'saveCompanyLogo', userEmail: uMail, logoData: b64 })
-      });
-      const d = await res.json();
-      $('ldr').classList.add('hidden');
-      if (d.status !== 'ok') return alert(d.message || 'Could not save logo.');
-      DB.company.Company_Logo = b64;
-      applyCompanyBranding(DB.company, true);
-      alert('Company logo updated on Header & PDF Reports!');
-    } catch (e) {
-      $('ldr').classList.add('hidden');
-      alert('Error uploading logo.');
-    }
-  };
-  reader.readAsDataURL(file);
+  if (isHOAdmin) renderHOAdminCard();
 }
 async function doPassLogin(autoEmail, autoPass) {
   const email = (autoEmail || $('lEmail').value || '').trim().toLowerCase();
@@ -2438,7 +2378,7 @@ setInterval(() => {
   const tc = getTeamContainer();
   if (tc.box) {
     tc.box.querySelectorAll('.card').forEach(card => {
-      if (card.id === 'compLogoCard' || card.id === 'hoAdminBox' ||
+      if (card.id === 'hoAdminBox' ||
           (card.innerText || '').includes('Company Plan & Quota')) return;
       card.querySelectorAll('div, li, tr').forEach(row => {
         const txt = (row.innerText || '').toLowerCase();
@@ -2447,6 +2387,15 @@ setInterval(() => {
         }
       });
     });
+  }
+  if (typeof DB !== 'undefined' && DB.company && typeof uMail !== 'undefined' && uMail) {
+    const isHO = (DB.users || []).some(u =>
+      String(u.User_Email || '').trim().toLowerCase() === uMail &&
+      String(u.Is_Company_Admin || '').trim().toLowerCase() === 'yes'
+    );
+    if (isHO && !document.getElementById('hoAdminBox')) {
+      applyCompanyBranding(DB.company, true);
+    }
   }
 }, 350);
 
@@ -2471,13 +2420,22 @@ document.addEventListener('click', (e) => {
 if (typeof syncData === 'function' && !syncData._patched) {
   const origSync = syncData;
   syncData = async function(...args) {
+    if ($('ldr')) $('ldr').classList.add('hidden');
     const res = await origSync.apply(this, args);
+    if ($('ldr')) $('ldr').classList.add('hidden');
     if (typeof DB !== 'undefined' && DB.company && typeof uMail !== 'undefined' && uMail) {
       const isHO = (DB.users || []).some(u =>
         String(u.User_Email || '').trim().toLowerCase() === uMail &&
         String(u.Is_Company_Admin || '').trim().toLowerCase() === 'yes'
       );
       applyCompanyBranding(DB.company, isHO);
+      try {
+        localStorage.setItem('sjmr_cache_' + uMail, JSON.stringify({
+          company: DB.company, projects: DB.projects, users: DB.users,
+          itemMaster: DB.itemMaster, jmrHeaders: DB.jmrHeaders,
+          jmrItems: DB.jmrItems, deductions: DB.deductions
+        }));
+      } catch (e) {}
     }
     return res;
   };
@@ -2490,7 +2448,28 @@ window.addEventListener('DOMContentLoaded', () => {
     if (saved && saved.email && saved.pin) {
       $('lEmail').value = saved.email;
       $('lPass').value = saved.pin;
+      const cached = JSON.parse(localStorage.getItem('sjmr_cache_' + saved.email) || 'null');
+      if (cached && cached.company) {
+        uMail = saved.email;
+        DB.company = cached.company || {};
+        DB.projects = cached.projects || [];
+        DB.users = cached.users || [];
+        DB.itemMaster = cached.itemMaster || [];
+        DB.jmrHeaders = cached.jmrHeaders || [];
+        DB.jmrItems = cached.jmrItems || [];
+        DB.deductions = cached.deductions || [];
+        if (typeof checkUser === 'function') checkUser(saved.email);
+        const isHO = (DB.users || []).some(u =>
+          String(u.User_Email || '').trim().toLowerCase() === saved.email &&
+          String(u.Is_Company_Admin || '').trim().toLowerCase() === 'yes'
+        );
+        applyCompanyBranding(DB.company, isHO);
+        setTimeout(() => applyCompanyBranding(DB.company, isHO), 150);
+        applyAutoPreparedBy(saved.email);
+        if ($('ldr')) $('ldr').classList.add('hidden');
+      }
       doPassLogin(saved.email, saved.pin);
+      setTimeout(() => { if ($('ldr')) $('ldr').classList.add('hidden'); }, 300);
     }
   } catch (e) {}
 });
