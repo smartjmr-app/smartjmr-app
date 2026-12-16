@@ -1724,15 +1724,36 @@ function renderProj() {
   }).join('') : '<p style="text-align:center;color:#64748b">No projects in this folder</p>';
 }
 
+function toggleProjExtra() {
+  const box = $('siteDetailsBox');
+  const btn = $('btnTogProjExtra');
+  if (!box) return;
+  const isHid = box.classList.toggle('hidden');
+  if (btn) btn.innerText = isHid ? '+ Project Details (Optional)' : '− Hide Project Details';
+}
+
 function openProj(id = '') {
   const isHO = uRecs.some(u =>
     String(u.Is_Company_Admin).toLowerCase() === 'yes'
   );
   const cleanComp = (DB.company && DB.company.Company_Name) ? DB.company.Company_Name : '';
+
+  let togBtn = $('btnTogProjExtra');
+  if (!togBtn && $('hoSiteAdmBox') && $('hoSiteAdmBox').parentNode) {
+    togBtn = document.createElement('button');
+    togBtn.id = 'btnTogProjExtra';
+    togBtn.type = 'button';
+    togBtn.style.cssText = 'width:100%;margin:8px 0;padding:8px;background:#f1f5f9;' +
+      'color:#0f294a;border:1px dashed #94a3b8;border-radius:8px;font-size:12px;' +
+      'font-weight:700;cursor:pointer';
+    togBtn.onclick = toggleProjExtra;
+    $('hoSiteAdmBox').parentNode.insertBefore(togBtn, $('siteDetailsBox'));
+  }
+
   if (id) {
     const p = DB.projects.find(x => String(x.Project_ID) === String(id));
     if (!p) return;
-    $('pmTitle').innerText = 'Edit Site Details';
+    $('pmTitle').innerText = 'Edit Site & Admin Details';
     $('epId').value = p.Project_ID;
     $('epStatus').value = p.Project_Status || 'In Progress';
     $('pName').value = p.Project_Name;
@@ -1742,7 +1763,20 @@ function openProj(id = '') {
     $('pLoc').value = p.Location || '';
     $('pZones').value = p.Zones_List || '';
     $('pCont').value = p.Contractors_List || '';
-    $('hoSiteAdmBox').classList.add('hidden');
+
+    const curSA = (DB.users || []).find(u =>
+      String(u.Project_ID) === String(p.Project_ID) &&
+      String(u.Is_Company_Admin).toLowerCase() === 'site_admin'
+    );
+    if (isHO) {
+      $('hoSiteAdmBox').classList.remove('hidden');
+      if ($('saName')) $('saName').value = curSA ? (curSA.User_Name || '') : '';
+      if ($('saEmail')) $('saEmail').value = curSA ? (curSA.User_Email || '') : '';
+      if ($('saRole') && curSA && curSA.Role) $('saRole').value = curSA.Role;
+    } else {
+      $('hoSiteAdmBox').classList.add('hidden');
+    }
+    if (togBtn) togBtn.classList.add('hidden');
     $('siteDetailsBox').classList.remove('hidden');
     $('btnSaveProj').innerText = 'Save Site Details';
   } else {
@@ -1755,11 +1789,16 @@ function openProj(id = '') {
     if (isHO) {
       $('pmTitle').innerText = 'Create Site & Assign Site Admin';
       $('hoSiteAdmBox').classList.remove('hidden');
-      $('siteDetailsBox').classList.remove('hidden');
+      $('siteDetailsBox').classList.add('hidden');
+      if (togBtn) {
+        togBtn.classList.remove('hidden');
+        togBtn.innerText = '+ Project Details (Optional)';
+      }
       $('btnSaveProj').innerText = 'Create Site & Assign Admin';
     } else {
       $('pmTitle').innerText = 'Project Details';
       $('hoSiteAdmBox').classList.add('hidden');
+      if (togBtn) togBtn.classList.add('hidden');
       $('siteDetailsBox').classList.remove('hidden');
       $('btnSaveProj').innerText = 'Save Project';
     }
@@ -1776,9 +1815,9 @@ async function saveProj() {
     String(x.Project_ID) === String($('epId').value)
   );
 
-  if (isHO && !isEdit) {
+  if (isHO) {
     if (!$('saName').value.trim() || !$('saEmail').value.trim()) {
-      return alert('Enter Site Admin Name & Email so they can log in and set up this site.');
+      return alert('Enter Site Admin Name & Email so they can log in and manage this site.');
     }
   }
 
@@ -1815,19 +1854,35 @@ async function saveProj() {
     DB.projects.push(proj);
   }
 
-  if (isHO && !isEdit) {
+  if (isHO) {
+    const newSaName = $('saName').value.trim();
+    const newSaEmail = $('saEmail').value.trim().toLowerCase();
+    const oldSA = (DB.users || []).find(u =>
+      String(u.Project_ID) === String(proj.Project_ID) &&
+      String(u.Is_Company_Admin).toLowerCase() === 'site_admin'
+    );
+    if (oldSA && String(oldSA.User_Email).trim().toLowerCase() !== newSaEmail) {
+      DB.users = DB.users.filter(u => String(u.User_ID) !== String(oldSA.User_ID));
+      await fetch(API, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'removeMember', userEmail: uMail, targetUserId: oldSA.User_ID })
+      });
+    }
     const siteAdm = {
-      User_ID: uid(),
+      User_ID: (oldSA && String(oldSA.User_Email).trim().toLowerCase() === newSaEmail) ? oldSA.User_ID : uid(),
       Project_ID: proj.Project_ID,
-      User_Name: $('saName').value.trim(),
-      User_Email: $('saEmail').value.trim().toLowerCase(),
+      User_Name: newSaName,
+      User_Email: newSaEmail,
       Role: $('saRole').value,
       Is_Company_Admin: 'Site_Admin',
       Assigned_Zones: '',
       Assigned_Contractors: '',
       Status: 'Active'
     };
-    DB.users.push(siteAdm);
+    const uIdx = DB.users.findIndex(u => String(u.User_ID) === String(siteAdm.User_ID));
+    if (uIdx > -1) DB.users[uIdx] = siteAdm;
+    else DB.users.push(siteAdm);
+
     fetch(API, {
       method: 'POST',
       body: JSON.stringify({ action: 'saveMember', userEmail: uMail, member: siteAdm })
@@ -1858,6 +1913,8 @@ async function saveProj() {
   renderProj();
   renderTeamProj();
 }
+
+
 async function togProjSt(id) {
   const p = DB.projects.find(x => String(x.Project_ID) === String(id));
   if (!p) return;
@@ -2684,6 +2741,115 @@ window.addEventListener('DOMContentLoaded', () => {
       setTimeout(() => { if ($('ldr')) $('ldr').classList.add('hidden'); }, 300);
     }
   } catch (e) {}
+});
+function openUserProfile() {
+  if (!uMail) return;
+  const myRows = (DB.users || []).filter(u =>
+    String(u.User_Email || '').trim().toLowerCase() === uMail &&
+    String(u.Status || 'active').trim().toLowerCase() === 'active'
+  );
+  const first = myRows[0] || {};
+  const uName = first.User_Name || uMail;
+  const compName = (DB.company && DB.company.Company_Name) ? DB.company.Company_Name : 'SmartJMR';
+
+  const rolesList = [...new Set(myRows.map(r => {
+    const ca = String(r.Is_Company_Admin || '').trim().toLowerCase();
+    if (ca === 'yes') return 'HO Admin (Company Owner)';
+    if (ca === 'site_admin' || String(r.Is_Project_Admin || '').toLowerCase() === 'yes') {
+      return 'Site Admin (' + (r.Role || 'Project Admin') + ')';
+    }
+    return String(r.Role || 'Engineer').replace(/_/g, ' ');
+  }))];
+
+  const projNames = [...new Set(myRows.map(r => {
+    if (!r.Project_ID) return 'All Company Projects';
+    const p = (DB.projects || []).find(x => String(x.Project_ID) === String(r.Project_ID));
+    return p ? p.Project_Name : r.Project_ID;
+  }))];
+
+  let mdl = document.getElementById('userProfMdl');
+  if (!mdl) {
+    mdl = document.createElement('div');
+    mdl.id = 'userProfMdl';
+    mdl.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:9999;' +
+      'display:flex;align-items:center;justify-content:center;padding:16px';
+    mdl.onclick = (e) => { if (e.target === mdl) mdl.classList.add('hidden'); };
+    document.body.appendChild(mdl);
+  }
+  mdl.innerHTML =
+    '<div style="background:#fff;width:100%;max-width:360px;border-radius:16px;padding:18px;' +
+    'box-shadow:0 20px 40px rgba(0,0,0,.2)">' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">' +
+    '<b style="font-size:15px;color:#0f294a">👤 User Profile</b>' +
+    '<button type="button" onclick="document.getElementById(\'userProfMdl\').classList.add(\'hidden\')" ' +
+    'style="border:none;background:none;font-size:20px;cursor:pointer;color:#64748b">&times;</button></div>' +
+    '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:14px">' +
+    '<div style="font-size:15px;font-weight:800;color:#0f294a">' + uName + '</div>' +
+    '<div style="font-size:12px;color:#475569;margin-top:2px">✉️ ' + uMail + '</div>' +
+    '<div style="border-top:1px dashed #cbd5e1;margin:8px 0"></div>' +
+    '<div style="font-size:12px;color:#334155;margin-bottom:4px">🏢 <b>Company:</b> ' + compName + '</div>' +
+    '<div style="font-size:12px;color:#334155;margin-bottom:4px">🛡️ <b>Position / Role:</b> ' + rolesList.join(', ') + '</div>' +
+    '<div style="font-size:12px;color:#334155">🏗️ <b>Assigned Site:</b> ' + projNames.join(', ') + '</div>' +
+    '</div>' +
+    '<button type="button" onclick="document.getElementById(\'userProfMdl\').classList.add(\'hidden\');logout()" ' +
+    'style="width:100%;padding:11px;background:#dc2626;color:#fff;border:none;border-radius:10px;' +
+    'font-size:13.5px;font-weight:800;cursor:pointer">🚪 Sign Out</button></div>';
+  mdl.classList.remove('hidden');
+}
+
+setInterval(() => {
+  document.querySelectorAll('#topHdr button[onclick*="logout"], #topHdr [title*="Sign Out"], #topHdr [title*="Logout"]')
+    .forEach(btn => {
+      if (btn.dataset.profPatched) return;
+      btn.dataset.profPatched = '1';
+      btn.title = 'My Profile & Sign Out';
+      btn.onclick = (e) => { e.stopPropagation(); openUserProfile(); };
+      btn.innerHTML = '<span style="font-size:15px">👤</span>';
+    });
+}, 400);
+// 1. Remember active tab across page refresh (F5)
+document.addEventListener('click', (e) => {
+  const navBtn = e.target.closest('[data-tab], #tabJmr, #tabProj, #tabTeam, .nav-item, .bnav button, .bnav div');
+  if (navBtn && typeof uMail !== 'undefined' && uMail) {
+    const tabKey = navBtn.dataset.tab || navBtn.id || (navBtn.innerText || '').trim();
+    if (tabKey) localStorage.setItem('sjmr_tab_' + uMail, tabKey);
+  }
+}, true);
+
+function restoreLastTab() {
+  if (!uMail) return;
+  const savedTab = localStorage.getItem('sjmr_tab_' + uMail);
+  if (!savedTab) return;
+  const el = document.querySelector('[data-tab="' + savedTab + '"]') ||
+    document.getElementById(savedTab) ||
+    Array.from(document.querySelectorAll('.bnav button, .bnav div, nav button')).find(x =>
+      (x.innerText || '').trim() === savedTab
+    );
+  if (el) el.click();
+}
+
+// 2. Full-Speed Zero-Blocking Sync (Never freeze screen after login)
+if (!window._fastSyncPatched) {
+  window._fastSyncPatched = true;
+  const origFetch = window.fetch;
+  window.fetch = function(url, opts) {
+    const p = origFetch.apply(this, arguments);
+    if (typeof uMail !== 'undefined' && uMail && String(url || '').includes('https://google.com')) {
+      if ($('ldr')) $('ldr').classList.add('hidden');
+      p.then(() => {
+        if ($('ldr')) $('ldr').classList.add('hidden');
+      }).catch(() => {
+        if ($('ldr')) $('ldr').classList.add('hidden');
+      });
+    }
+    return p;
+  };
+}
+
+// 3. Restore cached data + active tab in 0.1s on refresh
+window.addEventListener('DOMContentLoaded', () => {
+  setTimeout(restoreLastTab, 120);
+  setTimeout(restoreLastTab, 450);
 });
 
 </script>
