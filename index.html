@@ -2862,6 +2862,15 @@ window.addEventListener('DOMContentLoaded', () => {
   setTimeout(restoreLastTab, 120);
   setTimeout(restoreLastTab, 450);
 });
+if (location.search.includes('install=1')) {
+  setTimeout(function() {
+    if (window.deferredPrompt) {
+      window.deferredPrompt.prompt();
+    } else {
+      alert('To install SmartJMR App on your phone:\n\n1. Tap the browser menu (⋮ or Share icon)\n2. Select "Add to Home Screen" or "Install App"');
+    }
+  }, 1200);
+}
 
 </script>
 </body>
