@@ -59,6 +59,17 @@ canvas.pad{width:100%;height:95px;background:#fff;border:1px dashed #94a3b8;bord
 #printArea{display:none}
 table.a4{width:100%;border-collapse:collapse;margin:12px 0;font-size:13px}
 table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left}
+  /* Main App Universal Mobile Responsive Shield */
+  html, body { max-width: 100%; overflow-x: hidden; }
+  img, svg, canvas, input, select, button, textarea { max-width: 100%; box-sizing: border-box; }
+  table { max-width: 100%; }
+  .tbl-wrap, .ovx { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .pad { width: 100% !important; max-width: 100%; touch-action: none; }
+  .mbody, .modal-box { width: 95%; max-width: 540px; max-height: 92vh; overflow-y: auto; box-sizing: border-box; }
+  @media(max-width: 480px) {
+    #topHdr { flex-wrap: wrap; gap: 6px; padding: 8px 10px; }
+    .row { flex-wrap: wrap; gap: 6px; }
+  }
 </style>
 </head>
 <body oncontextmenu="return false">
