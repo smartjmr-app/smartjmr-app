@@ -381,27 +381,124 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
       </div>
 
       <div id="jPg2" class="hidden">
-        <div id="mEntryBox" class="card" style="background:#f8fafc">
+                <div id="mEntryBox" class="card" style="background:#f8fafc">
+          <div class="fg" style="background:#e0f2fe;padding:8px;border-radius:8px;border:1px solid #bae6fd">
+            <label style="color:#0f294a;font-size:11.5px">🏗️ Work Sector / Division *</label>
+            <select id="mSector" onchange="onSectorChg()" style="font-weight:700;color:#0f294a;border-color:#0284c7">
+              <option value="Civil Work">Civil Work (L × B × H)</option>
+              <option value="Steel Work">Steel Work (Chair / Pin / Hooks — D²/162)</option>
+              <option value="MEP Work">MEP Work (Sleeves / Piping / Ducting)</option>
+            </select>
+          </div>
+
           <div class="g2">
-            <div class="fg"><label>Work Item</label><select id="mItem" onchange="onItemChg()"></select></div>
+            <div class="fg"><label id="lblWorkItem">Work Item</label><select id="mItem" onchange="onItemChg()"></select></div>
             <div class="fg">
               <label>Unit (Editable)</label>
-              <select id="mUnit"><option>Sq.m</option><option>Sq.ft</option><option>Cu.m</option><option>Cu.ft</option><option>Rmt</option><option>Rft</option><option>Nos</option><option>Kg</option></select>
+              <select id="mUnit"><option>Sq.m</option><option>Sq.ft</option><option>Cu.m</option><option>Cu.ft</option><option>Rmt</option><option>Rft</option><option>Nos</option><option>Kg</option><option>MT</option></select>
             </div>
           </div>
-          <div id="custBox" class="fg hidden"><label>Custom Item Name</label><input id="mCust" oninput="autoDetectUnitGrade(this.value)" /></div>
+          <div id="custBox" class="fg hidden"><label id="lblCustItem">Custom Item Name</label><input id="mCust" oninput="autoDetectUnitGrade(this.value)" /></div>
+
           <div class="g2">
-            <div class="fg"><label>Grade / Ratio</label><input id="mGrade" placeholder="e.g. M25 or 1:6" /></div>
-            <div class="fg"><label>Location</label><input id="mLoc" placeholder="e.g. 3rd Flr Slab" /></div>
+            <div class="fg"><label id="lblGrade">Grade / Ratio</label><input id="mGrade" placeholder="e.g. M25 or 1:6" /></div>
+            <div class="fg"><label>Location / Member</label><input id="mLoc" placeholder="e.g. 3rd Flr Slab / Footing F1" /></div>
           </div>
-          <div class="fg"><label>Description</label><input id="mDesc" oninput="autoDetectUnitGrade(this.value)" /></div>
+          <div class="fg"><label id="lblDesc">Description</label><input id="mDesc" oninput="autoDetectUnitGrade(this.value)" /></div>
+
+          <!-- STEEL QUICK HELPER (Only visible in Steel Work) -->
+          <div id="steelHelperBox" class="hidden" style="background:#fef3c7;border:1px solid #fcd34d;padding:8px;border-radius:8px;margin-bottom:8px">
+            <div class="g2" style="margin-bottom:6px">
+              <div>
+                <label style="color:#92400e">Bar Shape / Type</label>
+                <select id="stType" onchange="calcSteelPreview()" style="padding:6px;font-size:12px">
+                  <option value="Coupler">Rebar Coupler / Threading (Nos)</option>
+                  <option value="Pin">Pin / Spacer Bar (Straight)</option>
+                  <option value="Chair">Chair Bar (Slab/Raft)</option>
+                  <option value="Hook">Hook / Cross-Tie Bar</option>
+                  <option value="Stirrup">Stirrup / Link Ring</option>
+                  <option value="Direct">Custom / Direct Cut Length</option>
+                </select>
+              </div>
+              <div>
+                <label style="color:#92400e">Bar Dia (mm) *</label>
+                <select id="stDia" onchange="calcSteelPreview()" style="padding:6px;font-size:12px">
+                  <option value="6">6 mm (0.222 kg/m)</option>
+                  <option value="8">8 mm (0.395 kg/m)</option>
+                  <option value="10">10 mm (0.617 kg/m)</option>
+                  <option value="12" selected>12 mm (0.889 kg/m)</option>
+                  <option value="16">16 mm (1.580 kg/m)</option>
+                  <option value="20">20 mm (2.469 kg/m)</option>
+                  <option value="25">25 mm (3.858 kg/m)</option>
+                  <option value="32">32 mm (6.321 kg/m)</option>
+                </select>
+              </div>
+            </div>
+            <div id="stDimGrid" class="g3" style="margin-bottom:4px">
+              <div><label style="font-size:10px" id="stL1Lbl">Part A / Top (m)</label><input id="stA" type="number" step="0.001" oninput="calcSteelPreview()" style="padding:5px;font-size:12px" /></div>
+              <div><label style="font-size:10px" id="stL2Lbl">Height / Side B (m)</label><input id="stB" type="number" step="0.001" oninput="calcSteelPreview()" style="padding:5px;font-size:12px" /></div>
+              <div><label style="font-size:10px" id="stL3Lbl">Leg / Hook (m)</label><input id="stC" type="number" step="0.001" oninput="calcSteelPreview()" style="padding:5px;font-size:12px" /></div>
+            </div>
+            <div id="stInfoTxt" style="font-size:11px;font-weight:700;color:#78350f">Unit Wt (D²/162): 0.889 kg/m</div>
+          </div>
+
+                  <!-- MEP QUICK HELPER (Only visible in MEP Work) -->
+          <div id="mepHelperBox" class="hidden" style="background:#ecfdf5;border:1px solid #6ee7b7;padding:8px;border-radius:8px;margin-bottom:8px">
+            <div class="g2" style="margin-bottom:6px">
+              <div>
+                <label style="color:#065f46">Material (Select / Type)</label>
+                <input id="mepMat" list="mepMatList" placeholder="e.g. GI / UPVC" oninput="syncMepSpec()" style="padding:6px;font-size:12px" />
+                <datalist id="mepMatList">
+                  <option value="GI (Galvanized Iron)">
+                  <option value="UPVC">
+                  <option value="CPVC">
+                  <option value="SWR PVC">
+                  <option value="MS (Mild Steel)">
+                  <option value="HDPE">
+                  <option value="PVC Conduit">
+                  <option value="GI Sheet (Duct)">
+                  <option value="Copper">
+                </datalist>
+              </div>
+              <div>
+                <label style="color:#065f46">Pipe / Sleeve Dia (Select / Type)</label>
+                <input id="mepDia" list="mepDiaList" placeholder="e.g. 150mm" oninput="syncMepSpec()" style="padding:6px;font-size:12px" />
+                <datalist id="mepDiaList">
+                  <option value="15mm"><option value="20mm"><option value="25mm"><option value="32mm">
+                  <option value="40mm"><option value="50mm"><option value="65mm"><option value="75mm">
+                  <option value="80mm"><option value="100mm"><option value="110mm"><option value="150mm">
+                  <option value="200mm"><option value="250mm"><option value="300mm">
+                </datalist>
+              </div>
+            </div>
+            <div class="g2">
+              <div>
+                <label style="color:#065f46">MEP Mode</label>
+                <select id="mepMode" onchange="onMepModeChg()" style="padding:6px;font-size:12px">
+                  <option value="Pipe">Sleeve / Pipe / Conduit (Rmt / Nos)</option>
+                  <option value="Duct">HVAC Duct Perimeter 2(W+H)×L (Sq.m)</option>
+                </select>
+              </div>
+              <div>
+                <label style="color:#065f46">Work Stage %</label>
+                <select id="mepStage" style="padding:6px;font-size:12px">
+                  <option value="1">100% Complete</option>
+                  <option value="0.7">70% Laying / Fixing</option>
+                  <option value="0.2">20% Hydro / Pressure Test</option>
+                  <option value="0.1">10% Commissioning</option>
+                </select>
+              </div>
+            </div>
+          </div>  
+
           <div class="g4" style="margin-bottom:6px">
-            <div><label>Nos</label><input id="mNos" type="number" step="0.001" value="1" /></div>
-            <div><label>L</label><input id="mLen" type="number" step="0.001" /></div>
-            <div><label>B</label><input id="mBrd" type="number" step="0.001" /></div>
-            <div><label>H</label><input id="mHgt" type="number" step="0.001" value="1" /></div>
+            <div><label id="lblNos">Nos</label><input id="mNos" type="number" step="0.001" value="1" /></div>
+            <div><label id="lblLen">L</label><input id="mLen" type="number" step="0.001" /></div>
+            <div><label id="lblBrd">B</label><input id="mBrd" type="number" step="0.001" /></div>
+            <div><label id="lblHgt">H</label><input id="mHgt" type="number" step="0.001" value="1" /></div>
           </div>
-          <div style="background:#fee2e2;padding:8px;border-radius:6px;margin-bottom:8px">
+
+          <div id="dedBox" style="background:#fee2e2;padding:8px;border-radius:6px;margin-bottom:8px">
             <label style="color:#991b1b">Deduction Items (Doors, Windows, Cutouts):</label>
             <input id="dDesc" placeholder="Deduction Name (e.g. Door D1)" style="padding:5px;font-size:12px;margin-bottom:4px" />
             <div class="g4" style="margin-bottom:5px">
@@ -413,11 +510,13 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
             <button type="button" class="btn bsm" style="background:#b91c1c;width:100%;font-size:11px;padding:5px" onclick="addDed()">+ Add Deduction</button>
             <div id="dedList" style="margin-top:5px"></div>
           </div>
+
           <div class="g2">
-  <button type="button" class="btn bgrn bsm" style="width:100%" onclick="addRow(false)">✓ Save Item</button>
-  <button type="button" class="btn bout bsm" style="width:100%" onclick="addRow(true)">+ Add New Item</button>
-</div>
+            <button type="button" class="btn bgrn bsm" style="width:100%" onclick="addRow(false)">✓ Save Item</button>
+            <button type="button" class="btn bout bsm" style="width:100%" onclick="addRow(true)">+ Add New Item</button>
+          </div>
         </div>
+
 <div style="background:#f8fafc;border:1px dashed #94a3b8;padding:8px;border-radius:6px;margin-bottom:8px">
   <label style="font-size:11px;font-weight:700;color:#0f294a">📷 Site Proof Photo (Optional):</label>
   <input type="file" id="jPhotoInp" accept="image/*" capture="environment" onchange="handleSitePhoto(this)" style="font-size:11px;margin-top:4px" />
@@ -805,6 +904,7 @@ function renderJMR() {
 
 function openJMR(id = '') {
   goPg(1);
+    if ($('mSector')) { $('mSector').value = 'Civil Work'; onSectorChg(); }
   const activeProjs = DB.projects.filter(
     p => (p.Project_Status || 'In Progress') === 'In Progress'
   );
@@ -897,6 +997,7 @@ function goPg(n) {
 }
 
 function autoDetectUnitGrade(txt) {
+  if ($('mSector') && $('mSector').value !== 'Civil Work') return;
   const t = String(txt).toLowerCase();
   const gm = txt.match(/\b(M\d{2}|1:\d)\b/i);
   if (gm) $('mGrade').value = gm[1].toUpperCase();
@@ -955,39 +1056,192 @@ function renderDeds() {
   ).join('');
 }
 
+function onSectorChg() {
+  const sec = $('mSector') ? $('mSector').value : 'Civil Work';
+  const isSteel = sec === 'Steel Work';
+  const isMEP = sec === 'MEP Work';
+
+  $('steelHelperBox').classList.toggle('hidden', !isSteel);
+  $('mepHelperBox').classList.toggle('hidden', !isMEP);
+  $('dedBox').classList.toggle('hidden', isSteel);
+
+  if (isSteel) {
+    $('lblWorkItem').innerText = 'Steel Element / Category';
+    $('mItem').innerHTML =
+      '<option value="Reinforcement Steel — Chair Bar">Chair Bar (Slab / Raft)</option>' +
+      '<option value="Reinforcement Steel — Pin / Spacer Bar">Pin / Spacer Bar</option>' +
+      '<option value="Reinforcement Steel — Hook / Cross-Tie">Hook / Cross-Tie Bar</option>' +
+      '<option value="Reinforcement Steel — Stirrups / Links">Stirrups / Multi-Leg Rings</option>' +
+      '<option value="Reinforcement Steel — Main / Extra Bars">Main / Extra Reinforcement Bars</option>' +
+      '<option value="OTHER">+ Custom Steel Item</option>';
+    $('mUnit').value = 'Kg';
+    $('lblGrade').innerText = 'Steel Grade (Fe500D)';
+    $('mGrade').value = 'Fe500D';
+    $('lblNos').innerText = 'Nos';
+    $('lblLen').innerText = 'Cut Len (m)';
+    $('lblBrd').innerText = 'Unit Wt (kg/m)';
+    $('lblHgt').innerText = 'Factor';
+    $('mHgt').value = '1';
+    calcSteelPreview();
+  } else if (isMEP) {
+    $('lblWorkItem').innerText = 'MEP Work Item';
+    $('mItem').innerHTML =
+      '<option value="MEP — UPVC / GI RCC Sleeves">RCC Sleeves (UPVC / GI)</option>' +
+      '<option value="MEP — Core Cutting">RCC Core Cutting</option>' +
+      '<option value="MEP — Plumbing Piping (CPVC/UPVC/SWR)">Plumbing Piping</option>' +
+      '<option value="MEP — Firefighting MS/GI Piping">Firefighting Piping</option>' +
+      '<option value="MEP — Electrical Conduiting & Cable Tray">Electrical Conduiting / Cable Tray</option>' +
+      '<option value="MEP — HVAC GI Ducting">HVAC GI Ducting</option>' +
+      '<option value="MEP — Sanitary / Valve / Point Fixture">Valves / Fixtures / Points (Nos)</option>' +
+      '<option value="OTHER">+ Custom MEP Item</option>';
+    $('lblGrade').innerText = 'Pipe / Sleeve Size (Dia)';
+    $('mGrade').placeholder = 'e.g. 150mm GI / 25mm CPVC';
+    $('mGrade').value = '';
+    onMepModeChg();
+  } else {
+    $('lblWorkItem').innerText = 'Work Item';
+    $('mItem').innerHTML = DB.itemMaster
+      .map(m => '<option value="' + m.Work_Item + '" data-u="' + m.Default_Unit + '">' + m.Work_Item + '</option>')
+      .join('') + '<option value="OTHER">+ Other</option>';
+    $('lblGrade').innerText = 'Grade / Ratio';
+    $('mGrade').placeholder = 'e.g. M25 or 1:6';
+    $('lblNos').innerText = 'Nos';
+    $('lblLen').innerText = 'L';
+    $('lblBrd').innerText = 'B';
+    $('lblHgt').innerText = 'H';
+    onItemChg();
+  }
+}
+
+function calcSteelPreview() {
+  const tp = $('stType').value;
+  if (tp === 'Coupler') {
+    const dia = +$('stDia').value || 20;
+    $('mUnit').value = 'Nos';
+    $('mLen').value = '1';
+    $('mBrd').value = '1';
+    $('mHgt').value = '1';
+    $('stDimGrid').classList.add('hidden');
+    $('stInfoTxt').innerText = 'Dia: ' + dia + 'mm  •  Measured in Nos (1 Coupler = 2 Threaded Ends)';
+    return;
+  }
+
+  const dia = +$('stDia').value || 12;
+  const unitWt = +((dia * dia) / 162).toFixed(3);
+  $('mBrd').value = unitWt;
+  $('stInfoTxt').innerText = 'Dia: ' + dia + 'mm  •  Unit Wt (D²/162): ' + unitWt + ' kg/m';
+
+  $('stDimGrid').classList.toggle('hidden', tp === 'Direct');
+  const a = +$('stA').value || 0;
+  const b = +$('stB').value || 0;
+  const c = +$('stC').value || 0;
+
+  if (tp === 'Pin') {
+    $('stL1Lbl').innerText = 'Pin Length (m)';
+    $('stL2Lbl').innerText = 'Extra (m)';
+    $('stL3Lbl').innerText = 'Extra (m)';
+    if (a > 0) $('mLen').value = +(a + b + c).toFixed(3);
+  } else if (tp === 'Chair') {
+    $('stL1Lbl').innerText = 'Top Width (m)';
+    $('stL2Lbl').innerText = 'Leg Height (m)';
+    $('stL3Lbl').innerText = 'Bottom Foot (m)';
+    if (a > 0 || b > 0) $('mLen').value = +(a + (2 * b) + (2 * c)).toFixed(3);
+  } else if (tp === 'Hook') {
+    $('stL1Lbl').innerText = 'Straight L (m)';
+    $('stL2Lbl').innerText = 'Hook 1 (m)';
+    $('stL3Lbl').innerText = 'Hook 2 (m)';
+    if (a > 0) $('mLen').value = +(a + b + c).toFixed(3);
+  } else if (tp === 'Stirrup') {
+    $('stL1Lbl').innerText = 'Side A (m)';
+    $('stL2Lbl').innerText = 'Side B (m)';
+    $('stL3Lbl').innerText = '2 Hooks Total (m)';
+    if (a > 0 || b > 0) $('mLen').value = +(2 * (a + b) + c).toFixed(3);
+  }
+}
+
+function syncMepSpec() {
+  const mat = $('mepMat') ? $('mepMat').value.trim() : '';
+  const dia = $('mepDia') ? $('mepDia').value.trim() : '';
+  if (mat && dia) $('mGrade').value = mat + ' — ' + dia;
+  else if (mat || dia) $('mGrade').value = mat || dia;
+}
+
+function onMepModeChg() {
+  const mode = $('mepMode').value;
+  if (mode === 'Duct') {
+    $('mUnit').value = 'Sq.m';
+    $('lblLen').innerText = 'Duct L (m)';
+    $('lblBrd').innerText = 'Width W (m)';
+    $('lblHgt').innerText = 'Height H (m)';
+  } else {
+    $('mUnit').value = 'Rmt';
+    $('lblLen').innerText = 'Length (m)';
+    $('lblBrd').innerText = 'W (1=Rmt)';
+    $('lblHgt').innerText = 'H (1=Rmt)';
+  }
+}
+
 function addRow(clearAll = false) {
+  const sec = $('mSector') ? $('mSector').value : 'Civil Work';
   const w = $('mItem').value === 'OTHER' ? $('mCust').value.trim() : $('mItem').value;
   if (!w) return alert('Select item');
+
   const n = +$('mNos').value || 1;
-  const l = +$('mLen').value || 0;
+  const l = $('mLen').value === '' ? (sec === 'MEP Work' && $('mUnit').value === 'Nos' ? 1 : 0) : (+$('mLen').value || 0);
   const b = $('mBrd').value === '' ? 1 : (+$('mBrd').value || 0);
   const h = $('mHgt').value === '' ? 1 : (+$('mHgt').value || 0);
-  const g = +(n * l * b * h).toFixed(3);
 
-  // If user typed a deduction without clicking "+ Add Deduction", include it automatically
-  if ((+$('dLen').value || 0) > 0) addDed();
+  let g = +(n * l * b * h).toFixed(3);
+  let gradeVal = $('mGrade').value.trim();
 
-  const totalDed = +(curDeds.reduce((s, x) => s + x.qty, 0)).toFixed(3);
+  if (sec === 'Steel Work') {
+    const dia = +$('stDia').value || 12;
+    const tp = $('stType').value;
+    gradeVal = dia + 'mm ' + tp + (gradeVal ? ' (' + gradeVal + ')' : '');
+    if ($('mUnit').value === 'MT') g = +(g / 1000).toFixed(4);
+  } else if (sec === 'MEP Work') {
+    const stg = +$('mepStage').value || 1;
+    if ($('mepMode').value === 'Duct') {
+      g = +(n * 2 * (b + h) * l * stg).toFixed(3);
+    } else {
+      g = +(n * l * b * h * stg).toFixed(3);
+    }
+    if (stg < 1) gradeVal = (gradeVal ? gradeVal + ' • ' : '') + Math.round(stg * 100) + '% Stage';
+  }
+
+  if (sec !== 'Steel Work' && (+$('dLen').value || 0) > 0) addDed();
+
+  const totalDed = sec === 'Steel Work' ? 0 : +(curDeds.reduce((s, x) => s + x.qty, 0)).toFixed(3);
   const first = curDeds[0] || {};
+  const secTag = '[' + sec.replace(' Work', '') + '] ';
 
   items.push({
-    Item_Row_ID: uid(), JMR_ID: $('jId').value, Work_Item: w, Grade_Ratio: $('mGrade').value.trim(),
-    Location: $('mLoc').value, Detailed_Description: $('mDesc').value, Unit: $('mUnit').value,
+    Item_Row_ID: uid(),
+    JMR_ID: $('jId').value,
+    Work_Item: w.startsWith('[') ? w : (secTag + w),
+    Grade_Ratio: gradeVal,
+    Location: $('mLoc').value,
+    Detailed_Description: $('mDesc').value,
+    Unit: $('mUnit').value,
     Nos: n, Length: l, Breadth: b, Height: h, Gross_Qty: g,
     Ded_Desc: curDeds.length ? JSON.stringify(curDeds) : '',
     Ded_Nos: first.nos || 0, Ded_Len: first.len || 0, Ded_Brd: first.brd || 0, Ded_Hgt: first.hgt || 0,
-    Total_Deduction: totalDed, Net_Qty: +(g - totalDed).toFixed(3)
+    Total_Deduction: totalDed,
+    Net_Qty: +(g - totalDed).toFixed(3)
   });
 
   curDeds = [];
   renderDeds();
   const fields = clearAll
-    ? ['mGrade', 'mLoc', 'mDesc', 'mCust', 'mLen', 'mBrd', 'dDesc', 'dNos', 'dLen', 'dBrd', 'dHgt']
-    : ['mLen', 'mBrd', 'dDesc', 'dNos', 'dLen', 'dBrd', 'dHgt'];
-  fields.forEach(x => $(x).value = '');
+    const fields = clearAll
+    ? ['mGrade', 'mLoc', 'mDesc', 'mCust', 'mLen', 'mBrd', 'dDesc', 'dNos', 'dLen', 'dBrd', 'dHgt', 'stA', 'stB', 'stC', 'mepMat', 'mepDia']
+    : ['mLen', 'dDesc', 'dNos', 'dLen', 'dBrd', 'dHgt', 'stA', 'stB', 'stC', 'mepMat', 'mepDia'];  
+  fields.forEach(x => { if ($(x)) $(x).value = ''; });
+  if (sec === 'Steel Work') calcSteelPreview();
   if (clearAll) { $('mNos').value = '1'; $('mHgt').value = '1'; }
   renderItems();
 }
+
 
 function parseDeds(it) {
   if (it.Ded_Desc && String(it.Ded_Desc).startsWith('[')) {
@@ -1007,6 +1261,10 @@ function copyRow(i) {
 
 function editRow(i) {
   const it = items[i];
+  const it = items[i];
+  const wStr = String(it.Work_Item || '');
+  const detectedSec = wStr.startsWith('[Steel]') ? 'Steel Work' : (wStr.startsWith('[MEP]') ? 'MEP Work' : 'Civil Work');
+  if ($('mSector')) { $('mSector').value = detectedSec; onSectorChg(); }
   const target = String(it.Work_Item || '').trim().toLowerCase();
   const matchOpt = [...$('mItem').options].find(o => o.value.trim().toLowerCase() === target);
   if (matchOpt) {
@@ -1134,7 +1392,7 @@ function autoSignPad(n, roleKey) {
 function setupPads() {
   const roles = [
     { n: 1, k: 'Prepared_By', l: '1. Prepared By (Mandatory)' },
-    { n: 2, k: 'Verified_By', l: '2. Verified By' },
+    { n: 2, k: 'Verified_By', l: '2. Verified By (Optional)' },
     { n: 3, k: 'Approved_By', l: '3. Approved By (Final)' }
   ];
   $('sigPads').innerHTML = roles.map(r => {
@@ -1223,7 +1481,7 @@ async function saveJMR(ov = null) {
   if (!ov) {
     st = sigs[3] ? 'Approved' :
          sigs[2] ? 'Pending Approved By' :
-         sigs[1] ? 'Pending Verified By' : 'Draft';
+         sigs[1] ? 'Pending Verified By (Optional)' : 'Draft';
   }
   const projObj = (DB.projects || []).find(p =>
     String(p.Project_Name || '').trim() === String($('jProj').value || '').trim()
@@ -1384,7 +1642,7 @@ function prtPDF() {
       buildTag('tbody', '', sums)
     );
 
-      const sigLabels = ['Prepared By', 'Verified By', 'Approved By'];
+      const sigLabels = ['Prepared By', 'Verified By (Optional)', 'Approved By'];
   const sigBoxes = [1, 2, 3].map((n, idx) => {
     const img = sigs[n]
       ? '<img src="' + sigs[n] + '" style="max-width:100%;height:68px;object-fit:contain;display:block;margin:0 auto">'
@@ -1519,7 +1777,7 @@ function buildSingleJMRHtml(j, jItems) {
     : '';
 
     const jSigs = [j.Sign_1_Prepared_By, j.Sign_2_Verified_By, j.Sign_3_Approved_By];
-  const sigLabels = ['Prepared By', 'Verified By', 'Approved By'];
+  const sigLabels = ['Prepared By', 'Verified By (Optional)', 'Approved By'];
   const sigBoxes = [0, 1, 2].map(idx => {
     const img = jSigs[idx]
       ? '<img src="' + jSigs[idx] + '" style="max-width:100%;height:68px;object-fit:contain;display:block;margin:0 auto">'
@@ -2153,7 +2411,7 @@ async function prepareShareFile(fmt) {
           rows.push([i + 1, it.Item_Name || '', it.Grade || '', it.Location || '', it.Nos || 1, it.Length || 1, it.Breadth || 1, it.Height || 1, gross.toFixed(3), dedSum.toFixed(3), (gross - dedSum).toFixed(3), it.Unit || '']);
         });
         rows.push([]);
-        rows.push(['Prepared By', j.Prepared_By || '', 'Verified By', j.Verified_By || '', 'Approved By', j.Approved_By || '']);
+        rows.push(['Prepared By', j.Prepared_By || '', 'Verified By (Optional)', j.Verified_By || '', 'Approved By', j.Approved_By || '']);
         return { name: String(j.JMR_No || 'JMR').slice(0, 28), rows: rows };
       });
             const csvLines = [];
