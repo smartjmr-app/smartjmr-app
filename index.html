@@ -71,6 +71,12 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
     .row { flex-wrap: wrap; gap: 6px; }
   }
 </style>
+<link rel="manifest" href="./manifest.json">
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js');
+  }
+</script>
 </head>
 <body oncontextmenu="return false">
 <div class="app" id="appRoot">
