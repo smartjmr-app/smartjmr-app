@@ -1214,7 +1214,6 @@ function copyRow(i) {
 
 function editRow(i) {
   const it = items[i];
-  const it = items[i];
   const wStr = String(it.Work_Item || '');
   const detectedSec = wStr.startsWith('[Steel]') ? 'Steel Work' : (wStr.startsWith('[MEP]') ? 'MEP Work' : 'Civil Work');
   if ($('mSector')) { $('mSector').value = detectedSec; onSectorChg(); }
