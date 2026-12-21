@@ -433,7 +433,7 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
                   <option value="Chair">Chair Bar (Slab/Raft)</option>
                   <option value="Hook">Hook / Cross-Tie Bar</option>
                   <option value="Stirrup">Stirrup / Link Ring</option>
-                  <option value="Coupler">Rebar Coupler / Threading (Nos)</option>
+                  <option value="Coupler">Coupler / Threading (Nos)</option>
                   <option value="Direct">Custom / Direct Cut Length</option>
                 </select>
               </div>
@@ -457,6 +457,14 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
               <div><label style="font-size:10px" id="stL3Lbl">Leg / Hook (m)</label><input id="stC" type="number" step="0.001" oninput="calcSteelPreview()" style="padding:5px;font-size:12px" /></div>
             </div>
             <div id="stInfoTxt" style="font-size:11px;font-weight:700;color:#78350f">Dia: 12mm &bull; Unit Wt: 0.889 kg/m</div>
+<div id="coupTypeBox" class="hidden" style="margin-top:6px">
+  <label style="color:#92400e">Coupler / Threading Type</label>
+  <select id="stCoupType" onchange="calcSteelPreview()" style="padding:6px;font-size:12px">
+    <option value="Standard Coupler">Standard Coupler</option>
+    <option value="Reducer Coupler">Reducer Coupler</option>
+    <option value="Only Bar End Threading">Only Bar End Threading</option>
+  </select>
+</div>
           </div>
 
                     <!-- MEP QUICK HELPER -->
@@ -1073,7 +1081,7 @@ function onItemChg() {
   autoDetectUnitGrade(s.value);
 }
 
-// मुद्दा २: Sector बदलल्यावर जुने Description आणि रकाने स्वच्छ (Clear) होणे
+// Clear description, grade, location and dimension fields on sector change
 function onSectorChg() {
   const sec = $('mSector') ? $('mSector').value : 'Civil Work';
   const isSteel = sec === 'Steel Work', isMEP = sec === 'MEP Work';
@@ -1083,8 +1091,9 @@ function onSectorChg() {
   });
   $('mNos').value = '1';
   $('mHgt').value = '1';
-  curDeds.length = 0;
-  renderDeds();
+  if (typeof deds !== 'undefined' && Array.isArray(deds)) deds.length = 0;
+ if (typeof curDeds !== 'undefined' && Array.isArray(curDeds)) curDeds.length = 0;
+ if (typeof renderDeds === 'function') renderDeds();
 
   $('steelHelperBox').classList.toggle('hidden', !isSteel);
   $('mepHelperBox').classList.toggle('hidden', !isMEP);
@@ -1099,13 +1108,13 @@ function onSectorChg() {
 
   if (isSteel) {
     $('lblWorkItem').innerText = 'Steel Element / Category';
-    $('mItem').innerHTML = '<option value="Reinforcement Steel — Chair Bar">Chair Bar</option><option value="Reinforcement Steel — Pin / Spacer Bar">Pin / Spacer Bar</option><option value="Reinforcement Steel — Hook / Cross-Tie">Hook / Cross-Tie Bar</option><option value="Reinforcement Steel — Stirrups / Links">Stirrups / Multi-Leg Rings</option><option value="Reinforcement Steel — Rebar Coupler / Threading">Rebar Coupler / Threading</option><option value="Reinforcement Steel — Main / Extra Bars">Main / Extra Reinforcement Bars</option><option value="OTHER">+ Custom Steel Item</option>';
+    $('mItem').innerHTML = '<option value="Reinforcement Steel — Chair Bar">Chair Bar</option><option value="Reinforcement Steel — Pin / Spacer Bar">Pin / Spacer Bar</option><option value="Reinforcement Steel — Hook / Cross-Tie">Hook / Cross-Tie Bar</option><option value="Reinforcement Steel — Stirrups / Links">Stirrups / Multi-Leg Rings</option><option value="Reinforcement Steel — Coupler / Threading">Coupler / Threading</option><option value="Reinforcement Steel — Main / Extra Bars">Main / Extra Reinforcement Bars</option><option value="OTHER">+ Custom Steel Item</option>';
     $('mUnit').value = 'Kg'; $('lblGrade').innerText = 'Steel Grade'; $('stGradeSel').value = 'Fe500D'; $('mGrade').value = 'Fe500D';
     $('lblNos').innerText = 'Nos'; $('lblLen').innerText = 'Cut Len (m)';
     onItemChg();
   } else if (isMEP) {
     $('lblWorkItem').innerText = 'MEP Work Item';
-    $('mItem').innerHTML = '<option value="MEP — UPVC / GI RCC Sleeves">RCC Sleeves (UPVC / GI)</option><option value="MEP — Core Cutting">Core Cutting</option><option value="MEP — Plumbing Piping (CPVC/UPVC/SWR)">Plumbing</option><option value="MEP — Firefighting MS/GI Piping">Firefighting</option><option value="MEP — Electrical Conduiting & Cable Tray">Electrical Conduiting / Cable Tray</option><option value="MEP — HVAC GI Ducting">HVAC GI Ducting</option><option value="MEP — Sanitary / Valve / Point Fixture">Valves / Fixtures / Points</option><option value="OTHER">+ Custom MEP Item</option>';
+    $('mItem').innerHTML = '<option value="MEP — UPVC / GI Sleeves">Sleeves (UPVC / GI)</option><option value="MEP — Core Cutting">Core Cutting</option><option value="MEP — Plumbing Piping (CPVC/UPVC/SWR)">Plumbing</option><option value="MEP — Firefighting MS/GI Piping">Firefighting</option><option value="MEP — Electrical Conduiting & Cable Tray">Electrical Conduiting / Cable Tray</option><option value="MEP — HVAC GI Ducting">HVAC GI Ducting</option><option value="MEP — Sanitary / Valve / Point Fixture">Valves / Fixtures / Points</option><option value="OTHER">+ Custom MEP Item</option>';
     renderMepDrops();
     onItemChg();
   } else {
@@ -1119,13 +1128,19 @@ function onSectorChg() {
 
 function calcSteelPreview() {
   const tp = $('stType').value;
-  if (tp === 'Coupler') {
+    if (tp === 'Coupler') {
     const dia = +$('stDia').value || 20;
+    const cType = $('stCoupType') ? $('stCoupType').value : 'Standard Coupler (2 Ends Threading)';
     $('mUnit').value = 'Nos'; $('mLen').value = '1'; $('mBrd').value = '1'; $('mHgt').value = '1';
+    if ($('boxLen')) $('boxLen').classList.add('hidden');
+    if ($('coupTypeBox')) $('coupTypeBox').classList.remove('hidden');
     $('stDimGrid').classList.add('hidden');
-    $('stInfoTxt').innerText = 'Dia: ' + dia + 'mm  •  Measured in Nos (1 Coupler = 2 Threaded Ends)';
+    $('stInfoTxt').innerText = 'Dia: ' + dia + 'mm  •  ' + cType + ' (Measured in Nos)';
     return;
   }
+  if ($('boxLen')) $('boxLen').classList.remove('hidden');
+  if ($('coupTypeBox')) $('coupTypeBox').classList.add('hidden');
+
   const dia = +$('stDia').value || 12;
   const unitWt = +((dia * dia) / 162).toFixed(3);
   $('mUnit').value = 'Kg';
