@@ -476,17 +476,17 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
 </div>
           </div>
 
-                    <!-- MEP QUICK HELPER -->
+                              <!-- MEP QUICK HELPER -->
           <div id="mepHelperBox" class="hidden" style="background:#ecfdf5;border:1px solid #6ee7b7;padding:8px;border-radius:8px;margin-bottom:8px">
             <div class="g2" style="margin-bottom:6px">
               <div style="position:relative">
                 <label style="color:#065f46">Dia / Size</label>
-                <input id="mepDia" readonly onclick="toggleMepDrop('diaDrop')" placeholder="Select Dia ▾" style="padding:6px;font-size:12px;background:#fff;cursor:pointer;font-weight:600" />
+                <input id="mepDia" onclick="toggleMepDrop('diaDrop')" oninput="syncMepSpec()" placeholder="Select or Type Dia ▾" style="padding:6px;font-size:12px;background:#fff;cursor:pointer;font-weight:600" />
                 <div id="diaDrop" class="hidden" style="position:absolute;top:100%;left:0;right:0;z-index:50;background:#fff;border:1.5px solid #059669;border-radius:8px;max-height:165px;overflow-y:auto;box-shadow:0 6px 16px rgba(0,0,0,.15)"></div>
               </div>
               <div style="position:relative">
                 <label style="color:#065f46">Material</label>
-                <input id="mepMat" readonly onclick="toggleMepDrop('matDrop')" placeholder="Select Material ▾" style="padding:6px;font-size:12px;background:#fff;cursor:pointer;font-weight:600" />
+                <input id="mepMat" onclick="toggleMepDrop('matDrop')" oninput="syncMepSpec()" placeholder="Select or Type Material ▾" style="padding:6px;font-size:12px;background:#fff;cursor:pointer;font-weight:600" />
                 <div id="matDrop" class="hidden" style="position:absolute;top:100%;left:0;right:0;z-index:50;background:#fff;border:1.5px solid #059669;border-radius:8px;max-height:165px;overflow-y:auto;box-shadow:0 6px 16px rgba(0,0,0,.15)"></div>
               </div>
             </div>
@@ -508,9 +508,11 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
                   <option value="0.1">10%</option>
                   <option value="CUSTOM">+ Custom %</option>
                 </select>
+                <input id="mepCustomStage" type="number" min="1" max="100" class="hidden" placeholder="Enter % (e.g. 85)" style="padding:6px;font-size:12px;margin-top:4px;background:#fff" />
               </div>
             </div>
           </div>
+
 
           <div id="dimGrid" class="g4" style="margin-bottom:6px">
             <div id="boxNos"><label id="lblNos">Nos</label><input id="mNos" type="number" step="0.001" value="1" /></div>
@@ -1041,25 +1043,27 @@ document.addEventListener('wheel', function() {
   }
 }, { passive: true });
 
-// मुद्दा ६: Work Stage मध्ये + Custom % पर्याय
+// Toggle inline custom stage input instead of browser prompt
 function onMepStageChg() {
-  const sel = $('mepStage');
-  if (sel.value === 'CUSTOM') {
-    const p = prompt('Enter Custom Work Stage % (e.g. 85):');
-    const num = parseFloat(p);
-    if (!isNaN(num) && num > 0 && num <= 100) {
-      const opt = document.createElement('option');
-      opt.value = (num / 100).toString();
-      opt.text = num + '%';
-      sel.insertBefore(opt, sel.lastElementChild);
-      sel.value = opt.value;
-    } else {
-      sel.value = '1';
-    }
+  const isCust = $('mepStage').value === 'CUSTOM';
+  if ($('mepCustomStage')) {
+    $('mepCustomStage').classList.toggle('hidden', !isCust);
+    if (isCust) $('mepCustomStage').focus();
+    else $('mepCustomStage').value = '';
   }
 }
 
-// मुद्दा ३: Work Item निवडल्यावर रकाने आणि Bar Type आपोआप जुळणे
+// Get effective MEP stage factor (0 to 1)
+function getMepStageFactor() {
+  if (!$('mepStage')) return 1;
+  if ($('mepStage').value === 'CUSTOM') {
+    const customVal = +($('mepCustomStage') ? $('mepCustomStage').value : 0);
+    return (customVal > 0 && customVal <= 100) ? (customVal / 100) : 1;
+  }
+  return +$('mepStage').value || 1;
+}
+
+// Auto-set unit and visible dimension fields per selected item
 function onItemChg() {
   const s = $('mItem');
   $('custBox').classList.toggle('hidden', s.value !== 'OTHER');
@@ -1079,15 +1083,88 @@ function onItemChg() {
 
   if (sec === 'MEP Work') {
     const val = s.value;
-    if (val.includes('Duct')) { $('mepMode').value = 'Duct'; onMepModeChg(); }
-    else { $('mepMode').value = 'Pipe'; onMepModeChg(); }
-    if (val.includes('Fixture')) $('mUnit').value = 'Nos';
+    const isNosItem = val.includes('Sleeve') || val.includes('Core') || val.includes('Fixture');
+    if (val.includes('Duct')) {
+      $('mepMode').value = 'Duct';
+      $('mUnit').value = 'Sq.m';
+    } else if (isNosItem) {
+      $('mepMode').value = 'Pipe';
+      $('mUnit').value = 'Nos';
+    } else {
+      $('mepMode').value = 'Pipe';
+      $('mUnit').value = 'Rmt';
+    }
+    onMepModeChg();
     return;
   }
 
   const u = s.selectedOptions[0]?.dataset.u;
   if (u) $('mUnit').value = u;
   autoDetectUnitGrade(s.value);
+}
+
+// Control visible dimension boxes for MEP (Nos vs Pipe vs Duct)
+function onMepModeChg() {
+  const isDuct = $('mepMode') && $('mepMode').value === 'Duct';
+  const isNos = !isDuct && $('mUnit') && $('mUnit').value === 'Nos';
+
+  if ($('boxLen')) $('boxLen').classList.toggle('hidden', isNos);
+  if ($('boxBrd')) $('boxBrd').classList.toggle('hidden', !isDuct);
+  if ($('boxHgt')) $('boxHgt').classList.toggle('hidden', !isDuct);
+  if ($('dimGrid')) $('dimGrid').className = isDuct ? 'g4' : (isNos ? 'g2' : 'g2');
+
+  $('lblNos').innerText = 'Nos';
+  $('lblLen').innerText = isDuct ? 'Length L (m)' : 'Length (m)';
+  $('lblBrd').innerText = 'Width W (m)';
+  $('lblHgt').innerText = 'Height H (m)';
+
+  if (isNos) {
+    $('mLen').value = '1';
+    $('mBrd').value = '1';
+    $('mHgt').value = '1';
+  } else if (!isDuct) {
+    $('mBrd').value = '1';
+    $('mHgt').value = '1';
+  }
+}
+
+// Populate and toggle Dia & Material dropdowns
+function renderMepDrops() {
+  const dias = ['15mm (1/2")', '20mm (3/4")', '25mm (1")', '32mm (1.25")', '40mm (1.5")', '50mm (2")', '65mm (2.5")', '75mm (3")', '100mm (4")', '110mm', '150mm (6")', '160mm', '200mm (8")', '250mm (10")', '300mm (12")', '450x300mm', '600x300mm', '600x450mm'];
+  const mats = ['UPVC', 'CPVC', 'SWR PVC', 'GI (Galvanized Iron)', 'MS (Mild Steel)', 'HDPE', 'PPR', 'Copper', 'CI (Cast Iron)', 'GI Sheet 22G', 'GI Sheet 24G'];
+
+  if ($('diaDrop')) {
+    $('diaDrop').innerHTML = dias.map(d =>
+      '<div onclick="pickMepVal(\'mepDia\',\'diaDrop\',\'' + d.replace(/"/g, '&quot;') + '\')" style="padding:7px 10px;font-size:12px;border-bottom:1px solid #f1f5f9;cursor:pointer">' + d + '</div>'
+    ).join('');
+  }
+  if ($('matDrop')) {
+    $('matDrop').innerHTML = mats.map(m =>
+      '<div onclick="pickMepVal(\'mepMat\',\'matDrop\',\'' + m + '\')" style="padding:7px 10px;font-size:12px;border-bottom:1px solid #f1f5f9;cursor:pointer">' + m + '</div>'
+    ).join('');
+  }
+}
+
+function toggleMepDrop(dropId) {
+  renderMepDrops();
+  const el = $(dropId);
+  if (!el) return;
+  const wasHidden = el.classList.contains('hidden');
+  if ($('diaDrop')) $('diaDrop').classList.add('hidden');
+  if ($('matDrop')) $('matDrop').classList.add('hidden');
+  if (wasHidden) el.classList.remove('hidden');
+}
+
+function pickMepVal(inpId, dropId, val) {
+  if ($(inpId)) $(inpId).value = val;
+  if ($(dropId)) $(dropId).classList.add('hidden');
+  syncMepSpec();
+}
+
+function syncMepSpec() {
+  const d = $('mepDia') ? $('mepDia').value.trim() : '';
+  const m = $('mepMat') ? $('mepMat').value.trim() : '';
+  if ($('mGrade')) $('mGrade').value = [d, m].filter(Boolean).join(' • ');
 }
 
 // Clear description, grade, location and dimension fields on sector change
@@ -1208,7 +1285,7 @@ function addRow(clearAll = false) {
   } else if (sec === 'MEP Work') {
     if (typeof syncMepSpec === 'function') syncMepSpec();
     gradeVal = $('mGrade') ? $('mGrade').value.trim() : '';
-    const stg = +($('mepStage') ? $('mepStage').value : 1) || 1;
+    const stg = getMepStageFactor();
     g = ($('mepMode') && $('mepMode').value === 'Duct') ? +(n * 2 * (b + h) * l * stg).toFixed(3) : +(n * l * b * h * stg).toFixed(3);
     if (stg < 1) gradeVal = (gradeVal ? gradeVal + ' • ' : '') + Math.round(stg * 100) + '% Stage';
   }
