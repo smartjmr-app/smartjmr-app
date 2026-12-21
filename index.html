@@ -459,7 +459,7 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
             <div id="stInfoTxt" style="font-size:11px;font-weight:700;color:#78350f">Dia: 12mm &bull; Unit Wt: 0.889 kg/m</div>
           </div>
 
-          <!-- MEP QUICK HELPER (Dia first, Material second, 5-item scrollable dropdown + Add) -->
+                    <!-- MEP QUICK HELPER -->
           <div id="mepHelperBox" class="hidden" style="background:#ecfdf5;border:1px solid #6ee7b7;padding:8px;border-radius:8px;margin-bottom:8px">
             <div class="g2" style="margin-bottom:6px">
               <div style="position:relative">
@@ -475,19 +475,21 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
             </div>
             <div class="g2">
               <div>
-                <label style="color:#065f46">MEP Mode</label>
+                <label style="color:#065f46">Measurement Type</label>
                 <select id="mepMode" onchange="onMepModeChg()" style="padding:6px;font-size:12px">
-                  <option value="Pipe">Sleeve / Pipe / Conduit (Rmt / Nos)</option>
-                  <option value="Duct">HVAC Duct Perimeter 2(W+H)×L (Sq.m)</option>
+                  <option value="Pipe">Running Length / Nos (Pipe, Cable, Valve)</option>
+                  <option value="Duct">Surface Area 2(W+H)×L (HVAC Ducting)</option>
                 </select>
               </div>
               <div>
-                <label style="color:#065f46">Work Stage %</label>
-                <select id="mepStage" style="padding:6px;font-size:12px">
-                  <option value="1">100% Complete</option>
-                  <option value="0.7">70% Laying / Fixing</option>
-                  <option value="0.2">20% Hydro / Pressure Test</option>
-                  <option value="0.1">10% Commissioning</option>
+                <label style="color:#065f46">Work Stage (%)</label>
+                <select id="mepStage" onchange="onMepStageChg()" style="padding:6px;font-size:12px">
+                  <option value="1">100%</option>
+                  <option value="0.7">70%</option>
+                  <option value="0.5">50%</option>
+                  <option value="0.2">20%</option>
+                  <option value="0.1">10%</option>
+                  <option value="CUSTOM">+ Custom %</option>
                 </select>
               </div>
             </div>
@@ -1014,97 +1016,75 @@ function autoDetectUnitGrade(txt) {
   }
 }
 
+// मुद्दा ४: कोणत्याही नंबर बॉक्सवर Scroll केल्यावर आकडा बदलू नये
+document.addEventListener('wheel', function() {
+  if (document.activeElement && document.activeElement.type === 'number') {
+    document.activeElement.blur();
+  }
+}, { passive: true });
+
+// मुद्दा ६: Work Stage मध्ये + Custom % पर्याय
+function onMepStageChg() {
+  const sel = $('mepStage');
+  if (sel.value === 'CUSTOM') {
+    const p = prompt('Enter Custom Work Stage % (e.g. 85):');
+    const num = parseFloat(p);
+    if (!isNaN(num) && num > 0 && num <= 100) {
+      const opt = document.createElement('option');
+      opt.value = (num / 100).toString();
+      opt.text = num + '%';
+      sel.insertBefore(opt, sel.lastElementChild);
+      sel.value = opt.value;
+    } else {
+      sel.value = '1';
+    }
+  }
+}
+
+// मुद्दा ३: Work Item निवडल्यावर रकाने आणि Bar Type आपोआप जुळणे
 function onItemChg() {
   const s = $('mItem');
   $('custBox').classList.toggle('hidden', s.value !== 'OTHER');
+  const sec = $('mSector') ? $('mSector').value : 'Civil Work';
+
+  if (sec === 'Steel Work') {
+    const val = s.value;
+    if (val.includes('Chair')) $('stType').value = 'Chair';
+    else if (val.includes('Pin')) $('stType').value = 'Pin';
+    else if (val.includes('Hook')) $('stType').value = 'Hook';
+    else if (val.includes('Stirrup')) $('stType').value = 'Stirrup';
+    else if (val.includes('Coupler')) $('stType').value = 'Coupler';
+    else $('stType').value = 'Direct';
+    calcSteelPreview();
+    return;
+  }
+
+  if (sec === 'MEP Work') {
+    const val = s.value;
+    if (val.includes('Duct')) { $('mepMode').value = 'Duct'; onMepModeChg(); }
+    else { $('mepMode').value = 'Pipe'; onMepModeChg(); }
+    if (val.includes('Fixture')) $('mUnit').value = 'Nos';
+    return;
+  }
+
   const u = s.selectedOptions[0]?.dataset.u;
   if (u) $('mUnit').value = u;
   autoDetectUnitGrade(s.value);
 }
-let curDeds = [];
 
-function addDed() {
-  const desc = $('dDesc').value.trim() || 'Opening';
-  const dn = +$('dNos').value || 1;
-  const dl = +$('dLen').value || 0;
-  const db = $('dBrd').value === '' ? 1 : (+$('dBrd').value || 0);
-  const dh = $('dHgt').value === '' ? 1 : (+$('dHgt').value || 0);
-  if (dl <= 0) return alert('Enter Deduction Length (L)');
-  const qty = +(dn * dl * db * dh).toFixed(3);
-  curDeds.push({ desc, nos: dn, len: dl, brd: db, hgt: dh, qty });
-  ['dDesc', 'dNos', 'dLen', 'dBrd', 'dHgt'].forEach(x => $(x).value = '');
-  renderDeds();
-}
-
-function editDed(idx) {
-  const d = curDeds[idx];
-  $('dDesc').value = d.desc || '';
-  $('dNos').value = d.nos || '';
-  $('dLen').value = d.len || '';
-  $('dBrd').value = d.brd || '';
-  $('dHgt').value = d.hgt || '';
-  curDeds.splice(idx, 1);
-  renderDeds();
-}
-
-function renderDeds() {
-  $('dedList').innerHTML = curDeds.map((d, idx) =>
-    '<div class="row" style="background:#fff;padding:4px 6px;border-radius:4px;font-size:11px;margin-top:3px">' +
-    '<span>' + (idx + 1) + '. ' + d.desc + ' (' + d.nos + '×' + d.len + '×' + d.brd + '×' + d.hgt + ') = <b>-' + d.qty + '</b></span>' +
-    '<div>' +
-    '<button type="button" title="Edit Deduction" onclick="editDed(' + idx + ')" style="font-size:11px;margin-right:6px;border:none;background:none;cursor:pointer">✎</button>' +
-    '<button type="button" title="Remove Deduction" onclick="curDeds.splice(' + idx + ',1);renderDeds()" style="color:red;border:none;background:none;font-weight:bold;cursor:pointer">✕</button>' +
-    '</div></div>'
-  ).join('');
-}
-
-let mepDias = ['15mm','20mm','25mm','32mm','40mm','50mm','65mm','75mm','80mm','100mm','110mm','150mm','200mm','250mm','300mm'];
-let mepMats = ['UPVC','GI','CPVC','SWR PVC','MS','HDPE','PVC Conduit','GI Sheet','Copper'];
-function renderMepDrops() {
-  const itemStyle = 'padding:7px 10px;font-size:12.5px;border-bottom:1px solid #f1f5f9;cursor:pointer;color:#0f294a;font-weight:600';
-  const addStyle = 'padding:8px 10px;font-size:12px;background:#ecfdf5;color:#059669;font-weight:800;cursor:pointer;position:sticky;bottom:0';
-  if ($('diaDrop')) $('diaDrop').innerHTML = mepDias.map(d => '<div style="' + itemStyle + '" onclick="pickMepVal(\'mepDia\',\'diaDrop\',\'' + d + '\')">' + d + '</div>').join('') + '<div style="' + addStyle + '" onclick="addCustomMep(\'dia\')">+ Add Dia</div>';
-  if ($('matDrop')) $('matDrop').innerHTML = mepMats.map(m => '<div style="' + itemStyle + '" onclick="pickMepVal(\'mepMat\',\'matDrop\',\'' + m + '\')">' + m + '</div>').join('') + '<div style="' + addStyle + '" onclick="addCustomMep(\'mat\')">+ Add Material</div>';
-}
-function toggleMepDrop(id) {
-  renderMepDrops();
-  const other = id === 'diaDrop' ? 'matDrop' : 'diaDrop';
-  if ($(other)) $(other).classList.add('hidden');
-  if ($(id)) $(id).classList.toggle('hidden');
-}
-function pickMepVal(inpId, dropId, val) {
-  $(inpId).value = val;
-  $(dropId).classList.add('hidden');
-  syncMepSpec();
-}
-function addCustomMep(type) {
-  const val = prompt(type === 'dia' ? 'Enter Custom Dia (e.g. 400mm):' : 'Enter Custom Material (e.g. PPR):');
-  if (!val || !val.trim()) return;
-  const clean = val.trim();
-  if (type === 'dia') { if (!mepDias.includes(clean)) mepDias.unshift(clean); pickMepVal('mepDia', 'diaDrop', clean); }
-  else { if (!mepMats.includes(clean)) mepMats.unshift(clean); pickMepVal('mepMat', 'matDrop', clean); }
-}
-document.addEventListener('click', function(e) {
-  if (!e.target.closest('#mepHelperBox')) {
-    if ($('diaDrop')) $('diaDrop').classList.add('hidden');
-    if ($('matDrop')) $('matDrop').classList.add('hidden');
-  }
-});
-function onStGradeChg() {
-  const v = $('stGradeSel').value;
-  if (v === 'CUSTOM') {
-    const c = prompt('Enter Custom Steel Grade (e.g. Fe600):');
-    if (c && c.trim()) {
-      const opt = document.createElement('option');
-      opt.value = c.trim(); opt.text = c.trim();
-      $('stGradeSel').insertBefore(opt, $('stGradeSel').lastElementChild);
-      $('stGradeSel').value = c.trim(); $('mGrade').value = c.trim();
-    } else { $('stGradeSel').value = 'Fe500D'; $('mGrade').value = 'Fe500D'; }
-  } else { $('mGrade').value = v; }
-}
+// मुद्दा २: Sector बदलल्यावर जुने Description आणि रकाने स्वच्छ (Clear) होणे
 function onSectorChg() {
   const sec = $('mSector') ? $('mSector').value : 'Civil Work';
   const isSteel = sec === 'Steel Work', isMEP = sec === 'MEP Work';
+
+  ['mDesc', 'mLoc', 'mGrade', 'mCust', 'mLen', 'mBrd', 'stA', 'stB', 'stC', 'mepDia', 'mepMat'].forEach(id => {
+    if ($(id)) $(id).value = '';
+  });
+  $('mNos').value = '1';
+  $('mHgt').value = '1';
+  curDeds.length = 0;
+  renderDeds();
+
   $('steelHelperBox').classList.toggle('hidden', !isSteel);
   $('mepHelperBox').classList.toggle('hidden', !isMEP);
   $('dedBox').classList.toggle('hidden', isSteel);
@@ -1115,16 +1095,18 @@ function onSectorChg() {
   $('boxBrd').classList.toggle('hidden', isSteel);
   $('boxHgt').classList.toggle('hidden', isSteel);
   $('dimGrid').className = isSteel ? 'g2' : 'g4';
+
   if (isSteel) {
     $('lblWorkItem').innerText = 'Steel Element / Category';
     $('mItem').innerHTML = '<option value="Reinforcement Steel — Chair Bar">Chair Bar</option><option value="Reinforcement Steel — Pin / Spacer Bar">Pin / Spacer Bar</option><option value="Reinforcement Steel — Hook / Cross-Tie">Hook / Cross-Tie Bar</option><option value="Reinforcement Steel — Stirrups / Links">Stirrups / Multi-Leg Rings</option><option value="Reinforcement Steel — Rebar Coupler / Threading">Rebar Coupler / Threading</option><option value="Reinforcement Steel — Main / Extra Bars">Main / Extra Reinforcement Bars</option><option value="OTHER">+ Custom Steel Item</option>';
     $('mUnit').value = 'Kg'; $('lblGrade').innerText = 'Steel Grade'; $('stGradeSel').value = 'Fe500D'; $('mGrade').value = 'Fe500D';
-    $('lblNos').innerText = 'Nos'; $('lblLen').innerText = 'Cut Len (m)'; $('mHgt').value = '1';
-    calcSteelPreview();
+    $('lblNos').innerText = 'Nos'; $('lblLen').innerText = 'Cut Len (m)';
+    onItemChg();
   } else if (isMEP) {
     $('lblWorkItem').innerText = 'MEP Work Item';
     $('mItem').innerHTML = '<option value="MEP — UPVC / GI RCC Sleeves">RCC Sleeves (UPVC / GI)</option><option value="MEP — Core Cutting">Core Cutting</option><option value="MEP — Plumbing Piping (CPVC/UPVC/SWR)">Plumbing</option><option value="MEP — Firefighting MS/GI Piping">Firefighting</option><option value="MEP — Electrical Conduiting & Cable Tray">Electrical Conduiting / Cable Tray</option><option value="MEP — HVAC GI Ducting">HVAC GI Ducting</option><option value="MEP — Sanitary / Valve / Point Fixture">Valves / Fixtures / Points</option><option value="OTHER">+ Custom MEP Item</option>';
-    $('mGrade').value = ''; renderMepDrops(); onMepModeChg();
+    renderMepDrops();
+    onItemChg();
   } else {
     $('lblWorkItem').innerText = 'Work Item';
     $('mItem').innerHTML = DB.itemMaster.map(m => '<option value="' + m.Work_Item + '" data-u="' + m.Default_Unit + '">' + m.Work_Item + '</option>').join('') + '<option value="OTHER">+ Other</option>';
@@ -1145,20 +1127,33 @@ function calcSteelPreview() {
   }
   const dia = +$('stDia').value || 12;
   const unitWt = +((dia * dia) / 162).toFixed(3);
+  $('mUnit').value = 'Kg';
   $('mBrd').value = unitWt; $('mHgt').value = '1';
   $('stInfoTxt').innerText = 'Dia: ' + dia + 'mm  •  Unit Wt: ' + unitWt + ' kg/m';
-  $('stDimGrid').classList.toggle('hidden', tp === 'Direct');
+
+  // Pin Bar किंवा Direct निवडल्यास Top/Leg/Bottom रकाने लपवून थेट मॅन्युअल Cut Len (m) उघडणे
+  const isManualLen = (tp === 'Pin' || tp === 'Direct');
+  $('stDimGrid').classList.toggle('hidden', isManualLen);
+  if (isManualLen) {
+    $('mLen').readOnly = false;
+    $('mLen').style.background = '#fff';
+    return;
+  }
+
+  $('mLen').readOnly = false;
   const a = +$('stA').value || 0, b = +$('stB').value || 0, c = +$('stC').value || 0;
-  if (tp === 'Pin') { $('stL1Lbl').innerText = 'Pin Length (m)'; $('stL2Lbl').innerText = 'Extra (m)'; $('stL3Lbl').innerText = 'Extra (m)'; if (a > 0) $('mLen').value = +(a + b + c).toFixed(3); }
-  else if (tp === 'Chair') { $('stL1Lbl').innerText = 'Top Width (m)'; $('stL2Lbl').innerText = 'Leg Height (m)'; $('stL3Lbl').innerText = 'Bottom Foot (m)'; if (a > 0 || b > 0) $('mLen').value = +(a + (2 * b) + (2 * c)).toFixed(3); }
-  else if (tp === 'Hook') { $('stL1Lbl').innerText = 'Straight L (m)'; $('stL2Lbl').innerText = 'Hook 1 (m)'; $('stL3Lbl').innerText = 'Hook 2 (m)'; if (a > 0) $('mLen').value = +(a + b + c).toFixed(3); }
-  else if (tp === 'Stirrup') { $('stL1Lbl').innerText = 'Side A (m)'; $('stL2Lbl').innerText = 'Side B (m)'; $('stL3Lbl').innerText = '2 Hooks Total (m)'; if (a > 0 || b > 0) $('mLen').value = +(2 * (a + b) + c).toFixed(3); }
+  if (tp === 'Chair') {
+    $('stL1Lbl').innerText = 'Top Width (m)'; $('stL2Lbl').innerText = 'Leg Height (m)'; $('stL3Lbl').innerText = 'Bottom Foot (m)';
+    if (a > 0 || b > 0 || c > 0) $('mLen').value = +(a + (2 * b) + (2 * c)).toFixed(3);
+  } else if (tp === 'Hook') {
+    $('stL1Lbl').innerText = 'Straight L (m)'; $('stL2Lbl').innerText = 'Hook 1 (m)'; $('stL3Lbl').innerText = 'Hook 2 (m)';
+    if (a > 0 || b > 0 || c > 0) $('mLen').value = +(a + b + c).toFixed(3);
+  } else if (tp === 'Stirrup') {
+    $('stL1Lbl').innerText = 'Side A (m)'; $('stL2Lbl').innerText = 'Side B (m)'; $('stL3Lbl').innerText = '2 Hooks Total (m)';
+    if (a > 0 || b > 0) $('mLen').value = +(2 * (a + b) + c).toFixed(3);
+  }
 }
-function syncMepSpec() {
-  const dia = $('mepDia') ? $('mepDia').value.trim() : '', mat = $('mepMat') ? $('mepMat').value.trim() : '';
-  if (dia && mat) $('mGrade').value = dia + ' - ' + mat;
-  else if (dia || mat) $('mGrade').value = dia || mat;
-}
+
 function onMepModeChg() {
   const mode = $('mepMode').value;
   if (mode === 'Duct') { $('mUnit').value = 'Sq.m'; $('lblLen').innerText = 'Duct L (m)'; $('lblBrd').innerText = 'Width W (m)'; $('lblHgt').innerText = 'Height H (m)'; }
@@ -1455,7 +1450,7 @@ async function saveJMR(ov = null) {
     Revision_No: +$('jRev').value || 0,
     JMR_Date: $('jDate').value,
     Drawing_Ref: $('jDraw').value,
-    RA_Bill_Tag: $('jRA').value,
+    RA_Bill_Tag: $('jRA') ? $('jRA').value : '',
     Prepared_By: $('jPrep').value,
     Prepared_Email: uMail,
     Status: st,
