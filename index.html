@@ -1128,7 +1128,7 @@ function onMepModeChg() {
   }
 }
 
-// Populate and toggle Dia & Material dropdowns
+// Populate Dia & Material dropdowns with Custom option
 function renderMepDrops() {
   const dias = ['15mm (1/2")', '20mm (3/4")', '25mm (1")', '32mm (1.25")', '40mm (1.5")', '50mm (2")', '65mm (2.5")', '75mm (3")', '100mm (4")', '110mm', '150mm (6")', '160mm', '200mm (8")', '250mm (10")', '300mm (12")', '450x300mm', '600x300mm', '600x450mm'];
   const mats = ['UPVC', 'CPVC', 'SWR PVC', 'GI (Galvanized Iron)', 'MS (Mild Steel)', 'HDPE', 'PPR', 'Copper', 'CI (Cast Iron)', 'GI Sheet 22G', 'GI Sheet 24G'];
@@ -1136,13 +1136,22 @@ function renderMepDrops() {
   if ($('diaDrop')) {
     $('diaDrop').innerHTML = dias.map(d =>
       '<div onclick="pickMepVal(\'mepDia\',\'diaDrop\',\'' + d.replace(/"/g, '&quot;') + '\')" style="padding:7px 10px;font-size:12px;border-bottom:1px solid #f1f5f9;cursor:pointer">' + d + '</div>'
-    ).join('');
+    ).join('') + '<div onclick="pickCustomMep(\'mepDia\',\'diaDrop\')" style="padding:7px 10px;font-size:12px;font-weight:700;color:#059669;background:#ecfdf5;cursor:pointer">+ Custom Dia / Size</div>';
   }
   if ($('matDrop')) {
     $('matDrop').innerHTML = mats.map(m =>
       '<div onclick="pickMepVal(\'mepMat\',\'matDrop\',\'' + m + '\')" style="padding:7px 10px;font-size:12px;border-bottom:1px solid #f1f5f9;cursor:pointer">' + m + '</div>'
-    ).join('');
+    ).join('') + '<div onclick="pickCustomMep(\'mepMat\',\'matDrop\')" style="padding:7px 10px;font-size:12px;font-weight:700;color:#059669;background:#ecfdf5;cursor:pointer">+ Custom Material</div>';
   }
+}
+
+function pickCustomMep(inpId, dropId) {
+  if ($(dropId)) $(dropId).classList.add('hidden');
+  if ($(inpId)) {
+    $(inpId).value = '';
+    $(inpId).focus();
+  }
+  syncMepSpec();
 }
 
 function toggleMepDrop(dropId) {
