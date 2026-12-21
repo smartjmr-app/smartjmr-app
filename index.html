@@ -1678,13 +1678,31 @@ function buildTag(tag, attrs, inner) {
   return '<' + tag + (attrs ? ' ' + attrs : '') + '>' + inner + '</' + tag + '>';
 }
 
+// Clean redundant sector prefixes for crisp PDF and Excel output
+function cleanPrintItemName(name) {
+  return String(name || '')
+    .replace(/^\[Steel\]\s*Reinforcement Steel\s*[—-]\s*/i, '[Steel] ')
+    .replace(/^\[MEP\]\s*MEP\s*[—-]\s*/i, '[MEP] ')
+    .trim();
+}
+
+// Get pure client company name without app suffix
+function getPureClientName(projName) {
+  const compObj = (DB.projects || []).find(p => p.Project_Name === projName);
+  const raw = (compObj && compObj.Company_Name)
+    ? compObj.Company_Name
+    : ((DB.company && DB.company.Company_Name) ? DB.company.Company_Name : ($('compTitle') ? $('compTitle').innerText : ''));
+  return String(raw || '').replace(/SmartJMR$/i, '').trim();
+}
+
 function buildSummaryRows(list) {
   const map = {};
   list.forEach(it => {
-    const key = it.Work_Item + (it.Grade_Ratio ? ' (' + it.Grade_Ratio + ')' : '') + '||' + it.Unit;
+    const cleanW = cleanPrintItemName(it.Work_Item);
+    const key = cleanW + (it.Grade_Ratio ? ' (' + it.Grade_Ratio + ')' : '') + '||' + it.Unit;
     if (!map[key]) {
       map[key] = {
-        name: it.Work_Item + (it.Grade_Ratio ? ' (' + it.Grade_Ratio + ')' : ''),
+        name: cleanW + (it.Grade_Ratio ? ' (' + it.Grade_Ratio + ')' : ''),
         unit: it.Unit,
         gross: 0,
         ded: 0,
@@ -1698,110 +1716,11 @@ function buildSummaryRows(list) {
   return Object.values(map);
 }
 
-function prtPDF() {
-  const rows = items.map((it, i) => {
-    let r = buildTag('tr', '',
-      buildTag('td', '', i + 1) +
-      buildTag('td', '', it.Work_Item) +
-      buildTag('td', '', it.Detailed_Description || '-') +
-      buildTag('td', '', it.Grade_Ratio || '-') +
-      buildTag('td', '', it.Location || '') +
-      buildTag('td', '', it.Nos) +
-      buildTag('td', '', it.Length) +
-      buildTag('td', '', it.Breadth) +
-      buildTag('td', '', it.Height) +
-      buildTag('td', '', it.Gross_Qty) +
-      buildTag('td', '', it.Total_Deduction) +
-      buildTag('td', '', buildTag('b', '', it.Net_Qty)) +
-      buildTag('td', '', it.Unit)
-    );
-    parseDeds(it).forEach(d => {
-      r += buildTag('tr', 'style="background:#fff8f8"',
-        buildTag('td', '', '') +
-        buildTag('td', '', '<i>↳ Less Deduction</i>') +
-        buildTag('td', '', '<i>' + d.desc + '</i>') +
-        buildTag('td', '', '-') +
-        buildTag('td', '', '') +
-        buildTag('td', '', d.nos) +
-        buildTag('td', '', d.len) +
-        buildTag('td', '', d.brd) +
-        buildTag('td', '', d.hgt) +
-        buildTag('td', '', '') +
-        buildTag('td', '', '-' + d.qty) +
-        buildTag('td', '', '') +
-        buildTag('td', '', it.Unit)
-      );
-    });
-    return r;
-  }).join('');
-
-  const sums = buildSummaryRows(items).map((s, idx) =>
-    buildTag('tr', '',
-      buildTag('td', '', idx + 1) +
-      buildTag('td', '', buildTag('b', '', s.name)) +
-      buildTag('td', '', s.gross.toFixed(3)) +
-      buildTag('td', '', s.ded.toFixed(3)) +
-      buildTag('td', '', buildTag('b', '', s.net.toFixed(3))) +
-      buildTag('td', '', s.unit)
-    )
-  ).join('');
-
-  const sumTbl = buildTag('h4', 'style="margin-top:12px"', 'ITEM-WISE QUANTITY SUMMARY') +
-    buildTag('table', 'class="a4"',
-      buildTag('thead', '', buildTag('tr', '', '<th>#</th><th>Work Item Summary</th><th>Total Gross</th><th>Total Ded</th><th>Net Qty</th><th>Unit</th>')) +
-      buildTag('tbody', '', sums)
-    );
-
-      const sigLabels = ['Prepared By', 'Verified By (Optional)', 'Approved By'];
-  const sigBoxes = [1, 2, 3].map((n, idx) => {
-    const img = sigs[n]
-      ? '<img src="' + sigs[n] + '" style="max-width:100%;height:68px;object-fit:contain;display:block;margin:0 auto">'
-      : '<div style="height:68px"></div>';
-    return buildTag('div', 'style="min-width:0;text-align:center"', img + '<hr style="margin:4px 0">' + sigLabels[idx]);
-  }).join('');
-  const sigGrid = buildTag('div', 'style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:22px;text-align:center;font-size:12px"', sigBoxes);
-
-  const thead = buildTag('thead', '', buildTag('tr', '',
-    '<th>#</th><th>Work Item</th><th>Description</th><th>Grade</th><th>Loc</th><th>Nos</th><th>L</th><th>W</th><th>H</th><th>Gross</th><th>Ded</th><th>Net</th><th>Unit</th>'
-  ));
-  const tbl = buildTag('table', 'class="a4"', thead + buildTag('tbody', '', rows));
-
-   const logoSvg = '<svg width="46" height="46" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0f294a"/><path d="M12 14V52H50Z" fill="#1e3a8a" stroke="#38bdf8" stroke-width="3.5" stroke-linejoin="round"/><path d="M19 31V45H33Z" fill="#0f294a"/><rect x="33" y="10" width="21" height="26" rx="3.5" fill="#f59e0b" stroke="#0f294a" stroke-width="2"/><path d="M38 17H49M38 22H49" stroke="#0f294a" stroke-width="2.2" stroke-linecap="round"/><path d="M39 28L42 31L49 25" stroke="#0f294a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
-
-  const hdrBox = buildTag('table', 'class="a4" style="margin-bottom:10px;table-layout:fixed;width:100%"',
-    buildTag('tr', '',
-      buildTag('td', 'style="width:74px;text-align:center;vertical-align:middle;padding:6px"', logoSvg) +
-      buildTag('td', 'colspan="3" style="text-align:center;vertical-align:middle"',
-        '<div style="font-size:18px;font-weight:800;letter-spacing:0.6px">JOINT MEASUREMENT REPORT</div>'
-      )
-    ) +
-    buildTag('tr', '',
-      buildTag('td', 'colspan="2" style="width:55%;font-weight:700;word-wrap:break-word"', 'Project: ' + $('jProj').value) +
-          buildTag('td', 'colspan="2" style="width:45%;font-weight:700;word-wrap:break-word"', 'JMR No: ' + $('jNo').value + ((+$('jRev').value || 0) > 0 ? ' (Rev-' + String(+$('jRev').value).padStart(2, '0') + ')' : ''))  
-    ) +
-    buildTag('tr', '',
-      buildTag('td', 'colspan="2" style="font-weight:700;word-wrap:break-word"', 'Client: ' + $('compTitle').innerText) +
-      buildTag('td', 'colspan="2" style="font-weight:700;word-wrap:break-word"', 'Date: ' + $('jDate').value)
-    ) +
-    buildTag('tr', '',
-      buildTag('td', 'colspan="2" style="font-weight:700;word-wrap:break-word"', 'Contractor: ' + $('jCont').value) +
-      buildTag('td', 'colspan="2" style="font-weight:700;word-wrap:break-word"', 'Location: ' + $('jZone').value)
-    )
-  );
-
-  const attNote = sitePhotoData
-    ? '<div style="margin-top:6px;font-size:11px;font-style:italic;color:#334155">(Note: Site Proof Photo is attached to this JMR — view full image in SmartJMR App)</div>'
-    : '';
-  $('printArea').innerHTML = hdrBox + tbl + sumTbl + attNote + sigGrid;
-  window.print();
-}
-
 function buildSingleJMRHtml(j, jItems) {
   const logoSvg = '<svg width="46" height="46" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0f294a"/><path d="M12 14V52H50Z" fill="#1e3a8a" stroke="#38bdf8" stroke-width="3.5" stroke-linejoin="round"/><path d="M19 31V45H33Z" fill="#0f294a"/><rect x="33" y="10" width="21" height="26" rx="3.5" fill="#f59e0b" stroke="#0f294a" stroke-width="2"/><path d="M38 17H49M38 22H49" stroke="#0f294a" stroke-width="2.2" stroke-linecap="round"/><path d="M39 28L42 31L49 25" stroke="#0f294a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
   const revNo = +j.Revision_No || 0;
   const revTxt = revNo > 0 ? ' (Rev-' + String(revNo).padStart(2, '0') + ')' : '';
-  const compObj = DB.projects.find(p => p.Project_Name === j.Project_Name);
-  const clientName = (compObj && compObj.Company_Name) ? compObj.Company_Name : $('compTitle').innerText;
+  const clientName = getPureClientName(j.Project_Name);
 
   const hdrBox = buildTag('table', 'class="a4" style="margin-bottom:10px;table-layout:fixed;width:100%"',
     buildTag('tr', '',
@@ -1825,12 +1744,13 @@ function buildSingleJMRHtml(j, jItems) {
   );
 
   const rows = jItems.map((it, i) => {
+    const cleanW = cleanPrintItemName(it.Work_Item);
     let r = buildTag('tr', '',
       buildTag('td', '', i + 1) +
-      buildTag('td', '', it.Work_Item) +
+      buildTag('td', '', cleanW) +
       buildTag('td', '', it.Detailed_Description || '-') +
       buildTag('td', '', it.Grade_Ratio || '-') +
-      buildTag('td', '', it.Location || '') +
+      buildTag('td', 'style="min-width:48px;word-break:normal;overflow-wrap:break-word"', it.Location || '') +
       buildTag('td', '', it.Nos) +
       buildTag('td', '', it.Length) +
       buildTag('td', '', it.Breadth) +
@@ -1846,7 +1766,7 @@ function buildSingleJMRHtml(j, jItems) {
         buildTag('td', '', '<i>↳ Less Deduction</i>') +
         buildTag('td', '', '<i>' + d.desc + '</i>') +
         buildTag('td', '', '-') +
-        buildTag('td', '', '') +
+        buildTag('td', 'style="min-width:48px"', '') +
         buildTag('td', '', d.nos) +
         buildTag('td', '', d.len) +
         buildTag('td', '', d.brd) +
@@ -1861,7 +1781,7 @@ function buildSingleJMRHtml(j, jItems) {
   }).join('');
 
   const thead = buildTag('thead', '', buildTag('tr', '',
-    '<th>#</th><th>Work Item</th><th>Description</th><th>Grade</th><th>Loc</th><th>Nos</th><th>L</th><th>W</th><th>H</th><th>Gross</th><th>Ded</th><th>Net</th><th>Unit</th>'
+    '<th>#</th><th>Work Item</th><th>Description</th><th>Grade</th><th style="min-width:48px">Loc</th><th>Nos</th><th>L</th><th>W</th><th>H</th><th>Gross</th><th>Ded</th><th>Net</th><th>Unit</th>'
   ));
   const tbl = buildTag('table', 'class="a4"', thead + buildTag('tbody', '', rows));
 
@@ -1886,7 +1806,7 @@ function buildSingleJMRHtml(j, jItems) {
     ? '<div style="margin-top:6px;font-size:11px;font-style:italic;color:#334155">(Note: Site Proof Photo is attached to this JMR — view full image in SmartJMR App)</div>'
     : '';
 
-    const jSigs = [j.Sign_1_Prepared_By, j.Sign_2_Verified_By, j.Sign_3_Approved_By];
+  const jSigs = [j.Sign_1_Prepared_By, j.Sign_2_Verified_By, j.Sign_3_Approved_By];
   const sigLabels = ['Prepared By', 'Verified By (Optional)', 'Approved By'];
   const sigBoxes = [0, 1, 2].map(idx => {
     const img = jSigs[idx]
@@ -1895,8 +1815,26 @@ function buildSingleJMRHtml(j, jItems) {
     return buildTag('div', 'style="min-width:0;text-align:center"', img + '<hr style="margin:4px 0">' + sigLabels[idx]);
   }).join('');
   const sigGrid = buildTag('div', 'style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:22px;text-align:center;font-size:12px"', sigBoxes);
+  const pdfFooter = '<div style="margin-top:18px;font-size:9.5px;color:#64748b;text-align:left">SmartJMR by ScaleAxis</div>';
 
-  return hdrBox + tbl + sumTbl + attNote + sigGrid;
+  return hdrBox + tbl + sumTbl + attNote + sigGrid + pdfFooter;
+}
+
+function prtPDF() {
+  const curJ = {
+    Project_Name: $('jProj').value,
+    JMR_No: $('jNo').value,
+    Revision_No: $('jRev').value,
+    JMR_Date: $('jDate').value,
+    Contractor_Name: $('jCont').value,
+    Zone: $('jZone').value,
+    Site_Photo: typeof sitePhotoData !== 'undefined' ? sitePhotoData : '',
+    Sign_1_Prepared_By: sigs[1] || '',
+    Sign_2_Verified_By: sigs[2] || '',
+    Sign_3_Approved_By: sigs[3] || ''
+  };
+  $('printArea').innerHTML = buildSingleJMRHtml(curJ, items);
+  window.print();
 }
 
 function printSelectedPDF() {
@@ -1914,8 +1852,7 @@ function printSelectedPDF() {
 function buildJMRRows(j, jItems) {
   const revNo = +j.Revision_No || 0;
   const revTxt = revNo > 0 ? ' (Rev-' + String(revNo).padStart(2, '0') + ')' : '';
-  const compObj = DB.projects.find(p => p.Project_Name === j.Project_Name);
-  const clientName = (compObj && compObj.Company_Name) ? compObj.Company_Name : $('compTitle').innerText;
+  const clientName = getPureClientName(j.Project_Name);
 
   const aoa = [
     ['JOINT MEASUREMENT REPORT'],
@@ -1928,7 +1865,7 @@ function buildJMRRows(j, jItems) {
 
   jItems.forEach((it, idx) => {
     aoa.push([
-      idx + 1, it.Work_Item, it.Detailed_Description || '-', it.Grade_Ratio || '-', it.Location || '',
+      idx + 1, cleanPrintItemName(it.Work_Item), it.Detailed_Description || '-', it.Grade_Ratio || '-', it.Location || '',
       +it.Nos || 0, +it.Length || 0, +it.Breadth || 0, +it.Height || 0,
       +it.Gross_Qty || 0, +it.Total_Deduction || 0, +it.Net_Qty || 0, it.Unit
     ]);
@@ -1956,9 +1893,9 @@ function makeExcelXml(sheets) {
     .replace(/&/g, '&amp;').replace(/</g, '&lt;')
     .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-  const widths = new Array(35, 160, 145, 70, 95, 45, 55, 55, 55, 75, 65, 75, 50);
+  const widths =;
   const wsXml = sheets.map(sh => {
-    const cols = widths.map(w => '<Column ss:AutoFitWidth="0" ss:Width="' + w + '"/>').join('');
+    const cols = widths.map(w => buildTag('Column', 'ss:AutoFitWidth="0" ss:Width="' + w + '"', '')).join('');
     const rows = sh.rows.map((row, rIdx) => {
       const firstVal = row.at(0);
       const secondVal = row.at(1);
@@ -1983,77 +1920,26 @@ function makeExcelXml(sheets) {
     return buildTag('Worksheet', 'ss:Name="' + esc(sh.name) + '"', buildTag('Table', '', cols + rows));
   }).join('');
 
-  const bdr = '<Borders>' +
-    '<Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/>' +
-    '<Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/>' +
-    '<Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/>' +
-    '<Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/>' +
-    '</Borders>';
-  const ctr = '<Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/>';
+  const bdr = buildTag('Borders', '',
+    buildTag('Border', 'ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"', '') +
+    buildTag('Border', 'ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"', '') +
+    buildTag('Border', 'ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"', '') +
+    buildTag('Border', 'ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"', '')
+  );
+  const ctr = buildTag('Alignment', 'ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"', '');
 
   const styles = buildTag('Styles', '',
-    buildTag('Style', 'ss:ID="sTop"', '<Font ss:Bold="1"/>' + bdr) +
-    buildTag('Style', 'ss:ID="sSec"', '<Font ss:Bold="1"/>') +
-    buildTag('Style', 'ss:ID="sHdr"', '<Font ss:Bold="1"/><Interior ss:Color="#E2E8F0" ss:Pattern="Solid"/>' + ctr + bdr) +
-    buildTag('Style', 'ss:ID="sDed"', '<Font ss:Color="#DC2626"/>' + ctr + bdr) +
+    buildTag('Style', 'ss:ID="sTop"', buildTag('Font', 'ss:Bold="1" ss:Size="11"', '') + bdr) +
+    buildTag('Style', 'ss:ID="sSec"', buildTag('Font', 'ss:Bold="1" ss:Size="11" ss:Color="#0F294A"', '')) +
+    buildTag('Style', 'ss:ID="sHdr"', buildTag('Font', 'ss:Bold="1"', '') + buildTag('Interior', 'ss:Color="#E2E8F0" ss:Pattern="Solid"', '') + ctr + bdr) +
+    buildTag('Style', 'ss:ID="sDed"', buildTag('Font', 'ss:Italic="1" ss:Color="#B91C1C"', '') + buildTag('Interior', 'ss:Color="#FFF8F8" ss:Pattern="Solid"', '') + ctr + bdr) +
     buildTag('Style', 'ss:ID="sCell"', ctr + bdr)
   );
 
   const wbAttrs = 'xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"';
-  return '<?xml version="1.0" encoding="UTF-8"?>\n<?mso-application progid="Excel.Sheet"?>\n' +
-    buildTag('Workbook', wbAttrs, styles + wsXml);
+  return '<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?>' + buildTag('Workbook', wbAttrs, styles + wsXml);
 }
 
-async function downloadXlsx(sheets, fileName) {
-  const xml = makeExcelXml(sheets);
-  const cleanName = fileName.replace(/\.xlsx$/i, '.xls');
-  const blob = new Blob([xml], { type: 'application/vnd.ms-excel;charset=utf-8' });
-  const file = new File([blob], cleanName, { type: 'application/vnd.ms-excel' });
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try {
-      await navigator.share({
-        files: [file],
-        title: cleanName,
-        text: 'SmartJMR Measurement Sheet: ' + cleanName
-      });
-      return;
-    } catch (e) {
-      if (e.name === 'AbortError') return;
-    }
-  }
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = cleanName;
-  a.click();
-}
-
-function exportSelectedExcel() {
-  if (!selJMRs.size) return alert('Please select at least 1 JMR (tap checkbox or long-press any JMR card)');
-  const chosen = DB.jmrHeaders.filter(j => selJMRs.has(String(j.JMR_ID)));
-  const usedNames = new Set();
-  const sheets = chosen.map((j, idx) => {
-    const jItems = DB.jmrItems.filter(it => String(it.JMR_ID) === String(j.JMR_ID));
-    let tabName = String(j.JMR_No || ('JMR_' + (idx + 1))).replace(/[\\/?*[\]:]/g, '_').slice(0, 28);
-    if (usedNames.has(tabName)) tabName = tabName.slice(0, 25) + '_' + (idx + 1);
-    usedNames.add(tabName);
-    return { name: tabName, rows: buildJMRRows(j, jItems) };
-  });
-
-  const fileName = chosen.length === 1
-    ? String(chosen[0].JMR_No || 'JMR').replace(/[^a-zA-Z0-9_-]/g, '_') + '.xls'
-    : 'Selected_JMRs_' + chosen.length + '.xls';
-  downloadXlsx(sheets, fileName);
-}
-
-function exportMB() {
-  const curJ = {
-    Project_Name: $('jProj').value, JMR_No: $('jNo').value, Revision_No: $('jRev').value,
-    JMR_Date: $('jDate').value, Contractor_Name: $('jCont').value, Zone: $('jZone').value
-  };
-  const tabName = String(curJ.JMR_No || 'JMR_Sheet').replace(/[\\/?*[\]:]/g, '_').slice(0, 28);
-  const safeName = (curJ.JMR_No || 'JMR').replace(/[^a-zA-Z0-9_-]/g, '_');
-  downloadXlsx([{ name: tabName, rows: buildJMRRows(curJ, items) }], safeName + '.xls');
-}
 function stCls(s) {
   if (s === 'Approved') return 'bdg-g';
   if (s === 'Returned_Correction') return 'bdg-r';
