@@ -74,7 +74,16 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
 <link rel="manifest" href="./manifest.json">
 <script>
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js');
+    navigator.serviceWorker.register('./sw.js').then(reg => {
+      reg.update();
+    });
+    let refreshing = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!refreshing) {
+        refreshing = true;
+        window.location.reload();
+      }
+    });
   }
 </script>
 </head>
@@ -2366,7 +2375,6 @@ window.open(waBase + encodeURIComponent(msg), '_blank');
   }
 }
 
-if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js').catch(() => {}); }
 let readyShareFile = null, readyShareBlob = null, readyShareName = '', readySharePages = '';
 
 function openShareChoice() {
