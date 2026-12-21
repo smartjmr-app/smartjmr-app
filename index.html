@@ -1256,11 +1256,6 @@ function calcSteelPreview() {
   }
 }
 
-function onMepModeChg() {
-  const mode = $('mepMode').value;
-  if (mode === 'Duct') { $('mUnit').value = 'Sq.m'; $('lblLen').innerText = 'Duct L (m)'; $('lblBrd').innerText = 'Width W (m)'; $('lblHgt').innerText = 'Height H (m)'; }
-  else { $('mUnit').value = 'Rmt'; $('lblLen').innerText = 'Length (m)'; $('lblBrd').innerText = 'W (1=Rmt)'; $('lblHgt').innerText = 'H (1=Rmt)'; }
-}
 
 function addRow(clearAll = false) {
   const sec = $('mSector') ? $('mSector').value : 'Civil Work';
