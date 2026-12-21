@@ -1184,42 +1184,58 @@ function onMepModeChg() {
   if (mode === 'Duct') { $('mUnit').value = 'Sq.m'; $('lblLen').innerText = 'Duct L (m)'; $('lblBrd').innerText = 'Width W (m)'; $('lblHgt').innerText = 'Height H (m)'; }
   else { $('mUnit').value = 'Rmt'; $('lblLen').innerText = 'Length (m)'; $('lblBrd').innerText = 'W (1=Rmt)'; $('lblHgt').innerText = 'H (1=Rmt)'; }
 }
+
 function addRow(clearAll = false) {
   const sec = $('mSector') ? $('mSector').value : 'Civil Work';
-  const w = $('mItem').value === 'OTHER' ? $('mCust').value.trim() : $('mItem').value;
+  const w = $('mItem').value === 'OTHER' ? ($('mCust') ? $('mCust').value.trim() : '') : $('mItem').value;
   if (!w) return alert('Select item');
-  const n = +$('mNos').value || 1;
-  const l = $('mLen').value === '' ? (sec === 'MEP Work' && $('mUnit').value === 'Nos' ? 1 : 0) : (+$('mLen').value || 0);
-  const b = $('mBrd').value === '' ? 1 : (+$('mBrd').value || 0);
-  const h = $('mHgt').value === '' ? 1 : (+$('mHgt').value || 0);
-  let g = +(n * l * b * h).toFixed(3), gradeVal = $('mGrade').value.trim();
+  const n = +($('mNos') ? $('mNos').value : 1) || 1;
+  const l = ($('mLen') && $('mLen').value !== '') ? (+$('mLen').value || 0) : ((sec === 'MEP Work' && $('mUnit').value === 'Nos') ? 1 : 0);
+  const b = ($('mBrd') && $('mBrd').value !== '') ? (+$('mBrd').value || 0) : 1;
+  const h = ($('mHgt') && $('mHgt').value !== '') ? (+$('mHgt').value || 0) : 1;
+  let g = +(n * l * b * h).toFixed(3), gradeVal = $('mGrade') ? $('mGrade').value.trim() : '';
+
   if (sec === 'Steel Work') {
-    const dia = +$('stDia').value || 12, tp = $('stType').value, stGrd = $('stGradeSel') ? $('stGradeSel').value : gradeVal;
-    gradeVal = dia + 'mm ' + tp + (stGrd ? ' (' + stGrd + ')' : '');
+    const dia = +($('stDia') ? $('stDia').value : 12) || 12;
+    const tp = $('stType') ? $('stType').value : 'Chair';
+    const stGrd = $('stGradeSel') ? $('stGradeSel').value : gradeVal;
+    if (tp === 'Coupler' && $('stCoupType')) {
+      gradeVal = dia + 'mm ' + $('stCoupType').value + (stGrd ? ' (' + stGrd + ')' : '');
+    } else {
+      gradeVal = dia + 'mm ' + tp + (stGrd ? ' (' + stGrd + ')' : '');
+    }
     if ($('mUnit').value === 'MT') g = +(g / 1000).toFixed(4);
   } else if (sec === 'MEP Work') {
-    syncMepSpec(); gradeVal = $('mGrade').value.trim();
-    const stg = +$('mepStage').value || 1;
-    g = $('mepMode').value === 'Duct' ? +(n * 2 * (b + h) * l * stg).toFixed(3) : +(n * l * b * h * stg).toFixed(3);
+    if (typeof syncMepSpec === 'function') syncMepSpec();
+    gradeVal = $('mGrade') ? $('mGrade').value.trim() : '';
+    const stg = +($('mepStage') ? $('mepStage').value : 1) || 1;
+    g = ($('mepMode') && $('mepMode').value === 'Duct') ? +(n * 2 * (b + h) * l * stg).toFixed(3) : +(n * l * b * h * stg).toFixed(3);
     if (stg < 1) gradeVal = (gradeVal ? gradeVal + ' • ' : '') + Math.round(stg * 100) + '% Stage';
   }
-  if (sec !== 'Steel Work' && (+$('dLen').value || 0) > 0) addDed();
-  const totalDed = sec === 'Steel Work' ? 0 : +(curDeds.reduce((s, x) => s + x.qty, 0)).toFixed(3);
-  const first = curDeds[0] || {}, secTag = '[' + sec.replace(' Work', '') + '] ';
+
+  if (sec !== 'Steel Work' && $('dLen') && (+$('dLen').value || 0) > 0 && typeof addDed === 'function') addDed();
+  const dedArr = typeof curDeds !== 'undefined' ? curDeds : (typeof deds !== 'undefined' ? deds : []);
+  const totalDed = sec === 'Steel Work' ? 0 : +(dedArr.reduce((s, x) => s + x.qty, 0)).toFixed(3);
+  const first = dedArr[0] || {}, secTag = '[' + sec.replace(' Work', '') + '] ';
+
   items.push({
-    Item_Row_ID: uid(), JMR_ID: $('jId').value, Work_Item: w.startsWith('[') ? w : (secTag + w),
-    Grade_Ratio: gradeVal, Location: $('mLoc').value, Detailed_Description: $('mDesc').value,
-    Unit: $('mUnit').value, Nos: n, Length: l, Breadth: b, Height: h, Gross_Qty: g,
-    Ded_Desc: curDeds.length ? JSON.stringify(curDeds) : '',
+    Item_Row_ID: uid(), JMR_ID: $('jId') ? $('jId').value : '', Work_Item: w.startsWith('[') ? w : (secTag + w),
+    Grade_Ratio: gradeVal, Location: $('mLoc') ? $('mLoc').value : '', Detailed_Description: $('mDesc') ? $('mDesc').value : '',
+    Unit: $('mUnit') ? $('mUnit').value : '', Nos: n, Length: l, Breadth: b, Height: h, Gross_Qty: g,
+    Ded_Desc: dedArr.length ? JSON.stringify(dedArr) : '',
     Ded_Nos: first.nos || 0, Ded_Len: first.len || 0, Ded_Brd: first.brd || 0, Ded_Hgt: first.hgt || 0,
     Total_Deduction: totalDed, Net_Qty: +(g - totalDed).toFixed(3)
   });
-  curDeds.length = 0; renderDeds();
-  const fields = clearAll ? ['mGrade', 'mLoc', 'mDesc', 'mCust', 'mLen', 'mBrd', 'dDesc', 'dNos', 'dLen', 'dBrd', 'dHgt', 'stA', 'stB', 'stC', 'mepMat', 'mepDia'] : ['mLen', 'mBrd', 'dDesc', 'dNos', 'dLen', 'dBrd', 'dHgt', 'stA', 'stB', 'stC', 'mepMat', 'mepDia'];
+
+  dedArr.length = 0;
+  if (typeof renderDeds === 'function') renderDeds();
+  const fields = clearAll
+    ? ['mGrade', 'mLoc', 'mDesc', 'mCust', 'mLen', 'mBrd', 'dDesc', 'dNos', 'dLen', 'dBrd', 'dHgt', 'stA', 'stB', 'stC', 'mepMat', 'mepDia']
+    : ['mLen', 'mBrd', 'dDesc', 'dNos', 'dLen', 'dBrd', 'dHgt', 'stA', 'stB', 'stC', 'mepMat', 'mepDia'];
   fields.forEach(x => { if ($(x)) $(x).value = ''; });
-  if (sec === 'Steel Work') calcSteelPreview();
-  if (clearAll) { $('mNos').value = '1'; $('mHgt').value = '1'; }
-  renderItems();
+  if (sec === 'Steel Work' && typeof calcSteelPreview === 'function') calcSteelPreview();
+  if (clearAll) { if ($('mNos')) $('mNos').value = '1'; if ($('mHgt')) $('mHgt').value = '1'; }
+  if (typeof renderItems === 'function') renderItems();
 }
 
 function parseDeds(it) {
