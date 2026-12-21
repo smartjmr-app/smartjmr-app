@@ -1259,7 +1259,10 @@ function editRow(i) {
   const wStr = String(it.Work_Item || '');
   const detectedSec = wStr.startsWith('[Steel]') ? 'Steel Work' : (wStr.startsWith('[MEP]') ? 'MEP Work' : 'Civil Work');
   if ($('mSector')) { $('mSector').value = detectedSec; onSectorChg(); }
-  const target = String(it.Work_Item || '').trim().toLowerCase();
+
+  // Strip sector prefix tag so the original dropdown option matches cleanly
+  const cleanName = wStr.replace(/^\[(Civil|Steel|MEP)\]\s*/i, '').trim();
+  const target = cleanName.toLowerCase();
   const matchOpt = [...$('mItem').options].find(o => o.value.trim().toLowerCase() === target);
   if (matchOpt) {
     $('mItem').value = matchOpt.value;
@@ -1267,8 +1270,9 @@ function editRow(i) {
   } else {
     $('mItem').value = 'OTHER';
     $('custBox').classList.remove('hidden');
-    $('mCust').value = it.Work_Item;
+    $('mCust').value = cleanName;
   }
+
   $('mUnit').value = it.Unit;
   $('mGrade').value = it.Grade_Ratio || '';
   $('mLoc').value = it.Location || '';
@@ -1277,10 +1281,15 @@ function editRow(i) {
   $('mLen').value = it.Length;
   $('mBrd').value = it.Breadth;
   $('mHgt').value = it.Height;
-  curDeds = parseDeds(it);
-  renderDeds();
+
+  const parsedDeds = typeof parseDeds === 'function' ? parseDeds(it) : [];
+  if (typeof curDeds !== 'undefined') curDeds = parsedDeds;
+  if (typeof deds !== 'undefined') deds = parsedDeds;
+  if (typeof renderDeds === 'function') renderDeds();
+
+  // Remove item from bottom list while editing so it does not duplicate
   items.splice(i, 1);
-  renderItems();
+  if (typeof renderItems === 'function') renderItems();
 }
 
 function renderItems() {
