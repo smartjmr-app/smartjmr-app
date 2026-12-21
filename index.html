@@ -2049,7 +2049,7 @@ async function saveProj() {
   const proj = {
     Project_ID: $('epId').value,
     Project_Name: $('pName').value.trim(),
-    Project_Code: $('pCode').value.trim().toUpperCase() || 'SITE',
+    Project_Code: $('pCode').value.trim().toUpperCase() || '',
     Company_Name: enteredComp || cleanComp,
     Location: $('pLoc').value.trim(),
     Zones_List: $('pZones').value.trim(),
