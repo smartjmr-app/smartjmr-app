@@ -910,6 +910,11 @@ function renderJMR() {
     const rev = +j.Revision_No || 0;
     const revTag = rev > 0 ? ' <span style="color:#b45309;font-size:12px">(Rev-' + String(rev).padStart(2, '0') + ')</span>' : '';
     const raTag = j.RA_Bill_Tag ? '<span class="bdg" style="background:#e0e7ff;color:#1e3a8a;margin-left:4px">' + j.RA_Bill_Tag + '</span>' : '';
+    const rawRem = String(j.Correction_Remarks || '');
+    const resMatch = rawRem.match(/^\[RES:(.*?)\]$/);
+    const resBadge = resMatch
+      ? '<span class="bdg" style="background:#dbeafe;color:#1e40af;margin-left:4px">✓ ' + resMatch[1] + '</span>'
+      : '';
     const cardBg = isSel ? 'background:#eff6ff;border:2px solid #2563eb;' : '';
     return '<div class="card" style="cursor:pointer;' + cardBg + '" ' +
       'onpointerdown="startLongPress(\'' + id + '\')" onpointerup="cancelLongPress()" onpointerleave="cancelLongPress()" ' +
@@ -918,7 +923,7 @@ function renderJMR() {
       '<div style="display:flex;align-items:flex-start;gap:8px">' +
       '<input type="checkbox" ' + (isSel ? 'checked' : '') + ' onclick="toggleSelJMR(\'' + id + '\', event)" style="width:16px;height:16px;margin-top:3px;accent-color:#1e3a8a;cursor:pointer" />' +
       '<div><div style="font-size:11px;color:#64748b;font-weight:700">' + j.Project_Name + '</div>' +
-      '<b style="font-size:14px;color:#0f294a">' + j.JMR_No + revTag + '</b>' + raTag + '</div></div>' +
+      '<b style="font-size:14px;color:#0f294a">' + j.JMR_No + revTag + '</b>' + raTag + resBadge + '</div></div>' +
       '<span class="bdg ' + stCls(j.Status) + '">' + j.Status + '</span></div>' +
       '<div class="row" style="margin-top:6px;font-size:11px;color:#475569">' +
       '<span>🏢 ' + j.Zone + '</span><span>👷 ' + j.Contractor_Name + '</span><span>📅 ' + String(j.JMR_Date).slice(0, 10) + '</span></div></div>';
@@ -1587,6 +1592,13 @@ async function saveJMR(ov = null) {
   const projObj = (DB.projects || []).find(p =>
     String(p.Project_Name || '').trim() === String($('jProj').value || '').trim()
   );
+  const prevStatus = String($('jStBdg') ? $('jStBdg').innerText : '').trim();
+  let resTag = '';
+  if (!ov && prevStatus === 'Returned_Correction') {
+    const pick = prompt('Select Resolution Type:\nType 1 for: Correction Done\nType 2 for: Correction Item Removed', '1');
+    if (pick === null) return;
+    resTag = String(pick).trim() === '2' ? 'Correction Item Removed' : 'Correction Done';
+  }
   const now = new Date().toLocaleString();
   const header = {
     JMR_ID: $('jId').value,
@@ -1602,7 +1614,7 @@ async function saveJMR(ov = null) {
     Prepared_By: $('jPrep').value,
     Prepared_Email: uMail,
     Status: st,
-    Correction_Remarks: (ov === 'Returned_Correction' || ov === 'Cancelled') ? corrRemarks : '',
+        Correction_Remarks: (ov === 'Returned_Correction' || ov === 'Cancelled') ? corrRemarks : (resTag ? ('[RES:' + resTag + ']') : ''),
     Site_Photo: typeof sitePhotoData !== 'undefined' ? sitePhotoData : '',
     Sign_1_Prepared_By: sigs[1] || '',
     Date_1: sigs[1] ? now : '',
@@ -1661,14 +1673,20 @@ async function voidAndReissue() {
 }
 
 function resubmitCorrected() {
-  if (wasApproved) { $('jRev').value = (+$('jRev').value || 0) + 1; wasApproved = false; }
   saveJMR('Pending Verified By');
 }
 
 function retJMR() {
-  const r = prompt('Correction Remarks:');
+  const r = prompt('Enter Correction Remarks for Engineer:');
   if (r !== null && r.trim()) {
-    if ($('jStBdg').innerText === 'Approved') wasApproved = true;
+    const curStatus = String($('jStBdg') ? $('jStBdg').innerText : '').trim();
+    if (wasApproved || curStatus === 'Approved') {
+      $('jRev').value = (+$('jRev').value || 0) + 1;
+      wasApproved = false;
+    }
+    // Clear all existing signatures on return
+    sigs = { 1: '', 2: '', 3: '' };
+    if (typeof setupPads === 'function') setupPads();
     corrRemarks = r.trim();
     saveJMR('Returned_Correction');
   }
@@ -1815,7 +1833,7 @@ function buildSingleJMRHtml(j, jItems) {
     return buildTag('div', 'style="min-width:0;text-align:center"', img + '<hr style="margin:4px 0">' + sigLabels[idx]);
   }).join('');
   const sigGrid = buildTag('div', 'style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:22px;text-align:center;font-size:12px"', sigBoxes);
-  const pdfFooter = '<div style="margin-top:18px;font-size:9.5px;color:#64748b;text-align:left">SmartJMR by ScaleAxis</div>';
+    const pdfFooter = '<div style="position:fixed;bottom:4px;left:8px;font-size:9px;color:#64748b">• SmartJMR by ScaleAxis</div>';
 
   return hdrBox + tbl + sumTbl + attNote + sigGrid + pdfFooter;
 }
@@ -2388,39 +2406,21 @@ async function prepareShareFile(fmt) {
 
   $('ldr').classList.remove('hidden');
   try {
-    if (fmt === 'excel') {
-      const sheets = chosen.map(j => {
+        if (fmt === 'excel') {
+      const usedNames = new Set();
+      const sheets = chosen.map((j, idx) => {
         const jItems = DB.jmrItems.filter(it => String(it.JMR_ID) === String(j.JMR_ID));
-        const rows = [
-          ['JOINT MEASUREMENT REPORT (JMR)'],
-          ['Project', j.Project_Name || '', 'JMR No', j.JMR_No || ''],
-          ['Tower / Zone', j.Zone || '', 'Date', String(j.JMR_Date || '').slice(0, 10)],
-          ['Contractor', j.Contractor || '', 'Status', j.Status || ''],
-          [],
-          ['Sr', 'Work Item', 'Grade', 'Location', 'Nos', 'L', 'B', 'H', 'Gross Qty', 'Deduction', 'Net Qty', 'Unit']
-        ];
-        jItems.forEach((it, i) => {
-          const deds = DB.deductions.filter(d => String(d.Item_ID) === String(it.Item_ID));
-          const dedSum = deds.reduce((s, d) => s + (+d.Ded_Qty || 0), 0);
-          const gross = (+it.Nos || 1) * (+it.Length || 1) * (+it.Breadth || 1) * (+it.Height || 1);
-          rows.push([i + 1, it.Item_Name || '', it.Grade || '', it.Location || '', it.Nos || 1, it.Length || 1, it.Breadth || 1, it.Height || 1, gross.toFixed(3), dedSum.toFixed(3), (gross - dedSum).toFixed(3), it.Unit || '']);
-        });
-        rows.push([]);
-        rows.push(['Prepared By', j.Prepared_By || '', 'Verified By (Optional)', j.Verified_By || '', 'Approved By', j.Approved_By || '']);
-        return { name: String(j.JMR_No || 'JMR').slice(0, 28), rows: rows };
+        let tabName = String(j.JMR_No || ('JMR_' + (idx + 1))).replace(/[\\/?*[\]:]/g, '_').slice(0, 28);
+        if (usedNames.has(tabName)) tabName = tabName.slice(0, 25) + '_' + (idx + 1);
+        usedNames.add(tabName);
+        return { name: tabName, rows: buildJMRRows(j, jItems) };
       });
-            const csvLines = [];
-      sheets.forEach(sh => {
-        sh.rows.forEach(r => {
-          csvLines.push(r.map(v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"').join(','));
-        });
-        csvLines.push('');
-      });
-      const csvText = '\uFEFF' + csvLines.join('\r\n');
-      readyShareName = baseName + '.csv';
-      readyShareBlob = new Blob([csvText], { type: 'text/csv;charset=utf-8' });
-      readyShareFile = new File([readyShareBlob], readyShareName, { type: 'text/csv' });
+      const xml = makeExcelXml(sheets);
+      readyShareName = baseName + '.xls';
+      readyShareBlob = new Blob([xml], { type: 'application/vnd.ms-excel;charset=utf-8' });
+      readyShareFile = new File([readyShareBlob], readyShareName, { type: 'application/vnd.ms-excel' });
     } else {
+
       readySharePages = chosen.map((j, idx) => {
         const jItems = DB.jmrItems.filter(it => String(it.JMR_ID) === String(j.JMR_ID));
         const brk = idx < chosen.length - 1 ? 'page-break-after:always;' : '';
