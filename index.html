@@ -1130,12 +1130,12 @@ function calcSteelPreview() {
   const tp = $('stType').value;
     if (tp === 'Coupler') {
     const dia = +$('stDia').value || 20;
-    const cType = $('stCoupType') ? $('stCoupType').value : 'Standard Coupler (2 Ends Threading)';
+    const cType = $('stCoupType') ? $('stCoupType').value : 'Standard Coupler';
     $('mUnit').value = 'Nos'; $('mLen').value = '1'; $('mBrd').value = '1'; $('mHgt').value = '1';
     if ($('boxLen')) $('boxLen').classList.add('hidden');
     if ($('coupTypeBox')) $('coupTypeBox').classList.remove('hidden');
     $('stDimGrid').classList.add('hidden');
-    $('stInfoTxt').innerText = 'Dia: ' + dia + 'mm  •  ' + cType + ' (Measured in Nos)';
+    $('stInfoTxt').innerText = 'Dia: ' + dia + 'mm  •  ' + cType ;
     return;
   }
   if ($('boxLen')) $('boxLen').classList.remove('hidden');
