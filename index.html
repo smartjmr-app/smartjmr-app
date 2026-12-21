@@ -1893,7 +1893,7 @@ function makeExcelXml(sheets) {
     .replace(/&/g, '&amp;').replace(/</g, '&lt;')
     .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-  const widths =;
+  const widths = new Array(35, 165, 145, 85, 85, 45, 55, 55, 55, 75, 65, 75, 55);
   const wsXml = sheets.map(sh => {
     const cols = widths.map(w => buildTag('Column', 'ss:AutoFitWidth="0" ss:Width="' + w + '"', '')).join('');
     const rows = sh.rows.map((row, rIdx) => {
