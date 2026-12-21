@@ -988,8 +988,9 @@ function genNo() {
   const c = ($('jCont').value || 'CN').slice(0, 2).toUpperCase();
   const z = ($('jZone').value || 'Z').replace(/\s+/g, '').toUpperCase();
   const seq = String(DB.jmrHeaders.length + 1).padStart(3, '0');
-  $('jNo').value = (p.Project_Code || 'PRJ') + '-' + c + '-' + z + '-JMR-' + seq;
+  $('jNo').value = (p.Project_Code || 'PRJ') + '/' + c + '/' + z + '/JMR/' + seq;
 }
+
 function goPg(n) {
   [1, 2, 3].forEach(i => {
     $('jPg' + i).classList.toggle('hidden', i !== n);
@@ -1342,6 +1343,18 @@ function autoSignPad(n, roleKey) {
   sigs[n] = t.toDataURL();
 }
 
+// Helper to export lightweight JPEG signature (85% smaller payload for fast sync)
+function getCompressedSig(canvas) {
+  const tmp = document.createElement('canvas');
+  tmp.width = canvas.width;
+  tmp.height = canvas.height;
+  const tctx = tmp.getContext('2d');
+  tctx.fillStyle = '#ffffff';
+  tctx.fillRect(0, 0, tmp.width, tmp.height);
+  tctx.drawImage(canvas, 0, 0);
+  return tmp.toDataURL('image/jpeg', 0.6);
+}
+
 function setupPads() {
   const roles = [
     { n: 1, k: 'Prepared_By', l: '1. Prepared By (Mandatory)' },
@@ -1354,10 +1367,10 @@ function setupPads() {
       ? '<div><button type="button" onclick="autoSignPad(' + r.n + ',\'' + r.k + '\')" ' +
         'style="font-size:10px;padding:2px 6px;margin-right:4px;background:#dbeafe;' +
         'color:#1e3a8a;border:1px solid #93c5fd;border-radius:4px;font-weight:700">' +
-        '✍️ Auto-Sign</button>' +
+        'Auto-Sign</button>' +
         '<button type="button" onclick="clrPad(' + r.n + ')" ' +
         'style="font-size:10px;padding:2px 6px">Clear</button></div>'
-      : '<span style="font-size:10px">🔒 Locked</span>';
+      : '<span style="font-size:10px">Locked</span>';
     const body = (sigs[r.n] && !ok)
       ? '<img src="' + sigs[r.n] + '" class="simg">'
       : '<canvas id="pad' + r.n + '" class="pad"></canvas>';
@@ -1402,9 +1415,14 @@ function setupPads() {
       const p = pos(e);
       ctx.lineTo(p.x, p.y);
       ctx.stroke();
-      sigs[r.n] = c.toDataURL();
     });
-    window.addEventListener('pointerup', () => dr = false);
+    const endDraw = () => {
+      if (!dr) return;
+      dr = false;
+      sigs[r.n] = getCompressedSig(c);
+    };
+    c.addEventListener('pointerup', endDraw);
+    c.addEventListener('pointerleave', endDraw);
   });
 }
 
@@ -1464,6 +1482,14 @@ async function saveJMR(ov = null) {
     Date_3: sigs[3] ? now : ''
   };
 
+  // Instant local UI update for zero-lag user experience
+  if (DB && Array.isArray(DB.jmrHeaders)) {
+    const idx = DB.jmrHeaders.findIndex(h => h.JMR_ID === header.JMR_ID);
+    if (idx >= 0) DB.jmrHeaders[idx] = Object.assign({}, DB.jmrHeaders[idx], header);
+    else DB.jmrHeaders.unshift(header);
+    if (typeof renderList === 'function') renderList();
+  }
+
   $('ldr').classList.remove('hidden');
   try {
     const raw = await fetch(API, {
@@ -1482,7 +1508,8 @@ async function saveJMR(ov = null) {
     }
     corrRemarks = '';
     cls('jMdl');
-    if (typeof syncData === 'function') await syncData(true);
+    // Non-blocking background sync so user does not wait
+    if (typeof syncData === 'function') syncData(false);
   } catch (e) {
     $('ldr').classList.add('hidden');
     alert('Save error: ' + (e && e.message ? e.message : 'Check internet and try again.'));
