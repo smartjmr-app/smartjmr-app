@@ -3025,19 +3025,45 @@ if (location.search.includes('install=1')) {
     }
   }, 1200);
 }
+// Modern Colorful Dashboard UI & Stepper attached to actual #tabJmr & #jMdl
+function initModernDashboardUI() {
+  const jmrTab = document.getElementById('tabJmr');
+  if (jmrTab && !document.getElementById('modDashControls')) {
+    const createBtn = Array.from(jmrTab.querySelectorAll('button')).find(b =>
+      (b.innerText || '').toLowerCase().includes('create new jmr')
+    );
+    const stSel = document.getElementById('fStatus') || jmrTab.querySelector('select');
+    const listEl = document.getElementById('jList');
 
-// Inject live search bar on JMR Dashboard & pill stepper in Create JMR modal
-window.addEventListener('DOMContentLoaded', () => {
-  const jmrTab = document.getElementById('jmrTab');
-  if (jmrTab && !document.getElementById('liveJmrSearch')) {
-    const firstList = jmrTab.querySelector('#jList') || jmrTab.lastElementChild;
-    const sWrap = document.createElement('div');
-    sWrap.className = 'search-wrap';
-    sWrap.innerHTML = buildTag('span', 'class="search-ico"', '🔍') +
-      buildTag('input', 'id="liveJmrSearch" type="search" placeholder="Search JMR No, Tower, Contractor..." oninput="filterJmrCards(this.value)"', '');
-    if (firstList && firstList.parentNode) {
-      firstList.parentNode.insertBefore(sWrap, firstList);
+    if (createBtn) {
+      createBtn.style.cssText = 'width:100%;padding:12px 16px;font-size:14.5px;font-weight:800;border-radius:12px;background:linear-gradient(135deg,#1d4ed8 0%,#0f294a 100%);color:#fff;margin-bottom:10px;box-shadow:0 4px 12px rgba(29,78,216,.25)';
     }
+
+    if (listEl && listEl.parentNode && !document.getElementById('liveJmrSearch')) {
+      const sWrap = document.createElement('div');
+      sWrap.className = 'search-wrap';
+      sWrap.innerHTML = buildTag('span', 'class="search-ico"', '🔍') +
+        buildTag('input', 'id="liveJmrSearch" type="search" placeholder="Search JMR No, Tower, Contractor..." oninput="filterJmrCards(this.value)"', '');
+      listEl.parentNode.insertBefore(sWrap, listEl);
+    }
+
+    const chipWrap = document.createElement('div');
+    chipWrap.id = 'modDashControls';
+    chipWrap.className = 'chip-row';
+    const chips = new Array(
+      { st: 'ALL', lbl: 'All JMRs' },
+      { st: 'PENDING', lbl: 'Pending' },
+      { st: 'APPROVED', lbl: 'Approved' },
+      { st: 'RETURNED', lbl: 'Returned' }
+    );
+    chipWrap.innerHTML = chips.map((c, idx) =>
+      buildTag('button', 'type="button" class="fchip' + (idx === 0 ? ' active' : '') + '" data-st="' + c.st + '" onclick="pickStatusChip(this,\'' + c.st + '\')"', c.lbl)
+    ).join('');
+
+    if (listEl && listEl.parentNode) {
+      listEl.parentNode.insertBefore(chipWrap, listEl);
+    }
+    if (stSel) stSel.style.display = 'none';
   }
 
   const pg1 = document.getElementById('jPg1');
@@ -3051,7 +3077,28 @@ window.addEventListener('DOMContentLoaded', () => {
       buildTag('div', 'id="stP3" class="step-pill" onclick="goPg(3)"', '3. Sign');
     pg1.parentNode.insertBefore(sb, pg1);
   }
-});
+}
+
+function pickStatusChip(btn, stKey) {
+  document.querySelectorAll('.fchip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  const jmrTab = document.getElementById('tabJmr');
+  const stSel = document.getElementById('fStatus') || (jmrTab ? jmrTab.querySelector('select') : null);
+  if (stSel) {
+    const match = Array.from(stSel.options).find(o => {
+      const v = (o.value + ' ' + o.text).toUpperCase();
+      if (stKey === 'ALL') return o.value === '' || v.includes('ALL');
+      if (stKey === 'PENDING') return v.includes('PENDING');
+      if (stKey === 'APPROVED') return v.includes('APPROVED');
+      if (stKey === 'RETURNED') return v.includes('RETURNED');
+      return false;
+    });
+    if (match) {
+      stSel.value = match.value;
+      stSel.dispatchEvent(new Event('change'));
+    }
+  }
+}
 
 function filterJmrCards(q) {
   const term = String(q || '').trim().toLowerCase();
@@ -3075,77 +3122,11 @@ if (typeof goPg === 'function' && !goPg._stepPatched) {
   goPg._stepPatched = true;
 }
 
-// Modern Colorful Dashboard Filter Bar (Preserving Date, Project & Tower Filters)
-function initModernDashboardUI() {
-  const jmrTab = document.getElementById('tabJmr');
-  if (!jmrTab || document.getElementById('modDashControls')) return;
-
-  const createBtn = Array.from(jmrTab.querySelectorAll('button')).find(b =>
-    (b.innerText || '').toLowerCase().includes('create new jmr')
-  );
-  const stSel = jmrTab.querySelector('select');
-  const dateInp = jmrTab.querySelector('input[type="date"]');
-  const allSels = Array.from(jmrTab.querySelectorAll('select'));
-
-  // Style Create New JMR as full-width hero CTA
-  if (createBtn) {
-    createBtn.style.cssText = 'width:100%;padding:12px 16px;font-size:14.5px;font-weight:800;border-radius:12px;background:linear-gradient(135deg,#1d4ed8 0%,#0f294a 100%);color:#fff;margin-bottom:10px;box-shadow:0 4px 12px rgba(29,78,216,.25)';
-  }
-
-  // Create colorful status pill chips row
-  const chipWrap = document.createElement('div');
-  chipWrap.id = 'modDashControls';
-  chipWrap.className = 'chip-row';
-  const chips = new Array(
-    { st: 'ALL', lbl: 'All JMRs' },
-    { st: 'PENDING', lbl: 'Pending' },
-    { st: 'APPROVED', lbl: 'Approved' },
-    { st: 'RETURNED', lbl: 'Returned' }
-  );
-  chipWrap.innerHTML = chips.map((c, idx) =>
-    buildTag('button', 'type="button" class="fchip' + (idx === 0 ? ' active' : '') + '" data-st="' + c.st + '" onclick="pickStatusChip(this,\'' + c.st + '\')"', c.lbl)
-  ).join('');
-
-  const searchBox = document.getElementById('liveJmrSearch');
-  const anchorEl = (searchBox && searchBox.parentNode) ? searchBox.parentNode : (document.getElementById('jList') || jmrTab.lastElementChild);
-  if (anchorEl && anchorEl.parentNode) {
-    anchorEl.parentNode.insertBefore(chipWrap, anchorEl.nextSibling);
-  }
-
-  // Hide redundant status dropdown while keeping Project, Tower & Date filters clean
-  if (stSel) stSel.style.display = 'none';
-  if (dateInp) {
-    dateInp.style.cssText = 'padding:8px 10px;font-size:12.5px;border-radius:10px;border:1.5px solid #cbd5e1;background:#fff';
-  }
-  allSels.slice(1).forEach(s => {
-    s.style.cssText = 'padding:8px 10px;font-size:12.5px;border-radius:10px;border:1.5px solid #cbd5e1;background:#fff';
-  });
-}
-
-function pickStatusChip(btn, stKey) {
-  document.querySelectorAll('.fchip').forEach(c => c.classList.remove('active'));
-  btn.classList.add('active');
-  const jmrTab = document.getElementById('jmrTab');
-  const stSel = jmrTab ? jmrTab.querySelector('select') : null;
-  if (stSel) {
-    const match = Array.from(stSel.options).find(o => {
-      const v = (o.value + ' ' + o.text).toUpperCase();
-      if (stKey === 'ALL') return o.value === '' || v.includes('ALL');
-      if (stKey === 'PENDING') return v.includes('PENDING');
-      if (stKey === 'APPROVED') return v.includes('APPROVED');
-      if (stKey === 'RETURNED') return v.includes('RETURNED');
-      return false;
-    });
-    if (match) {
-      stSel.value = match.value;
-      stSel.dispatchEvent(new Event('change'));
-    }
-  }
-}
-
 window.addEventListener('DOMContentLoaded', () => {
-  setTimeout(initModernDashboardUI, 120);
+  setTimeout(initModernDashboardUI, 150);
+  setTimeout(initModernDashboardUI, 600);
 });
+
 
 </script>
 </body>
