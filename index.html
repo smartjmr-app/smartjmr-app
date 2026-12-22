@@ -9,67 +9,65 @@
 (function(){var s=document.createElement('script');s.src='https://cdnjs.cloudflare.'+'com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';document.head.appendChild(s);})();
 </script>
 <style>
-:root{--navy:#0f294a;--blue:#1e3a8a;--amber:#f59e0b;--green:#10b981;--red:#ef4444;--bg:#f1f5f9}
-*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif}
-html,body{overflow-x:hidden;background:#cbd5e1;color:#1e293b}
+:root{--navy:#0f294a;--blue:#1d4ed8;--amber:#f59e0b;--green:#059669;--red:#dc2626;--bg:#f1f5f9;--card:#ffffff;--border:#e2e8f0;--text:#0f172a;--muted:#64748b}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Inter',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+html,body{max-width:100%;overflow-x:hidden;background:#cbd5e1;color:var(--text);line-height:1.45}
 body{display:flex;justify-content:center;min-height:100vh}
-.app{width:100%;max-width:500px;background:var(--bg);min-height:100vh;padding-bottom:76px;position:relative;overflow-x:hidden}
-.hdr{background:linear-gradient(135deg,#0f294a,#1e3a8a);color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:30}
-.hbtn{position:relative;background:rgba(255,255,255,.15);border:none;color:#fff;width:34px;height:34px;border-radius:50%;cursor:pointer;margin-left:5px}
-.nbadge{position:absolute;top:-3px;right:-3px;background:var(--red);color:#fff;font-size:10px;padding:1px 5px;border-radius:10px}
-.bnav{position:fixed;bottom:0;width:100%;max-width:500px;background:#fff;border-top:1px solid #cbd5e1;display:flex;justify-content:space-around;padding:8px 0;z-index:30}
-.nbtn{background:none;border:none;color:#64748b;display:flex;flex-direction:column;align-items:center;font-size:11px;font-weight:600;cursor:pointer}
-.nbtn.active{color:var(--blue);font-weight:700}
-.box{padding:12px}
-.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
-.kpi{background:#fff;padding:10px;border-radius:10px;border-left:4px solid var(--blue)}
+.app{width:100%;max-width:500px;background:var(--bg);min-height:100vh;padding-bottom:84px;position:relative;overflow-x:hidden;box-shadow:0 0 40px rgba(15,23,42,.12)}
+.hdr{background:linear-gradient(135deg,#0b1f3a 0%,#1e3a8a 100%);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:30;box-shadow:0 4px 14px rgba(15,41,74,.18)}
+.hbtn{position:relative;background:rgba(255,255,255,.14);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.16);color:#fff;width:36px;height:36px;border-radius:10px;cursor:pointer;margin-left:6px;display:inline-flex;align-items:center;justify-content:center;transition:all .15s ease}
+.hbtn:active{transform:scale(.94);background:rgba(255,255,255,.25)}
+.nbadge{position:absolute;top:-4px;right:-4px;background:var(--red);color:#fff;font-size:10px;font-weight:800;padding:1px 5px;border-radius:10px;box-shadow:0 2px 6px rgba(220,38,38,.4)}
+.bnav{position:fixed;bottom:0;width:100%;max-width:500px;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--border);display:flex;justify-content:space-around;padding:8px 0 10px;z-index:30;box-shadow:0 -4px 16px rgba(15,23,42,.05)}
+.nbtn{background:none;border:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;cursor:pointer;padding:4px 16px;border-radius:10px;transition:all .15s ease}
+.nbtn.active{color:var(--blue);font-weight:800;background:#eff6ff}
+.box{padding:14px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.kpi{background:var(--card);padding:12px 10px;border-radius:14px;border:1px solid var(--border);border-left:4px solid var(--blue);box-shadow:0 2px 8px rgba(15,23,42,.04)}
 .kpi.amb{border-left-color:var(--amber)}.kpi.grn{border-left-color:var(--green)}
-.card{background:#fff;border-radius:12px;padding:12px;margin-bottom:10px;border:1px solid #e2e8f0}
-.row{display:flex;justify-content:space-between;align-items:center;gap:6px}
-.bdg{padding:3px 8px;border-radius:10px;font-size:10px;font-weight:700;background:#e2e8f0}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:10px;border:1px solid var(--border);box-shadow:0 2px 10px rgba(15,23,42,.04);transition:transform .12s ease,box-shadow .12s ease}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.bdg{padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:700;background:#e2e8f0;letter-spacing:.2px}
 .bdg-a{background:#fef3c7;color:#92400e}.bdg-g{background:#d1fae5;color:#065f46}.bdg-r{background:#fee2e2;color:#991b1b}
-.fg{margin-bottom:9px}
-label{display:block;font-size:11px;font-weight:700;color:#475569;margin-bottom:3px}
-input,select{width:100%;min-width:0;padding:9px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;background:#fff}
+.fg{margin-bottom:10px}
+label{display:block;font-size:11.5px;font-weight:700;color:#334155;margin-bottom:4px}
+input,select,textarea{width:100%;min-width:0;max-width:100%;padding:10px 11px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:14px;background:#fff;color:var(--text);transition:border-color .15s ease,box-shadow .15s ease;box-sizing:border-box}
+input:focus,select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(29,78,216,.12)}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
-.btn{background:var(--blue);color:#fff;border:none;padding:10px 12px;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer;width:100%}
-.bsm{padding:7px 10px;font-size:12px;width:auto}
-.bout{background:#fff;color:var(--blue);border:1.5px solid var(--blue)}
-.bgrn{background:#059669}.bamb{background:#d97706}.bdrk{background:#334155}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.btn{background:var(--blue);color:#fff;border:none;padding:11px 14px;border-radius:10px;font-weight:700;font-size:14px;cursor:pointer;width:100%;box-shadow:0 2px 6px rgba(29,78,216,.2);transition:all .15s ease}
+.btn:active{transform:scale(.98)}
+.bsm{padding:8px 11px;font-size:12.5px;width:auto}
+.bout{background:#fff;color:var(--blue);border:1.5px solid var(--blue);box-shadow:none}
+.bgrn{background:var(--green);box-shadow:0 2px 6px rgba(5,150,105,.2)}.bamb{background:#d97706;box-shadow:0 2px 6px rgba(217,119,6,.2)}.bdrk{background:#1e293b;box-shadow:0 2px 6px rgba(30,41,59,.2)}
 .chks{display:flex;flex-wrap:wrap;gap:6px}
-.pill{display:flex;align-items:center;gap:4px;background:#f8fafc;border:1px solid #cbd5e1;padding:5px 8px;border-radius:6px;font-size:12px}
+.pill{display:flex;align-items:center;gap:5px;background:#f8fafc;border:1px solid #cbd5e1;padding:6px 10px;border-radius:8px;font-size:12px;font-weight:600}
 .pill input{width:auto}
-.sbox{border:1px solid #cbd5e1;border-radius:8px;padding:8px;margin-bottom:8px;background:#f8fafc}
-.sbox.lck{opacity:.6;background:#e2e8f0}
-canvas.pad{width:100%;height:95px;background:#fff;border:1px dashed #94a3b8;border-radius:6px;touch-action:none;display:block}
-.simg{width:100%;height:95px;object-fit:contain;background:#fff;border-radius:6px}
-.mdl{position:fixed;inset:0;background:rgba(15,23,42,.65);z-index:50;display:flex;align-items:center;justify-content:center;padding:12px}
-.mbody{background:#fff;border-radius:16px;width:100%;max-width:460px;padding:16px;max-height:82vh;overflow-y:auto;box-shadow:0 10px 25px rgba(0,0,0,.3)}
-.mbody { background: #fff; border-radius: 16px; width: 100%; max-width: 480px; padding: 18px; max-height: 85vh; overflow-y: auto; }
-.ldr{position:fixed;inset:0;background:rgba(15,23,42,.7);color:#fff;z-index:60;display:flex;align-items:center;justify-content:center;font-weight:700}
+.sbox{border:1.5px solid var(--border);border-radius:12px;padding:10px;margin-bottom:10px;background:#f8fafc}
+.sbox.lck{opacity:.65;background:#e2e8f0}
+canvas.pad{width:100%!important;max-width:100%;height:95px;background:#fff;border:1.5px dashed #94a3b8;border-radius:8px;touch-action:none;display:block}
+.simg{width:100%;height:95px;object-fit:contain;background:#fff;border-radius:8px;border:1px solid var(--border)}
+.mdl{position:fixed;inset:0;background:rgba(15,23,42,.65);backdrop-filter:blur(3px);z-index:50;display:flex;align-items:center;justify-content:center;padding:12px}
+.mbody{background:#fff;border-radius:18px;width:96%;max-width:500px;padding:18px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 40px rgba(0,0,0,.28);box-sizing:border-box}
+.ldr{position:fixed;inset:0;background:rgba(15,23,42,.72);backdrop-filter:blur(2px);color:#fff;z-index:60;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px}
 .hidden{display:none!important}
-@page { size: A4; margin: 0; }
-@media print {
-  body * { visibility: hidden !important; }
-  #printArea, #printArea * { visibility: visible !important; }
-  #printArea { display: block !important; position: absolute; left: 0; top: 0; width: 100%; padding: 14mm; background: #fff; }
+img,svg,canvas,button{max-width:100%;box-sizing:border-box}
+table{max-width:100%}
+.tbl-wrap,.ovx{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+@page{size:A4;margin:0}
+@media print{
+  body *{visibility:hidden!important}
+  #printArea,#printArea *{visibility:visible!important}
+  #printArea{display:block!important;position:absolute;left:0;top:0;width:100%;padding:14mm;background:#fff}
 }
 #printArea{display:none}
 table.a4{width:100%;border-collapse:collapse;margin:12px 0;font-size:13px}
 table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left}
-  /* Main App Universal Mobile Responsive Shield */
-  html, body { max-width: 100%; overflow-x: hidden; }
-  img, svg, canvas, input, select, button, textarea { max-width: 100%; box-sizing: border-box; }
-  table { max-width: 100%; }
-  .tbl-wrap, .ovx { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  .pad { width: 100% !important; max-width: 100%; touch-action: none; }
-  .mbody, .modal-box { width: 95%; max-width: 540px; max-height: 92vh; overflow-y: auto; box-sizing: border-box; }
-  @media(max-width: 480px) {
-    #topHdr { flex-wrap: wrap; gap: 6px; padding: 8px 10px; }
-    .row { flex-wrap: wrap; gap: 6px; }
-  }
+@media(max-width:480px){
+  #topHdr{flex-wrap:wrap;gap:6px;padding:10px 12px}
+  .row{flex-wrap:wrap;gap:6px}
+}
 </style>
 <link rel="manifest" href="./manifest.json">
 <script>
@@ -554,18 +552,16 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
         </div>
       </div>
 
-              <div id="jPg3" class="hidden">
+                          <div id="jPg3" class="hidden">
         <div id="sigPads"></div>
-        <div id="corrActionRow" class="g2 hidden" style="margin-bottom:8px">
+        <div id="corrActionRow" class="g2 hidden" style="margin-top:8px">
           <button type="button" class="btn bgrn bsm" style="width:100%" onclick="resubmitCorrected('Correction Done')">✓ Correction Done</button>
           <button type="button" class="btn bsm" style="width:100%;background:#0284c7" onclick="resubmitCorrected('Correction Item Removed')">✓ Correction Item Removed</button>
         </div>
-        <div class="g2" style="margin-top:6px">
-          <button type="button" class="btn bout" onclick="goPg(2)">← Prev</button>
-          <button id="btnMainSave" type="button" class="btn bgrn" onclick="saveJMR()">Save & Update</button>
-        </div>
-        <div class="g2" style="margin-top:6px">
-          <button id="btnRetJMR" type="button" class="btn bamb bsm" style="width:100%" onclick="retJMR()">↺ Return for Correction</button>
+        <button id="btnMainSave" type="button" class="btn bgrn" style="width:100%;margin-top:8px" onclick="saveJMR()">Save & Update</button>
+        <button id="btnRetJMR" type="button" class="btn bamb bsm" style="width:100%;margin-top:8px" onclick="retJMR()">↺ Return for Correction</button>
+        <div class="g2" style="margin-top:8px">
+          <button type="button" class="btn bout bsm" style="width:100%" onclick="goPg(2)">← Prev</button>
           <button type="button" class="btn bdrk bsm" style="width:100%" onclick="prtPDF()">🖨️ A4 PDF</button>
         </div>
       </div>
@@ -2459,7 +2455,6 @@ async function prepareShareFile(fmt) {
   $('ldr').classList.add('hidden');
 }
 
-
 async function triggerVia(mode) {
   if (!readyShareFile) return;
   if (mode === 'download') {
@@ -2470,10 +2465,10 @@ async function triggerVia(mode) {
     cls('shMdl');
     return;
   }
-    if (navigator.share) {
+  if (navigator.share) {
     try {
       await navigator.share({
-        files: [readyShareFile],
+        files: new Array(readyShareFile),
         title: readyShareName,
         text: 'SmartJMR Report: ' + readyShareName
       });
@@ -2483,20 +2478,6 @@ async function triggerVia(mode) {
       if (e && e.name === 'AbortError') return;
     }
   }
- {
-    try {
-      await navigator.share({
-        files: [readyShareFile],
-        title: readyShareName,
-        text: 'SmartJMR Report: ' + readyShareName
-      });
-      cls('shMdl');
-      return;
-    } catch (e) {
-      if (e && e.name === 'AbortError') return;
-    }
-  }
-  // Desktop / Laptop fallback: save file & open chosen app
   const a = document.createElement('a');
   a.href = URL.createObjectURL(readyShareBlob);
   a.download = readyShareName;
@@ -2512,17 +2493,12 @@ async function triggerVia(mode) {
   cls('shMdl');
 }
 
-// Toggle password visibility and swap Eye / Eye-Off SVG icon
 function togglePassEye(inpId, btn) {
   const inp = $(inpId);
   if (!inp) return;
   const show = inp.type === 'password';
   inp.type = show ? 'text' : 'password';
-  if (btn) {
-    btn.innerHTML = show
-      ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'
-      : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
-  }
+  if (btn) btn.innerText = show ? '🙈' : '👁️';
 }
 
 function openResetMdl() {
@@ -2552,93 +2528,11 @@ function logout() {
 }
 
 function applyAutoPreparedBy(email) {
-  const rec = (DB.users || []).find(u => String(u.User_Email || '').trim().toLowerCase() === email);
-  const fullName = rec && rec.User_Name ? rec.User_Name : email;
-  const prepInp = document.getElementById('jPrep') || document.getElementById('prepBy') || document.querySelector('input[placeholder*="Prepared"], input[id*="Prep"]');
-  if (prepInp) {
-    prepInp.value = fullName;
-    prepInp.readOnly = true;
-    prepInp.style.background = '#f1f5f9';
-    prepInp.style.color = '#334155';
-  }
-}
-function applyCompanyBranding(comp, isHOAdmin) {
-  const compName = (comp && comp.Company_Name) ? comp.Company_Name : 'SmartJMR';
-  const logoUrl = (comp && comp.Company_Logo) ? String(comp.Company_Logo).trim() : '';
-  const planLow = String((comp && comp.Plan_Type) || '').toLowerCase();
-  const hasLogoAccess = planLow.includes('pro') || planLow.includes('enterprise');
-
-  const ct = document.getElementById('compTitle');
-  if (ct) {
-    ct.innerHTML = '<div style="line-height:1.15"><div style="font-size:15.5px;font-weight:800;color:#fff">' + compName + '</div><div style="font-size:10.5px;font-weight:500;color:#cbd5e1">SmartJMR</div></div>';
-  }
-  const hdrSvg = document.querySelector('#topHdr svg');
-  let customImg = document.getElementById('hdrCustomLogo');
-  if (hasLogoAccess && logoUrl) {
-    if (hdrSvg) hdrSvg.classList.add('hidden');
-    if (!customImg && hdrSvg && hdrSvg.parentNode) {
-      customImg = document.createElement('img');
-      customImg.id = 'hdrCustomLogo';
-      customImg.style.cssText = 'width:34px;height:34px;border-radius:8px;object-fit:contain;background:#fff;padding:2px;flex-shrink:0';
-      hdrSvg.parentNode.insertBefore(customImg, hdrSvg);
-    }
-    if (customImg) {
-      customImg.src = logoUrl;
-      customImg.classList.remove('hidden');
-    }
-  } else {
-    if (customImg) customImg.classList.add('hidden');
-    if (hdrSvg) hdrSvg.classList.remove('hidden');
-  }
-
-  if (!isHOAdmin) return;
-  const teamSec = document.getElementById('secTeam') || document.getElementById('tabTeamSec') || document.querySelector('[data-sec="team"]');
-  if (!teamSec) return;
-  let logoCard = document.getElementById('compLogoCard');
-  if (!logoCard) {
-    logoCard = document.createElement('div');
-    logoCard.id = 'compLogoCard';
-    logoCard.className = 'card';
-    logoCard.style.cssText = 'margin-bottom:12px;padding:12px 14px;border-left:4px solid #f59e0b';
-    teamSec.insertBefore(logoCard, teamSec.firstChild);
-  }
-  if (hasLogoAccess) {
-    logoCard.innerHTML =
-      '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px">' +
-      '<div><div style="font-size:13px;font-weight:800;color:#0f294a">🖼️ Company Logo (' + comp.Plan_Type + ')</div>' +
-      '<div style="font-size:11.5px;color:#64748b">Appears on App Header &amp; A4 PDF Reports</div></div>' +
-      '<label style="background:#0f294a;color:#fff;padding:7px 12px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer">Upload Logo<input type="file" accept="image/*" style="display:none" onchange="handleLogoUpload(this)"/></label>' +
-      '</div>';
-  } else {
-    logoCard.innerHTML =
-      '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px">' +
-      '<div><div style="font-size:13px;font-weight:800;color:#0f294a">🔒 Custom Company Logo</div>' +
-      '<div style="font-size:11.5px;color:#64748b">Available in <b>Pro</b> &amp; <b>Enterprise</b> Plans</div></div>' +
-      '<button type="button" onclick="window.open(\'https://smartjmr-app.github.\' + \'io/App-info/\', \'_blank\')" style="background:#f59e0b;color:#0f294a;border:none;padding:7px 12px;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer">Upgrade to Pro →</button>' +
-      '</div>';
-  }
-}
-function logout() {
-  localStorage.removeItem('sjmr_user');
-  localStorage.removeItem('jmr_mail');
-  uMail = '';
-  const aMain = document.getElementById('appMain') || document.getElementById('appBox');
-  if (aMain) aMain.classList.add('hidden');
-  const topHdr = document.getElementById('topHdr');
-  if (topHdr) topHdr.classList.add('hidden');
-  const lScr = document.getElementById('loginScr') ||
-    document.getElementById('loginBox') || document.getElementById('authScr');
-  if (lScr) lScr.classList.remove('hidden');
-  if ($('lPass')) $('lPass').value = '';
-}
-
-function applyAutoPreparedBy(email) {
-  const rec = (DB.users || []).find(u =>
+  const rec = (DB.users || new Array()).find(u =>
     String(u.User_Email || '').trim().toLowerCase() === email
   );
   const fullName = rec && rec.User_Name ? rec.User_Name : email;
-  const prepInp = document.getElementById('jPrep') || document.getElementById('prepBy') ||
-    document.querySelector('input[placeholder*="Prepared"], input[id*="Prep"]');
+  const prepInp = document.getElementById('jPrep') || document.getElementById('prepBy');
   if (prepInp) {
     prepInp.value = fullName;
     prepInp.readOnly = true;
@@ -2651,7 +2545,7 @@ function getTeamContainer() {
   const titleEl = Array.from(document.querySelectorAll('div, b, strong, h3, h4'))
     .find(el => el.children.length === 0 &&
       (el.innerText || '').trim().includes('Company Plan & Quota'));
-  const cardEl = titleEl ? titleEl.closest('div[style*="background"], .card') : null;
+  const cardEl = titleEl ? titleEl.closest('.card') : null;
   return {
     box: cardEl ? cardEl.parentNode : null,
     afterEl: cardEl ? cardEl.nextSibling : null
@@ -2661,7 +2555,7 @@ function getTeamContainer() {
 function renderHOAdminCard() {
   const tc = getTeamContainer();
   if (!tc.box) return;
-  const hoList = (DB.users || []).filter(u =>
+  const hoList = (DB.users || new Array()).filter(u =>
     (String(u.Is_Company_Admin || '').trim().toLowerCase() === 'yes' ||
      String(u.Role || '').trim() === 'Admin_Only') &&
     String(u.Status || 'active').trim().toLowerCase() === 'active'
@@ -2676,27 +2570,24 @@ function renderHOAdminCard() {
   }
   const rowsHtml = hoList.map(h => {
     const isSelf = String(h.User_Email || '').trim().toLowerCase() === (uMail || '');
-    const badge = isSelf ? ' <span style="font-size:10px;background:#e0f2fe;color:#0369a1;' +
-      'padding:2px 6px;border-radius:99px">You</span>' : '';
-    const delBtn = (!isSelf && h.User_ID) ? '<button type="button" onclick="removeHOAdmin(\'' +
-      h.User_ID + '\',\'' + h.User_Email + '\')" style="border:none;background:none;' +
-      'color:#dc2626;cursor:pointer;font-size:15px">🗑️</button>' : '';
-    return '<div style="display:flex;justify-content:space-between;align-items:center;' +
-      'padding:7px 0;border-top:1px solid #f1f5f9"><div>' +
-      '<div style="font-size:13px;font-weight:700;color:#0f294a">' +
-      (h.User_Name || 'HO Admin') + badge + '</div>' +
-      '<div style="font-size:11.5px;color:#64748b">' + h.User_Email +
-      ' • Head Office Admin</div></div>' + delBtn + '</div>';
+    const badge = isSelf ? ' ' + buildTag('span', 'style="font-size:10px;background:#e0f2fe;color:#0369a1;padding:2px 6px;border-radius:99px"', 'You') : '';
+    const delBtn = (!isSelf && h.User_ID)
+      ? buildTag('button', 'type="button" onclick="removeHOAdmin(\'' + h.User_ID + '\',\'' + h.User_Email + '\')" style="border:none;background:none;color:#dc2626;cursor:pointer;font-size:15px"', '🗑️')
+      : '';
+    return buildTag('div', 'style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-top:1px solid #f1f5f9"',
+      buildTag('div', '',
+        buildTag('div', 'style="font-size:13px;font-weight:700;color:#0f294a"', (h.User_Name || 'HO Admin') + badge) +
+        buildTag('div', 'style="font-size:11.5px;color:#64748b"', h.User_Email + ' • Head Office Admin')
+      ) + delBtn
+    );
   }).join('');
 
-  hoCard.innerHTML = '<div style="display:flex;justify-content:space-between;' +
-    'align-items:center;margin-bottom:6px">' +
-    '<div style="font-size:13.5px;font-weight:800;color:#0f294a">🛡️ Administrative (HO Admins)</div>' +
-    '<button type="button" onclick="promptAddHOAdmin()" style="background:#0f294a;color:#fff;' +
-    'border:none;padding:6px 11px;border-radius:8px;font-size:11.5px;font-weight:700;cursor:pointer">' +
-    '+ Add HO Admin</button></div><div style="font-size:11px;color:#64748b;margin-bottom:6px">' +
-    'Creates projects &amp; assigns Site Admins (Not in site quota)</div>' + rowsHtml;
+  hoCard.innerHTML = buildTag('div', 'style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"',
+    buildTag('div', 'style="font-size:13.5px;font-weight:800;color:#0f294a"', '🛡️ Administrative (HO Admins)') +
+    buildTag('button', 'type="button" onclick="promptAddHOAdmin()" style="background:#0f294a;color:#fff;border:none;padding:6px 11px;border-radius:8px;font-size:11.5px;font-weight:700;cursor:pointer"', '+ Add HO Admin')
+  ) + buildTag('div', 'style="font-size:11px;color:#64748b;margin-bottom:6px"', 'Creates projects & assigns Site Admins (Not in site quota)') + rowsHtml;
 }
+
 async function promptAddHOAdmin() {
   const hName = prompt('Enter New HO Admin Full Name:');
   if (!hName || !hName.trim()) return;
@@ -2746,9 +2637,10 @@ function applyCompanyBranding(comp, isHOAdmin) {
 
   const ct = document.getElementById('compTitle');
   if (ct) {
-    ct.innerHTML = '<div style="line-height:1.15">' +
-      '<div style="font-size:15.5px;font-weight:800;color:#fff">' + compName + '</div>' +
-      '<div style="font-size:10.5px;font-weight:500;color:#cbd5e1">SmartJMR</div></div>';
+    ct.innerHTML = buildTag('div', 'style="line-height:1.15"',
+      buildTag('div', 'style="font-size:15.5px;font-weight:800;color:#fff"', compName) +
+      buildTag('div', 'style="font-size:10.5px;font-weight:500;color:#cbd5e1"', 'SmartJMR')
+    );
   }
   const hdrSvg = document.querySelector('#topHdr svg');
   let customImg = document.getElementById('hdrCustomLogo');
@@ -2757,8 +2649,7 @@ function applyCompanyBranding(comp, isHOAdmin) {
     if (!customImg && hdrSvg && hdrSvg.parentNode) {
       customImg = document.createElement('img');
       customImg.id = 'hdrCustomLogo';
-      customImg.style.cssText = 'width:34px;height:34px;border-radius:8px;' +
-        'object-fit:contain;background:#fff;padding:2px;flex-shrink:0';
+      customImg.style.cssText = 'width:34px;height:34px;border-radius:8px;object-fit:contain;background:#fff;padding:2px;flex-shrink:0';
       hdrSvg.parentNode.insertBefore(customImg, hdrSvg);
     }
     if (customImg) {
@@ -2772,9 +2663,9 @@ function applyCompanyBranding(comp, isHOAdmin) {
 
   const oldLogoCard = document.getElementById('compLogoCard');
   if (oldLogoCard) oldLogoCard.remove();
-
   if (isHOAdmin) renderHOAdminCard();
 }
+
 async function doPassLogin(autoEmail, autoPass) {
   const email = (autoEmail || $('lEmail').value || '').trim().toLowerCase();
   const pass = (autoPass || $('lPass').value || '').trim();
@@ -2792,7 +2683,7 @@ async function doPassLogin(autoEmail, autoPass) {
       localStorage.removeItem('jmr_mail');
       return alert(d.message || 'Invalid Email ID or Password.');
     }
-    const activeUser = (d.users || []).find(u =>
+    const activeUser = (d.users || new Array()).find(u =>
       String(u.User_Email || '').trim().toLowerCase() === email
     );
     if (activeUser && String(activeUser.Force_Reset || '').trim().toLowerCase() === 'yes') {
@@ -2806,16 +2697,16 @@ async function doPassLogin(autoEmail, autoPass) {
     localStorage.setItem('jmr_mail', email);
     localStorage.setItem('sjmr_user', JSON.stringify({ email: email, pin: pass }));
     DB.company = d.company || {};
-    DB.projects = d.projects || [];
-    DB.users = d.users || [];
-    DB.itemMaster = d.itemMaster || [];
-    DB.jmrHeaders = d.jmrHeaders || [];
-    DB.jmrItems = d.jmrItems || [];
-    DB.deductions = d.deductions || [];
+    DB.projects = d.projects || new Array();
+    DB.users = d.users || new Array();
+    DB.itemMaster = d.itemMaster || new Array();
+    DB.jmrHeaders = d.jmrHeaders || new Array();
+    DB.jmrItems = d.jmrItems || new Array();
+    DB.deductions = d.deductions || new Array();
 
     if (typeof checkUser === 'function') checkUser(email);
 
-    const isHO = (d.users || []).some(u =>
+    const isHO = (d.users || new Array()).some(u =>
       String(u.User_Email || '').trim().toLowerCase() === email &&
       String(u.Is_Company_Admin || '').trim().toLowerCase() === 'yes'
     );
@@ -2832,9 +2723,7 @@ async function doPassLogin(autoEmail, autoPass) {
         trialBtn.id = 'hdrGetFullBtn';
         trialBtn.type = 'button';
         trialBtn.innerText = 'Get Full App';
-        trialBtn.style.cssText = 'background:#f59e0b;color:#0f294a;border:none;' +
-          'border-radius:999px;padding:5px 11px;font-size:11px;font-weight:800;' +
-          'cursor:pointer;margin-right:6px;vertical-align:middle';
+        trialBtn.style.cssText = 'background:#f59e0b;color:#0f294a;border:none;border-radius:999px;padding:5px 11px;font-size:11px;font-weight:800;cursor:pointer;margin-right:6px;vertical-align:middle';
         trialBtn.onclick = () =>
           window.open('https://smartjmr-app.github.' + 'io/App-info/', '_blank');
         hdrRight.insertBefore(trialBtn, hdrRight.firstChild);
@@ -2868,11 +2757,7 @@ async function submitResetPass() {
     const d = await res.json();
     $('ldr').classList.add('hidden');
     if (d.status !== 'ok') return alert(d.message || 'Could not reset password.');
-    alert('Password updated! Signing you in now...');
-    cls('resetMdl');
-    $('lEmail').value = email;
-    $('lPass').value = newPass;
-        alert('Password updated! Please sign in with your new password.');
+    alert('Password updated! Please sign in with your new password.');
     cls('resetMdl');
     $('lEmail').value = email;
     $('lPass').value = '';
@@ -2907,16 +2792,16 @@ async function submitForgotPass() {
 setInterval(() => {
   document.querySelectorAll('button[onclick*="resetPin"], button[title*="Reset PIN"]')
     .forEach(b => b.remove());
-  const isAnyAdmin = (DB.users || []).some(u =>
+  const isAnyAdmin = (DB.users || new Array()).some(u =>
     String(u.User_Email || '').trim().toLowerCase() === (uMail || '') &&
-    (['yes', 'site_admin'].includes(String(u.Is_Company_Admin || '').trim().toLowerCase()) ||
+    (new Array('yes', 'site_admin').includes(String(u.Is_Company_Admin || '').trim().toLowerCase()) ||
      String(u.Is_Project_Admin || '').trim().toLowerCase() === 'yes' ||
      String(u.Role || '').trim() === 'Admin_Only')
   );
   document.querySelectorAll('[data-tab="team"], #tabTeam, #navTeam').forEach(el => {
     el.style.display = isAnyAdmin ? '' : 'none';
   });
-  const hoEmails = (DB.users || [])
+  const hoEmails = (DB.users || new Array())
     .filter(u =>
       String(u.Is_Company_Admin || '').trim().toLowerCase() === 'yes' ||
       String(u.Role || '').trim() === 'Admin_Only'
@@ -2936,7 +2821,7 @@ setInterval(() => {
     });
   }
   if (typeof DB !== 'undefined' && DB.company && typeof uMail !== 'undefined' && uMail) {
-    const isHO = (DB.users || []).some(u =>
+    const isHO = (DB.users || new Array()).some(u =>
       String(u.User_Email || '').trim().toLowerCase() === uMail &&
       String(u.Is_Company_Admin || '').trim().toLowerCase() === 'yes'
     );
@@ -2957,7 +2842,7 @@ setInterval(() => {
 document.addEventListener('click', (e) => {
   const btn = e.target.closest('button');
   if (!btn || !(btn.innerText || '').toLowerCase().includes('create new jmr')) return;
-  const isOnlyHO = (DB.users || []).some(u =>
+  const isOnlyHO = (DB.users || new Array()).some(u =>
     String(u.User_Email || '').trim().toLowerCase() === (uMail || '') &&
     String(u.Is_Company_Admin || '').trim().toLowerCase() === 'yes'
   );
@@ -2979,7 +2864,7 @@ if (typeof syncData === 'function' && !syncData._patched) {
     const res = await origSync.apply(this, args);
     if ($('ldr')) $('ldr').classList.add('hidden');
     if (typeof DB !== 'undefined' && DB.company && typeof uMail !== 'undefined' && uMail) {
-      const isHO = (DB.users || []).some(u =>
+      const isHO = (DB.users || new Array()).some(u =>
         String(u.User_Email || '').trim().toLowerCase() === uMail &&
         String(u.Is_Company_Admin || '').trim().toLowerCase() === 'yes'
       );
@@ -3007,14 +2892,14 @@ window.addEventListener('DOMContentLoaded', () => {
       if (cached && cached.company) {
         uMail = saved.email;
         DB.company = cached.company || {};
-        DB.projects = cached.projects || [];
-        DB.users = cached.users || [];
-        DB.itemMaster = cached.itemMaster || [];
-        DB.jmrHeaders = cached.jmrHeaders || [];
-        DB.jmrItems = cached.jmrItems || [];
-        DB.deductions = cached.deductions || [];
+        DB.projects = cached.projects || new Array();
+        DB.users = cached.users || new Array();
+        DB.itemMaster = cached.itemMaster || new Array();
+        DB.jmrHeaders = cached.jmrHeaders || new Array();
+        DB.jmrItems = cached.jmrItems || new Array();
+        DB.deductions = cached.deductions || new Array();
         if (typeof checkUser === 'function') checkUser(saved.email);
-        const isHO = (DB.users || []).some(u =>
+        const isHO = (DB.users || new Array()).some(u =>
           String(u.User_Email || '').trim().toLowerCase() === saved.email &&
           String(u.Is_Company_Admin || '').trim().toLowerCase() === 'yes'
         );
@@ -3028,58 +2913,55 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   } catch (e) {}
 });
+
 function openUserProfile() {
   if (!uMail) return;
-  const myRows = (DB.users || []).filter(u =>
+  const myRows = (DB.users || new Array()).filter(u =>
     String(u.User_Email || '').trim().toLowerCase() === uMail &&
     String(u.Status || 'active').trim().toLowerCase() === 'active'
   );
-  const first = myRows[0] || {};
+  const first = myRows.at(0) || {};
   const uName = first.User_Name || uMail;
   const compName = (DB.company && DB.company.Company_Name) ? DB.company.Company_Name : 'SmartJMR';
 
-  const rolesList = [...new Set(myRows.map(r => {
+  const rolesList = Array.from(new Set(myRows.map(r => {
     const ca = String(r.Is_Company_Admin || '').trim().toLowerCase();
     if (ca === 'yes') return 'HO Admin (Company Owner)';
     if (ca === 'site_admin' || String(r.Is_Project_Admin || '').toLowerCase() === 'yes') {
       return 'Site Admin (' + (r.Role || 'Project Admin') + ')';
     }
     return String(r.Role || 'Engineer').replace(/_/g, ' ');
-  }))];
+  })));
 
-  const projNames = [...new Set(myRows.map(r => {
+  const projNames = Array.from(new Set(myRows.map(r => {
     if (!r.Project_ID) return 'All Company Projects';
-    const p = (DB.projects || []).find(x => String(x.Project_ID) === String(r.Project_ID));
+    const p = (DB.projects || new Array()).find(x => String(x.Project_ID) === String(r.Project_ID));
     return p ? p.Project_Name : r.Project_ID;
-  }))];
+  })));
 
   let mdl = document.getElementById('userProfMdl');
   if (!mdl) {
     mdl = document.createElement('div');
     mdl.id = 'userProfMdl';
-    mdl.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:9999;' +
-      'display:flex;align-items:center;justify-content:center;padding:16px';
+    mdl.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
     mdl.onclick = (e) => { if (e.target === mdl) mdl.classList.add('hidden'); };
     document.body.appendChild(mdl);
   }
-  mdl.innerHTML =
-    '<div style="background:#fff;width:100%;max-width:360px;border-radius:16px;padding:18px;' +
-    'box-shadow:0 20px 40px rgba(0,0,0,.2)">' +
-    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">' +
-    '<b style="font-size:15px;color:#0f294a">👤 User Profile</b>' +
-    '<button type="button" onclick="document.getElementById(\'userProfMdl\').classList.add(\'hidden\')" ' +
-    'style="border:none;background:none;font-size:20px;cursor:pointer;color:#64748b">&times;</button></div>' +
-    '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:14px">' +
-    '<div style="font-size:15px;font-weight:800;color:#0f294a">' + uName + '</div>' +
-    '<div style="font-size:12px;color:#475569;margin-top:2px">✉️ ' + uMail + '</div>' +
-    '<div style="border-top:1px dashed #cbd5e1;margin:8px 0"></div>' +
-    '<div style="font-size:12px;color:#334155;margin-bottom:4px">🏢 <b>Company:</b> ' + compName + '</div>' +
-    '<div style="font-size:12px;color:#334155;margin-bottom:4px">🛡️ <b>Position / Role:</b> ' + rolesList.join(', ') + '</div>' +
-    '<div style="font-size:12px;color:#334155">🏗️ <b>Assigned Site:</b> ' + projNames.join(', ') + '</div>' +
-    '</div>' +
-    '<button type="button" onclick="document.getElementById(\'userProfMdl\').classList.add(\'hidden\');logout()" ' +
-    'style="width:100%;padding:11px;background:#dc2626;color:#fff;border:none;border-radius:10px;' +
-    'font-size:13.5px;font-weight:800;cursor:pointer">🚪 Sign Out</button></div>';
+  mdl.innerHTML = buildTag('div', 'style="background:#fff;width:100%;max-width:360px;border-radius:16px;padding:18px;box-shadow:0 20px 40px rgba(0,0,0,.2)"',
+    buildTag('div', 'style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"',
+      buildTag('b', 'style="font-size:15px;color:#0f294a"', '👤 User Profile') +
+      buildTag('button', 'type="button" onclick="document.getElementById(\'userProfMdl\').classList.add(\'hidden\')" style="border:none;background:none;font-size:20px;cursor:pointer;color:#64748b"', '&times;')
+    ) +
+    buildTag('div', 'style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:14px"',
+      buildTag('div', 'style="font-size:15px;font-weight:800;color:#0f294a"', uName) +
+      buildTag('div', 'style="font-size:12px;color:#475569;margin-top:2px"', '✉️ ' + uMail) +
+      buildTag('div', 'style="border-top:1px dashed #cbd5e1;margin:8px 0"', '') +
+      buildTag('div', 'style="font-size:12px;color:#334155;margin-bottom:4px"', '🏢 ' + buildTag('b', '', 'Company:') + ' ' + compName) +
+      buildTag('div', 'style="font-size:12px;color:#334155;margin-bottom:4px"', '🛡️ ' + buildTag('b', '', 'Position / Role:') + ' ' + rolesList.join(', ')) +
+      buildTag('div', 'style="font-size:12px;color:#334155"', '🏗️ ' + buildTag('b', '', 'Assigned Site:') + ' ' + projNames.join(', '))
+    ) +
+    buildTag('button', 'type="button" onclick="document.getElementById(\'userProfMdl\').classList.add(\'hidden\');logout()" style="width:100%;padding:11px;background:#dc2626;color:#fff;border:none;border-radius:10px;font-size:13.5px;font-weight:800;cursor:pointer"', '🚪 Sign Out')
+  );
   mdl.classList.remove('hidden');
 }
 
@@ -3090,10 +2972,10 @@ setInterval(() => {
       btn.dataset.profPatched = '1';
       btn.title = 'My Profile & Sign Out';
       btn.onclick = (e) => { e.stopPropagation(); openUserProfile(); };
-      btn.innerHTML = '<span style="font-size:15px">👤</span>';
+      btn.innerText = '👤';
     });
 }, 400);
-// 1. Remember active tab across page refresh (F5)
+
 document.addEventListener('click', (e) => {
   const navBtn = e.target.closest('[data-tab], #tabJmr, #tabProj, #tabTeam, .nav-item, .bnav button, .bnav div');
   if (navBtn && typeof uMail !== 'undefined' && uMail) {
@@ -3114,13 +2996,12 @@ function restoreLastTab() {
   if (el) el.click();
 }
 
-// 2. Full-Speed Zero-Blocking Sync (Never freeze screen after login)
 if (!window._fastSyncPatched) {
   window._fastSyncPatched = true;
   const origFetch = window.fetch;
   window.fetch = function(url, opts) {
     const p = origFetch.apply(this, arguments);
-    if (typeof uMail !== 'undefined' && uMail && String(url || '').includes('https://google.com')) {
+    if (typeof uMail !== 'undefined' && uMail && String(url || '').includes('google.com')) {
       if ($('ldr')) $('ldr').classList.add('hidden');
       p.then(() => {
         if ($('ldr')) $('ldr').classList.add('hidden');
@@ -3132,11 +3013,11 @@ if (!window._fastSyncPatched) {
   };
 }
 
-// 3. Restore cached data + active tab in 0.1s on refresh
 window.addEventListener('DOMContentLoaded', () => {
   setTimeout(restoreLastTab, 120);
   setTimeout(restoreLastTab, 450);
 });
+
 if (location.search.includes('install=1')) {
   setTimeout(function() {
     if (window.deferredPrompt) {
