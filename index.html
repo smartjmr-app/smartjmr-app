@@ -76,8 +76,6 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
 .search-ico{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#94a3b8;font-size:14px;pointer-events:none}
 /* Hide bottom nav while login screen is visible */
 #loginScr:not(.hidden) ~ .bnav, #loginScr:not(.hidden) ~ #bNav {display:none!important}
-/* Hide legacy plain step bar so only modern pill stepper shows */
-#jMdl .tabs, #jMdl .step-tabs {display:none!important}
 
 /* Modern Colorful Status Filter Chips */
 .chip-row{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;scrollbar-width:none}
@@ -3025,7 +3023,8 @@ if (location.search.includes('install=1')) {
     }
   }, 1200);
 }
-// Clean up duplicate top stepper & attach colorful chips to #tabJmr
+
+// Modern Colorful Dashboard UI & Single Clean Pill Stepper
 function initModernDashboardUI() {
   const jmrTab = document.getElementById('tabJmr');
   if (jmrTab && !document.getElementById('modDashControls')) {
@@ -3060,10 +3059,20 @@ function initModernDashboardUI() {
     }
   }
 
-  // Hide legacy top step bar in JMR Entry modal so only modern pill stepper shows
-  const sb = document.getElementById('modernStepBar');
-  if (sb && sb.previousElementSibling && (sb.previousElementSibling.innerText || '').includes('1. Details')) {
-    sb.previousElementSibling.style.display = 'none';
+  const pg1 = document.getElementById('jPg1');
+  if (pg1 && pg1.parentNode && !document.getElementById('modernStepBar')) {
+    const sb = document.createElement('div');
+    sb.id = 'modernStepBar';
+    sb.className = 'step-bar';
+    sb.innerHTML =
+      buildTag('div', 'id="stP1" class="step-pill active" onclick="goPg(1)"', '1. Details') +
+      buildTag('div', 'id="stP2" class="step-pill" onclick="goPg(2)"', '2. Measure') +
+      buildTag('div', 'id="stP3" class="step-pill" onclick="goPg(3)"', '3. Sign');
+    const prevBar = pg1.previousElementSibling;
+    pg1.parentNode.insertBefore(sb, pg1);
+    if (prevBar && (prevBar.innerText || '').includes('1. Details')) {
+      prevBar.style.display = 'none';
+    }
   }
 }
 
