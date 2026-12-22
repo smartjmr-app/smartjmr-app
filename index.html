@@ -3025,7 +3025,7 @@ if (location.search.includes('install=1')) {
     }
   }, 1200);
 }
-// Modern Colorful Dashboard UI & Stepper attached to actual #tabJmr & #jMdl
+// Clean up duplicate top stepper & attach colorful chips to #tabJmr
 function initModernDashboardUI() {
   const jmrTab = document.getElementById('tabJmr');
   if (jmrTab && !document.getElementById('modDashControls')) {
@@ -3033,18 +3033,12 @@ function initModernDashboardUI() {
       (b.innerText || '').toLowerCase().includes('create new jmr')
     );
     const stSel = document.getElementById('fStatus') || jmrTab.querySelector('select');
-    const listEl = document.getElementById('jList');
 
     if (createBtn) {
       createBtn.style.cssText = 'width:100%;padding:12px 16px;font-size:14.5px;font-weight:800;border-radius:12px;background:linear-gradient(135deg,#1d4ed8 0%,#0f294a 100%);color:#fff;margin-bottom:10px;box-shadow:0 4px 12px rgba(29,78,216,.25)';
-    }
-
-    if (listEl && listEl.parentNode && !document.getElementById('liveJmrSearch')) {
-      const sWrap = document.createElement('div');
-      sWrap.className = 'search-wrap';
-      sWrap.innerHTML = buildTag('span', 'class="search-ico"', '🔍') +
-        buildTag('input', 'id="liveJmrSearch" type="search" placeholder="Search JMR No, Tower, Contractor..." oninput="filterJmrCards(this.value)"', '');
-      listEl.parentNode.insertBefore(sWrap, listEl);
+      if (createBtn.parentNode && createBtn.parentNode.classList.contains('row')) {
+        createBtn.parentNode.parentNode.insertBefore(createBtn, createBtn.parentNode);
+      }
     }
 
     const chipWrap = document.createElement('div');
@@ -3060,22 +3054,16 @@ function initModernDashboardUI() {
       buildTag('button', 'type="button" class="fchip' + (idx === 0 ? ' active' : '') + '" data-st="' + c.st + '" onclick="pickStatusChip(this,\'' + c.st + '\')"', c.lbl)
     ).join('');
 
-    if (listEl && listEl.parentNode) {
-      listEl.parentNode.insertBefore(chipWrap, listEl);
+    if (stSel && stSel.parentNode) {
+      stSel.parentNode.insertBefore(chipWrap, stSel);
+      stSel.style.display = 'none';
     }
-    if (stSel) stSel.style.display = 'none';
   }
 
-  const pg1 = document.getElementById('jPg1');
-  if (pg1 && pg1.parentNode && !document.getElementById('modernStepBar')) {
-    const sb = document.createElement('div');
-    sb.id = 'modernStepBar';
-    sb.className = 'step-bar';
-    sb.innerHTML =
-      buildTag('div', 'id="stP1" class="step-pill active" onclick="goPg(1)"', '1. Details') +
-      buildTag('div', 'id="stP2" class="step-pill" onclick="goPg(2)"', '2. Measure') +
-      buildTag('div', 'id="stP3" class="step-pill" onclick="goPg(3)"', '3. Sign');
-    pg1.parentNode.insertBefore(sb, pg1);
+  // Hide legacy top step bar in JMR Entry modal so only modern pill stepper shows
+  const sb = document.getElementById('modernStepBar');
+  if (sb && sb.previousElementSibling && (sb.previousElementSibling.innerText || '').includes('1. Details')) {
+    sb.previousElementSibling.style.display = 'none';
   }
 }
 
@@ -3126,7 +3114,6 @@ window.addEventListener('DOMContentLoaded', () => {
   setTimeout(initModernDashboardUI, 150);
   setTimeout(initModernDashboardUI, 600);
 });
-
 
 </script>
 </body>
