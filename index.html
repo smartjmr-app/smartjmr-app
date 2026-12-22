@@ -74,6 +74,24 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
 .search-wrap{position:relative;margin-bottom:10px}
 .search-wrap input{padding-left:36px;background:#fff;border-radius:12px;border:1.5px solid #e2e8f0;font-size:13.5px}
 .search-ico{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#94a3b8;font-size:14px;pointer-events:none}
+/* Hide bottom nav while login screen is visible */
+#loginScr:not(.hidden) ~ .bnav, #loginScr:not(.hidden) ~ #bNav {display:none!important}
+/* Hide legacy plain step bar so only modern pill stepper shows */
+#jMdl .tabs, #jMdl .step-tabs {display:none!important}
+
+/* Modern Colorful Status Filter Chips */
+.chip-row{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;scrollbar-width:none}
+.chip-row::-webkit-scrollbar{display:none}
+.fchip{border:1.5px solid #e2e8f0;background:#fff;color:#475569;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;transition:all .15s ease}
+.fchip.active[data-st="ALL"]{background:#0f294a;color:#fff;border-color:#0f294a;box-shadow:0 2px 8px rgba(15,41,74,.22)}
+.fchip.active[data-st="PENDING"]{background:#f59e0b;color:#fff;border-color:#f59e0b;box-shadow:0 2px 8px rgba(245,158,11,.28)}
+.fchip.active[data-st="APPROVED"]{background:#059669;color:#fff;border-color:#059669;box-shadow:0 2px 8px rgba(5,150,105,.28)}
+.fchip.active[data-st="RETURNED"]{background:#dc2626;color:#fff;border-color:#dc2626;box-shadow:0 2px 8px rgba(220,38,38,.28)}
+
+/* Active Signer Highlight & Expandable Pad */
+.sbox.active-role{background:#ffffff;border:2px solid #1d4ed8;box-shadow:0 6px 18px rgba(29,78,216,.12)}
+.sbox.collapsed-role{padding:8px 12px;background:#f8fafc;border:1px solid #e2e8f0;opacity:.85}
+canvas.pad.expanded{height:175px!important}
 </style>
 
 <link rel="manifest" href="./manifest.json">
@@ -1489,74 +1507,62 @@ function getCompressedSig(canvas) {
   return tmp.toDataURL('image/jpeg', 0.6);
 }
 
+// Smart Signature Pads: Compact default size + Expand toggle for manual signing
+function togglePadExpand(lvl, btn) {
+  const c = $('pad' + lvl);
+  if (!c) return;
+  const exp = c.classList.toggle('expanded');
+  if (btn) btn.innerText = exp ? '⤡ Shrink' : '⤢ Expand';
+  if (typeof initCanvasPad === 'function') initCanvasPad(lvl);
+}
+
 function setupPads() {
-  const roles = [
-    { n: 1, k: 'Prepared_By', l: '1. Prepared By (Mandatory)' },
-    { n: 2, k: 'Verified_By', l: '2. Verified By (Optional)' },
-    { n: 3, k: 'Approved_By', l: '3. Approved By (Final)' }
-  ];
-  $('sigPads').innerHTML = roles.map(r => {
-    const ok = canSign(r.k);
-    const top = ok
-      ? '<div><button type="button" onclick="autoSignPad(' + r.n + ',\'' + r.k + '\')" ' +
-        'style="font-size:10px;padding:2px 6px;margin-right:4px;background:#dbeafe;' +
-        'color:#1e3a8a;border:1px solid #93c5fd;border-radius:4px;font-weight:700">' +
-        'Auto-Sign</button>' +
-        '<button type="button" onclick="clrPad(' + r.n + ')" ' +
-        'style="font-size:10px;padding:2px 6px">Clear</button></div>'
-      : '<span style="font-size:10px">Locked</span>';
-    const body = (sigs[r.n] && !ok)
-      ? '<img src="' + sigs[r.n] + '" class="simg">'
-      : '<canvas id="pad' + r.n + '" class="pad"></canvas>';
-    return '<div class="sbox ' + (ok ? '' : 'lck') + '">' +
-      '<div class="row" style="margin-bottom:4px"><b style="font-size:11px">' +
-      r.l + '</b>' + top + '</div>' + body + '</div>';
+  const curStatus = String($('jStBdg') ? $('jStBdg').innerText : 'Draft').trim();
+  const isApproved = (curStatus === 'Approved');
+  const levels = new Array(
+    { lvl: 1, role: 'Prepared_By', title: '1. Prepared By (Mandatory)' },
+    { lvl: 2, role: 'Verified_By', title: '2. Verified By (Optional)' },
+    { lvl: 3, role: 'Approved_By', title: '3. Approved By (Final)' }
+  );
+
+  $('sigPads').innerHTML = levels.map(item => {
+    const allowed = (typeof canSign === 'function') ? canSign(item.role) : true;
+    const hasSig = Boolean(sigs[item.lvl]);
+
+    if (!isApproved && !allowed && !hasSig) {
+      return buildTag('div', 'class="sbox collapsed-role"',
+        buildTag('div', 'class="row"',
+          buildTag('span', 'style="font-size:12px;font-weight:700;color:#64748b"', item.title) +
+          buildTag('span', 'class="bdg" style="background:#e2e8f0;color:#475569"', '🔒 Locked')
+        )
+      );
+    }
+
+    const boxCls = allowed && !isApproved ? 'sbox active-role' : 'sbox';
+    const tools = allowed && !isApproved
+      ? buildTag('div', 'style="display:flex;gap:5px"',
+          buildTag('button', 'type="button" class="btn bout bsm" style="padding:3px 8px;font-size:11px" onclick="togglePadExpand(' + item.lvl + ',this)"', '⤢ Expand') +
+          buildTag('button', 'type="button" class="btn bout bsm" style="padding:3px 8px;font-size:11px" onclick="autoSign(' + item.lvl + ')"', 'Auto-Sign') +
+          buildTag('button', 'type="button" class="btn bout bsm" style="padding:3px 8px;font-size:11px" onclick="clrPad(' + item.lvl + ')"', 'Clear')
+        )
+      : buildTag('span', 'class="bdg bdg-g"', hasSig ? '✓ Signed' : 'Locked');
+
+    const padArea = hasSig
+      ? buildTag('img', 'src="' + sigs[item.lvl] + '" class="simg"', '')
+      : buildTag('canvas', 'id="pad' + item.lvl + '" class="pad"', '');
+
+    return buildTag('div', 'class="' + boxCls + '"',
+      buildTag('div', 'class="row" style="margin-bottom:6px"',
+        buildTag('b', 'style="font-size:12.5px;color:#0f294a"', item.title) + tools
+      ) + padArea
+    );
   }).join('');
 
-  roles.forEach(r => {
-    const c = $('pad' + r.n);
-    if (!c) return;
-    c.width = c.offsetWidth || 280;
-    c.height = 95;
-    const ctx = c.getContext('2d');
-    ctx.lineWidth = 2;
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = '#1e3a8a';
-    if (sigs[r.n]) {
-      const img = new Image();
-      img.onload = () => ctx.drawImage(img, 0, 0, c.width, c.height);
-      img.src = sigs[r.n];
+  levels.forEach(item => {
+    const allowed = (typeof canSign === 'function') ? canSign(item.role) : true;
+    if (allowed && !sigs[item.lvl] && $('pad' + item.lvl)) {
+      initCanvasPad(item.lvl);
     }
-    if (!canSign(r.k)) return;
-    let dr = false;
-    const pos = e => {
-      const rc = c.getBoundingClientRect();
-      const t = e.touches ? e.touches[0] : e;
-      return { x: t.clientX - rc.left, y: t.clientY - rc.top };
-    };
-    c.addEventListener('pointerdown', e => {
-      dr = true;
-      ctx.lineWidth = 2;
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = '#1e3a8a';
-      ctx.setLineDash([]);
-      const p = pos(e);
-      ctx.beginPath();
-      ctx.moveTo(p.x, p.y);
-    });
-    c.addEventListener('pointermove', e => {
-      if (!dr) return;
-      const p = pos(e);
-      ctx.lineTo(p.x, p.y);
-      ctx.stroke();
-    });
-    const endDraw = () => {
-      if (!dr) return;
-      dr = false;
-      sigs[r.n] = getCompressedSig(c);
-    };
-    c.addEventListener('pointerup', endDraw);
-    c.addEventListener('pointerleave', endDraw);
   });
 }
 
@@ -3068,6 +3074,78 @@ if (typeof goPg === 'function' && !goPg._stepPatched) {
   };
   goPg._stepPatched = true;
 }
+
+// Modern Colorful Dashboard Filter Bar (Preserving Date, Project & Tower Filters)
+function initModernDashboardUI() {
+  const jmrTab = document.getElementById('jmrTab');
+  if (!jmrTab || document.getElementById('modDashControls')) return;
+
+  const createBtn = Array.from(jmrTab.querySelectorAll('button')).find(b =>
+    (b.innerText || '').toLowerCase().includes('create new jmr')
+  );
+  const stSel = jmrTab.querySelector('select');
+  const dateInp = jmrTab.querySelector('input[type="date"]');
+  const allSels = Array.from(jmrTab.querySelectorAll('select'));
+
+  // Style Create New JMR as full-width hero CTA
+  if (createBtn) {
+    createBtn.style.cssText = 'width:100%;padding:12px 16px;font-size:14.5px;font-weight:800;border-radius:12px;background:linear-gradient(135deg,#1d4ed8 0%,#0f294a 100%);color:#fff;margin-bottom:10px;box-shadow:0 4px 12px rgba(29,78,216,.25)';
+  }
+
+  // Create colorful status pill chips row
+  const chipWrap = document.createElement('div');
+  chipWrap.id = 'modDashControls';
+  chipWrap.className = 'chip-row';
+  const chips = new Array(
+    { st: 'ALL', lbl: 'All JMRs' },
+    { st: 'PENDING', lbl: 'Pending' },
+    { st: 'APPROVED', lbl: 'Approved' },
+    { st: 'RETURNED', lbl: 'Returned' }
+  );
+  chipWrap.innerHTML = chips.map((c, idx) =>
+    buildTag('button', 'type="button" class="fchip' + (idx === 0 ? ' active' : '') + '" data-st="' + c.st + '" onclick="pickStatusChip(this,\'' + c.st + '\')"', c.lbl)
+  ).join('');
+
+  const searchBox = document.getElementById('liveJmrSearch');
+  const anchorEl = (searchBox && searchBox.parentNode) ? searchBox.parentNode : (document.getElementById('jList') || jmrTab.lastElementChild);
+  if (anchorEl && anchorEl.parentNode) {
+    anchorEl.parentNode.insertBefore(chipWrap, anchorEl.nextSibling);
+  }
+
+  // Hide redundant status dropdown while keeping Project, Tower & Date filters clean
+  if (stSel) stSel.style.display = 'none';
+  if (dateInp) {
+    dateInp.style.cssText = 'padding:8px 10px;font-size:12.5px;border-radius:10px;border:1.5px solid #cbd5e1;background:#fff';
+  }
+  allSels.slice(1).forEach(s => {
+    s.style.cssText = 'padding:8px 10px;font-size:12.5px;border-radius:10px;border:1.5px solid #cbd5e1;background:#fff';
+  });
+}
+
+function pickStatusChip(btn, stKey) {
+  document.querySelectorAll('.fchip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  const jmrTab = document.getElementById('jmrTab');
+  const stSel = jmrTab ? jmrTab.querySelector('select') : null;
+  if (stSel) {
+    const match = Array.from(stSel.options).find(o => {
+      const v = (o.value + ' ' + o.text).toUpperCase();
+      if (stKey === 'ALL') return o.value === '' || v.includes('ALL');
+      if (stKey === 'PENDING') return v.includes('PENDING');
+      if (stKey === 'APPROVED') return v.includes('APPROVED');
+      if (stKey === 'RETURNED') return v.includes('RETURNED');
+      return false;
+    });
+    if (match) {
+      stSel.value = match.value;
+      stSel.dispatchEvent(new Event('change'));
+    }
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  setTimeout(initModernDashboardUI, 120);
+});
 
 </script>
 </body>
