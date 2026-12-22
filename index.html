@@ -1513,7 +1513,7 @@ function togglePadExpand(lvl, btn) {
   if (!c) return;
   const exp = c.classList.toggle('expanded');
   if (btn) btn.innerText = exp ? '⤡ Shrink' : '⤢ Expand';
-  if (typeof initCanvasPad === 'function') initCanvasPad(lvl);
+  if (typeof bindPad === 'function') bindPad(lvl);
 }
 
 function setupPads() {
@@ -1561,7 +1561,7 @@ function setupPads() {
   levels.forEach(item => {
     const allowed = (typeof canSign === 'function') ? canSign(item.role) : true;
     if (allowed && !sigs[item.lvl] && $('pad' + item.lvl)) {
-      initCanvasPad(item.lvl);
+      if (typeof bindPad === 'function') bindPad(item.lvl);
     }
   });
 }
@@ -3077,7 +3077,7 @@ if (typeof goPg === 'function' && !goPg._stepPatched) {
 
 // Modern Colorful Dashboard Filter Bar (Preserving Date, Project & Tower Filters)
 function initModernDashboardUI() {
-  const jmrTab = document.getElementById('jmrTab');
+  const jmrTab = document.getElementById('tabJmr');
   if (!jmrTab || document.getElementById('modDashControls')) return;
 
   const createBtn = Array.from(jmrTab.querySelectorAll('button')).find(b =>
