@@ -552,19 +552,22 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
         </div>
       </div>
 
-      <div id="jPg3" class="hidden">
+              <div id="jPg3" class="hidden">
         <div id="sigPads"></div>
-        <button id="btnCorrResub" type="button" class="btn hidden" style="margin-bottom:8px" onclick="resubmitCorrected()">✓ Mark as Corrected & Resubmit</button>
-        <div class="g2" style="margin-top:6px">
-          <button type="button" class="btn bout" onclick="goPg(2)">← Prev</button>
-          <button type="button" class="btn bgrn" onclick="saveJMR()">Save & Update</button>
+        <div id="corrActionRow" class="g2 hidden" style="margin-bottom:8px">
+          <button type="button" class="btn bgrn bsm" style="width:100%" onclick="resubmitCorrected('Correction Done')">✓ Correction Done</button>
+          <button type="button" class="btn bsm" style="width:100%;background:#0284c7" onclick="resubmitCorrected('Correction Item Removed')">✓ Correction Item Removed</button>
         </div>
         <div class="g2" style="margin-top:6px">
-          <button type="button" class="btn bamb bsm" style="width:100%" onclick="retJMR()">↺ Return for Correction</button>
+          <button type="button" class="btn bout" onclick="goPg(2)">← Prev</button>
+          <button id="btnMainSave" type="button" class="btn bgrn" onclick="saveJMR()">Save & Update</button>
+        </div>
+        <div class="g2" style="margin-top:6px">
+          <button id="btnRetJMR" type="button" class="btn bamb bsm" style="width:100%" onclick="retJMR()">↺ Return for Correction</button>
           <button type="button" class="btn bdrk bsm" style="width:100%" onclick="prtPDF()">🖨️ A4 PDF</button>
         </div>
       </div>
-    </div>
+  </div>
   </div>
 
   <div id="nMdl" class="mdl hidden">
@@ -966,7 +969,11 @@ function openJMR(id = '') {
     $('jDraw').value = h.Drawing_Ref || '';
     $('retBanner').classList.toggle('hidden', h.Status !== 'Returned_Correction');
     $('retBanner').innerText = '⚠ Returned for Correction: ' + (h.Correction_Remarks || '');
-    $('btnCorrResub').classList.toggle('hidden', h.Status !== 'Returned_Correction');
+        const isPrepUser = canSign('Prepared_By');
+    const isRetSt = (h.Status === 'Returned_Correction');
+    if ($('corrActionRow')) $('corrActionRow').classList.toggle('hidden', !(isRetSt && isPrepUser));
+    if ($('btnMainSave')) $('btnMainSave').classList.toggle('hidden', isRetSt && isPrepUser);
+    if ($('btnRetJMR')) $('btnRetJMR').classList.toggle('hidden', isRetSt && isPrepUser);
     $('mEntryBox').classList.toggle('hidden', h.Status === 'Approved');
      sigs = {
    1: h.Sign_1_Prepared_By || '',
@@ -986,7 +993,9 @@ sitePhotoData = h.Site_Photo || ''; renderSitePhoto();
     $('jPrep').value = uRecs[0].User_Name;
     $('jDraw').value = '';
     $('retBanner').classList.add('hidden');
-    $('btnCorrResub').classList.add('hidden');
+        if ($('corrActionRow')) $('corrActionRow').classList.add('hidden');
+    if ($('btnMainSave')) $('btnMainSave').classList.remove('hidden');
+    if ($('btnRetJMR')) $('btnRetJMR').classList.remove('hidden');
     $('mEntryBox').classList.remove('hidden');
     onJProj();
     genNo();
@@ -1573,8 +1582,10 @@ function clrPad(n) {
   }
   sigs[n] = '';
 }
+
 let corrRemarks = '';
 let wasApproved = false;
+let pendingResTag = '';
 
 async function saveJMR(ov = null) {
   if (!sigs[1] && !ov) {
@@ -1592,14 +1603,11 @@ async function saveJMR(ov = null) {
   const projObj = (DB.projects || []).find(p =>
     String(p.Project_Name || '').trim() === String($('jProj').value || '').trim()
   );
-  const prevStatus = String($('jStBdg') ? $('jStBdg').innerText : '').trim();
-  let resTag = '';
-  if (!ov && prevStatus === 'Returned_Correction') {
-    const pick = prompt('Select Resolution Type:\nType 1 for: Correction Done\nType 2 for: Correction Item Removed', '1');
-    if (pick === null) return;
-    resTag = String(pick).trim() === '2' ? 'Correction Item Removed' : 'Correction Done';
-  }
   const now = new Date().toLocaleString();
+  const finalRemarks = (ov === 'Returned_Correction' || ov === 'Cancelled')
+    ? corrRemarks
+    : (pendingResTag ? ('[RES:' + pendingResTag + ']') : '');
+
   const header = {
     JMR_ID: $('jId').value,
     Project_ID: projObj ? projObj.Project_ID : '',
@@ -1614,7 +1622,7 @@ async function saveJMR(ov = null) {
     Prepared_By: $('jPrep').value,
     Prepared_Email: uMail,
     Status: st,
-        Correction_Remarks: (ov === 'Returned_Correction' || ov === 'Cancelled') ? corrRemarks : (resTag ? ('[RES:' + resTag + ']') : ''),
+    Correction_Remarks: finalRemarks,
     Site_Photo: typeof sitePhotoData !== 'undefined' ? sitePhotoData : '',
     Sign_1_Prepared_By: sigs[1] || '',
     Date_1: sigs[1] ? now : '',
@@ -1624,12 +1632,11 @@ async function saveJMR(ov = null) {
     Date_3: sigs[3] ? now : ''
   };
 
-  // Instant local UI update for zero-lag user experience
   if (DB && Array.isArray(DB.jmrHeaders)) {
     const idx = DB.jmrHeaders.findIndex(h => h.JMR_ID === header.JMR_ID);
     if (idx >= 0) DB.jmrHeaders[idx] = Object.assign({}, DB.jmrHeaders[idx], header);
     else DB.jmrHeaders.unshift(header);
-    if (typeof renderList === 'function') renderList();
+    if (typeof renderJMR === 'function') renderJMR();
   }
 
   $('ldr').classList.remove('hidden');
@@ -1649,8 +1656,8 @@ async function saveJMR(ov = null) {
       return alert(res.message || 'Could not save JMR. Please try again.');
     }
     corrRemarks = '';
+    pendingResTag = '';
     cls('jMdl');
-    // Non-blocking background sync so user does not wait
     if (typeof syncData === 'function') syncData(false);
   } catch (e) {
     $('ldr').classList.add('hidden');
@@ -1672,8 +1679,12 @@ async function voidAndReissue() {
   alert('Old JMR marked Cancelled. Starting replacement: ' + oldNo + ' (Rev-' + String(nextRev).padStart(2, '0') + ')');
 }
 
-function resubmitCorrected() {
-  saveJMR('Pending Verified By');
+function resubmitCorrected(tagLabel) {
+  if (!sigs[1]) {
+    return alert('Level 1 (Prepared By) signature is mandatory before re-submitting!');
+  }
+  pendingResTag = tagLabel || 'Correction Done';
+  saveJMR('Pending Verified By (Optional)');
 }
 
 function retJMR() {
@@ -1684,10 +1695,10 @@ function retJMR() {
       $('jRev').value = (+$('jRev').value || 0) + 1;
       wasApproved = false;
     }
-    // Clear all existing signatures on return
     sigs = { 1: '', 2: '', 3: '' };
     if (typeof setupPads === 'function') setupPads();
     corrRemarks = r.trim();
+    pendingResTag = '';
     saveJMR('Returned_Correction');
   }
 }
@@ -1833,10 +1844,9 @@ function buildSingleJMRHtml(j, jItems) {
     return buildTag('div', 'style="min-width:0;text-align:center"', img + '<hr style="margin:4px 0">' + sigLabels[idx]);
   }).join('');
   const sigGrid = buildTag('div', 'style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:22px;text-align:center;font-size:12px"', sigBoxes);
-    const pdfFooter = '<div style="position:fixed;bottom:4px;left:8px;font-size:9px;color:#64748b">• SmartJMR by ScaleAxis</div>';
-
-  return hdrBox + tbl + sumTbl + attNote + sigGrid + pdfFooter;
-}
+      const pdfFooter = buildTag('div', 'style="font-size:9px;color:#64748b;text-align:left;padding-top:12px"', '• SmartJMR by ScaleAxis');
+  const mainBody = buildTag('div', '', hdrBox + tbl + sumTbl + attNote + sigGrid);
+  return buildTag('div', 'style="min-height:266mm;display:flex;flex-direction:column;justify-content:space-between"', mainBody + pdfFooter);
 
 function prtPDF() {
   const curJ = {
