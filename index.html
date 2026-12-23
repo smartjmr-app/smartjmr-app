@@ -1679,7 +1679,7 @@ function buildSummaryRows(list) {
 }
 
 function buildSingleJMRHtml(j, jItems) {
-  const logoSvg = '<svg width="46" height="46" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  const logoSvg = `<svg width="46" height="46" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <linearGradient id="clipGrad" x1="14" y1="12" x2="48" y2="54" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#60C5F8"/>
@@ -1721,7 +1721,7 @@ function buildSingleJMRHtml(j, jItems) {
   </g>
 </svg>
 
-';
+`;
   const revNo = +j.Revision_No || 0;
   const revTxt = revNo > 0 ? ' (Rev-' + String(revNo).padStart(2, '0') + ')' : '';
   const clientName = getPureClientName(j.Project_Name);
@@ -2305,7 +2305,6 @@ function renderHOAdminCard() {
     (String(u.Is_Company_Admin || '').trim().toLowerCase() === 'yes' || String(u.Role || '').trim() === 'Admin_Only') &&
     String(u.Status || 'active').trim().toLowerCase() === 'active'
   );
-  let hoCard = $('hoAdminBox');
   let hoCard = $('hoAdminBox');
   if (!hoCard) {
     hoCard = document.createElement('div'); hoCard.id = 'hoAdminBox'; hoCard.className = 'card';
