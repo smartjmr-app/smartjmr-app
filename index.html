@@ -175,31 +175,32 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
   <div id="ldr" class="ldr hidden">⏳ Syncing...</div>
   <section id="loginScr">
     <div class="login-hero">
-  <svg viewBox="0 0 480 300" preserveAspectRatio="xMidYMax slice" fill="none" xmlns="http://www.w3.org/2000/svg"
+  <svg viewBox="0 0 480 320" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg"
        aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;">
     <defs>
       <linearGradient id="loginTowerFade" x1="0" y1="0" x2="480" y2="0" gradientUnits="userSpaceOnUse">
         <stop offset="0%" stop-color="#fff" stop-opacity="0"/>
-        <stop offset="42%" stop-color="#fff" stop-opacity="0.2"/>
+        <stop offset="28%" stop-color="#fff" stop-opacity="0.45"/>
         <stop offset="100%" stop-color="#fff" stop-opacity="1"/>
       </linearGradient>
-      <mask id="loginTowerMask" maskUnits="userSpaceOnUse" x="0" y="0" width="480" height="300">
-        <rect width="480" height="300" fill="url(#loginTowerFade)"/>
+      <mask id="loginTowerMask" maskUnits="userSpaceOnUse" x="0" y="0" width="480" height="320">
+        <rect width="480" height="320" fill="url(#loginTowerFade)"/>
       </mask>
     </defs>
-    <g mask="url(#loginTowerMask)" opacity="0.12" stroke="#bfdbfe" stroke-width="1">
-      <path d="M205 300V112L326 32L470 92V300"/>
-      <path d="M205 112L326 92L470 150"/>
-      <path d="M205 152L326 132L470 188"/>
-      <path d="M205 192L326 172L470 226"/>
-      <path d="M205 232L326 212L470 264"/>
-      <path d="M205 272L326 252L470 300"/>
-      <path d="M235 92V300M266 72V300M296 52V300M356 44V300M386 57V300M416 69V300M444 82V300"/>
+    <g mask="url(#loginTowerMask)" opacity="0.22" stroke="#bfdbfe" stroke-width="1">
+      <path d="M132 320V118L282 26L468 94V320"/>
+      <path d="M132 118L282 94L468 160"/>
+      <path d="M132 158L282 134L468 200"/>
+      <path d="M132 198L282 174L468 240"/>
+      <path d="M132 238L282 214L468 280"/>
+      <path d="M132 278L282 254L468 320"/>
+      <path d="M168 112V320M204 90V320M240 68V320M282 26V320"/>
+      <path d="M319 39V320M356 52V320M393 66V320M430 80V320"/>
     </g>
   </svg>
 
   <div style="position:relative;z-index:1;">
-    <svg width="82" height="82" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"
+    <svg width="84" height="84" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"
          style="display:block;margin:0 auto 10px;overflow:visible;">
       <defs>
         <linearGradient id="loginClipGrad" x1="14" y1="12" x2="48" y2="54" gradientUnits="userSpaceOnUse">
@@ -658,6 +659,7 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
             <button type="button" class="btn bgrn bsm" style="width:100%" onclick="addRow(false)">✓ Save Item</button>
             <button type="button" class="btn bout bsm" style="width:100%" onclick="addRow(true)">+ Add New Item</button>
           </div>
+        </div>
         <div style="background:#f8fafc;border:1.5px dashed #94a3b8;padding:10px;border-radius:12px;margin-bottom:10px">
           <label style="font-size:11.5px;font-weight:700;color:#0f294a">📷 Site Proof Photo (Optional):</label>
           <input type="file" id="jPhotoInp" accept="image/*" capture="environment" onchange="handleSitePhoto(this)" style="font-size:12px;margin-top:4px;padding:6px" />
