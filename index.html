@@ -24,7 +24,7 @@ if ('serviceWorker' in navigator) {
 *{box-sizing:border-box;margin:0;padding:0;font-family:'Inter',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
 html,body{max-width:100%;overflow-x:hidden;background:#cbd5e1;color:var(--text);line-height:1.45}
 body{display:flex;justify-content:center;min-height:100vh}
-.app{width:100%;max-width:500px;background:var(--bg);min-height:100vh;padding-bottom:84px;position:relative;overflow-x:hidden;box-shadow:0 0 40px rgba(15,23,42,.12)}
+.app{width:100%;max-width:480px;margin:0 auto;background:var(--bg);min-height:100vh;padding-bottom:84px;position:relative;overflow-x:hidden;box-shadow:0 0 40px rgba(15,23,42,.12)}
 .hdr{background:linear-gradient(135deg,#0b1f3a 0%,#1e3a8a 100%);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:30;box-shadow:0 4px 14px rgba(15,41,74,.18)}
 .hbtn{position:relative;background:rgba(255,255,255,.14);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.16);color:#fff;width:36px;height:36px;border-radius:10px;cursor:pointer;margin-left:6px;display:inline-flex;align-items:center;justify-content:center;transition:all .15s ease}
 .hbtn:active{transform:scale(.94);background:rgba(255,255,255,.25)}
@@ -99,35 +99,20 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
   #topHdr{flex-wrap:wrap;gap:6px;padding:10px 12px}
   .row{flex-wrap:wrap;gap:6px}
 }
-#appRoot:has(#loginScr:not(.hidden)){max-width:none;box-shadow:none}
-#loginScr{min-height:100vh;display:flex;flex-direction:column;background:#fff}
-.login-hero{position:relative;isolation:isolate;overflow:hidden;min-height:clamp(390px,63vh,500px);padding:52px 20px 72px;color:#fff;text-align:center;background:linear-gradient(165deg,#0b1f3a 0%,#132e59 48%,#1e3a8a 100%)}
-.login-buildings{position:absolute;inset:0;width:100%;height:100%;opacity:.2;pointer-events:none;z-index:-1}
-.login-brand-icon{display:block;width:136px;height:136px;margin:0 auto;border:1px solid rgba(147,197,253,.25);border-radius:32px;box-shadow:0 14px 34px rgba(0,0,0,.25);object-fit:cover}
-.login-brand-title{margin-top:48px;font-size:clamp(38px,5vw,56px);font-weight:850;letter-spacing:-1.8px;line-height:1.05}
-.login-brand-byline{margin-top:10px;color:#cbd5e1;font-size:clamp(19px,2.5vw,28px);font-weight:600}
-.login-panel{position:relative;flex:1;margin-top:-42px;padding:62px 24px 28px;border-radius:54px 54px 0 0;background:#fff;box-shadow:0 -10px 34px rgba(15,23,42,.13)}
-.login-panel-inner{width:min(100%,1000px);margin:0 auto}
-.login-panel-title{text-align:center;margin-bottom:42px}
-.login-panel-title h2{font-size:clamp(30px,4vw,44px);font-weight:850;letter-spacing:-.6px;color:#0f294a}
-.login-panel-title p{font-size:clamp(16px,2.2vw,25px);color:#64748b;margin-top:6px}
-.login-panel label{font-size:16px}
-.login-panel input{padding:14px 16px;border-radius:15px;font-size:17px}
-.login-signin{background:#0f294a;margin-top:6px;padding:15px;font-size:17px}
-.login-links{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:16px;font-size:14px}
+#appRoot:has(#loginScr:not(.hidden)){padding-bottom:0;box-shadow:none}
+#loginScr{width:100%;max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;background:#fff}
+.login-hero{position:relative;overflow:hidden;text-align:center;padding:48px 20px 56px;color:#fff;background:linear-gradient(165deg,#082348 0%,#0d356b 55%,#13488e 100%)}
+.login-panel{position:relative;z-index:2;margin-top:-24px;flex:1;border-radius:24px 24px 0 0;background:#fff;padding:28px 22px 24px;box-shadow:0 -10px 30px rgba(15,23,42,.15);display:flex;flex-direction:column;justify-content:space-between}
+.login-panel-inner{width:100%;margin:0 auto}
+.login-panel-title{text-align:center;margin-bottom:20px}
+.login-panel-title h2{font-size:21px;font-weight:800;color:#0f294a}
+.login-panel-title p{font-size:12.5px;color:#64748b;margin-top:2px}
+.login-panel label{font-size:13px}
+.login-panel input{padding:11px 12px;font-size:14px}
+.login-signin{background:#0f294a;margin-top:6px;padding:13px;font-size:15px}
+.login-links{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:16px;font-size:12.5px}
 .login-links a{font-weight:700;text-decoration:none}
-.login-footer{text-align:center;font-size:12px;color:#94a3b8;padding-top:18px;margin-top:28px;border-top:1px solid #f1f5f9}
-@media(max-width:600px){
-  .login-hero{min-height:410px;padding:38px 18px 66px}
-  .login-brand-icon{width:120px;height:120px;border-radius:28px}
-  .login-brand-title{margin-top:36px}
-  .login-panel{padding:46px 22px 24px;border-radius:36px 36px 0 0}
-  .login-panel-title{margin-bottom:28px}
-  .login-panel label{font-size:13px}
-  .login-panel input{padding:11px 12px;font-size:14px}
-  .login-signin{padding:13px;font-size:15px}
-  .login-links{font-size:12.5px}
-}
+.login-footer{text-align:center;font-size:11px;color:#94a3b8;padding-top:18px;border-top:1px solid #f1f5f9}
 </style>
 </head>
 <body oncontextmenu="return false">
@@ -190,22 +175,73 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
   <div id="ldr" class="ldr hidden">⏳ Syncing...</div>
   <section id="loginScr">
     <div class="login-hero">
-      <svg class="login-buildings" viewBox="0 0 1000 500" fill="none" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M610 500V145L760 85V500M760 85L920 145V500" stroke="#93c5fd" stroke-width="3"/>
-        <path d="M610 205L760 150L920 210M610 270L760 215L920 275M610 335L760 280L920 340M610 400L760 345L920 405" stroke="#93c5fd" stroke-width="2"/>
-        <path d="M680 115V500M835 115V500" stroke="#93c5fd" stroke-width="2"/>
-        <path d="M80 500V290L260 230V500M260 230L405 285V500" stroke="#93c5fd" stroke-width="3"/>
-        <path d="M80 350L260 292L405 350M80 415L260 360L405 415" stroke="#93c5fd" stroke-width="2"/>
-        <path d="M180 255V500M335 260V500" stroke="#93c5fd" stroke-width="2"/>
-      </svg>
+  <svg viewBox="0 0 480 300" preserveAspectRatio="xMidYMax slice" fill="none" xmlns="http://www.w3.org/2000/svg"
+       aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;">
+    <defs>
+      <linearGradient id="loginTowerFade" x1="0" y1="0" x2="480" y2="0" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#fff" stop-opacity="0"/>
+        <stop offset="42%" stop-color="#fff" stop-opacity="0.2"/>
+        <stop offset="100%" stop-color="#fff" stop-opacity="1"/>
+      </linearGradient>
+      <mask id="loginTowerMask" maskUnits="userSpaceOnUse" x="0" y="0" width="480" height="300">
+        <rect width="480" height="300" fill="url(#loginTowerFade)"/>
+      </mask>
+    </defs>
+    <g mask="url(#loginTowerMask)" opacity="0.12" stroke="#bfdbfe" stroke-width="1">
+      <path d="M205 300V112L326 32L470 92V300"/>
+      <path d="M205 112L326 92L470 150"/>
+      <path d="M205 152L326 132L470 188"/>
+      <path d="M205 192L326 172L470 226"/>
+      <path d="M205 232L326 212L470 264"/>
+      <path d="M205 272L326 252L470 300"/>
+      <path d="M235 92V300M266 72V300M296 52V300M356 44V300M386 57V300M416 69V300M444 82V300"/>
+    </g>
+  </svg>
 
-      <img src="./icon-192.png" alt="SmartJMR" style="width:68px;height:68px;border-radius:16px;object-fit:cover" />
-      <h1 style="font-size:26px;font-weight:800;margin-top:12px;letter-spacing:-.3px">SmartJMR</h1>
-      <p style="font-size:13px;color:#cbd5e1;font-weight:500">by ScaleAxis</p>
-      <img class="login-brand-icon" src="./icon-192.png" alt="SmartJMR clipboard and construction tool logo">
-      <h1 class="login-brand-title">SmartJMR</h1>
-      <p class="login-brand-byline">by ScaleAxis</p>
-    </div>
+  <div style="position:relative;z-index:1;">
+    <svg width="82" height="82" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"
+         style="display:block;margin:0 auto 10px;overflow:visible;">
+      <defs>
+        <linearGradient id="loginClipGrad" x1="14" y1="12" x2="48" y2="54" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#60C5F8"/>
+          <stop offset="55%" stop-color="#3898EC"/>
+          <stop offset="100%" stop-color="#2563EB"/>
+        </linearGradient>
+        <linearGradient id="loginSilverGrad" x1="20" y1="8" x2="54" y2="54" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#F1F5F9"/>
+          <stop offset="100%" stop-color="#CBD5E1"/>
+        </linearGradient>
+      </defs>
+
+      <path d="M23 15H18C15.8 15 14 16.8 14 19V48C14 50.2 15.8 52 18 52H39C41.2 52 43 50.2 43 48V44"
+            stroke="url(#loginClipGrad)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M36 15H39C41.2 15 43 16.8 43 19V24"
+            stroke="url(#loginClipGrad)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+
+      <path d="M23 16V13.2C23 12.1 23.9 11.2 25 11.2H26.8C27 9.4 28.4 8 30.2 8C32 8 33.4 9.4 33.6 11.2H35.4C36.5 11.2 37.4 12.1 37.4 13.2V16H23Z"
+            fill="url(#loginSilverGrad)"/>
+      <circle cx="30.2" cy="11.2" r="1.3" fill="#0B2E5E"/>
+
+      <rect x="19.5" y="23.5" width="13.5" height="2.8" rx="1.4" fill="#BAE6FD"/>
+      <rect x="19.5" y="28.5" width="13.5" height="2.8" rx="1.4" fill="#BAE6FD"/>
+      <rect x="19.5" y="33.5" width="9" height="2.8" rx="1.4" fill="#BAE6FD"/>
+
+      <g transform="translate(40, 38) rotate(45)">
+        <rect x="-2.4" y="-16" width="4.8" height="33" rx="0.8" fill="url(#loginSilverGrad)"/>
+        <path d="M-2.4 -6H-0.6M-2.4 -2.5H-1M-2.4 1H-0.6M-2.4 4.5H-1M-2.4 8H-0.6M-2.4 11.5H-1"
+              stroke="#0B2E5E" stroke-width="0.95" stroke-linecap="round"/>
+        <path d="M-2.4 -16H-10.5L-6.8 -11.5H-2.4V-16Z" fill="url(#loginSilverGrad)"/>
+        <path d="M2.4 -16H7.5L4.8 -12.5H2.4V-16Z" fill="url(#loginSilverGrad)"/>
+        <rect x="-3.2" y="-9.5" width="6.4" height="5.2" rx="0.8" fill="#E2E8F0"/>
+        <path d="M-3.2 -9H-10.5L-6.8 -4.8H-3.2V-9Z" fill="#E2E8F0"/>
+        <path d="M3.2 -9H7.5L4.8 -5.8H3.2V-9Z" fill="#E2E8F0"/>
+      </g>
+    </svg>
+
+    <h1 style="margin:0;font-size:30px;font-weight:700;letter-spacing:-0.4px;color:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">SmartJMR</h1>
+    <p style="margin:3px 0 0;font-size:14px;color:#cbd5e1;font-weight:400;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">by ScaleAxis</p>
+  </div>
+</div>
 
     <div class="login-panel">
       <div class="login-panel-inner">
