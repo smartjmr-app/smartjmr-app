@@ -99,6 +99,35 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
   #topHdr{flex-wrap:wrap;gap:6px;padding:10px 12px}
   .row{flex-wrap:wrap;gap:6px}
 }
+#appRoot:has(#loginScr:not(.hidden)){max-width:none;box-shadow:none}
+#loginScr{min-height:100vh;display:flex;flex-direction:column;background:#fff}
+.login-hero{position:relative;isolation:isolate;overflow:hidden;min-height:clamp(390px,63vh,500px);padding:52px 20px 72px;color:#fff;text-align:center;background:linear-gradient(165deg,#0b1f3a 0%,#132e59 48%,#1e3a8a 100%)}
+.login-buildings{position:absolute;inset:0;width:100%;height:100%;opacity:.2;pointer-events:none;z-index:-1}
+.login-brand-icon{display:block;width:136px;height:136px;margin:0 auto;border:1px solid rgba(147,197,253,.25);border-radius:32px;box-shadow:0 14px 34px rgba(0,0,0,.25);object-fit:cover}
+.login-brand-title{margin-top:48px;font-size:clamp(38px,5vw,56px);font-weight:850;letter-spacing:-1.8px;line-height:1.05}
+.login-brand-byline{margin-top:10px;color:#cbd5e1;font-size:clamp(19px,2.5vw,28px);font-weight:600}
+.login-panel{position:relative;flex:1;margin-top:-42px;padding:62px 24px 28px;border-radius:54px 54px 0 0;background:#fff;box-shadow:0 -10px 34px rgba(15,23,42,.13)}
+.login-panel-inner{width:min(100%,1000px);margin:0 auto}
+.login-panel-title{text-align:center;margin-bottom:42px}
+.login-panel-title h2{font-size:clamp(30px,4vw,44px);font-weight:850;letter-spacing:-.6px;color:#0f294a}
+.login-panel-title p{font-size:clamp(16px,2.2vw,25px);color:#64748b;margin-top:6px}
+.login-panel label{font-size:16px}
+.login-panel input{padding:14px 16px;border-radius:15px;font-size:17px}
+.login-signin{background:#0f294a;margin-top:6px;padding:15px;font-size:17px}
+.login-links{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:16px;font-size:14px}
+.login-links a{font-weight:700;text-decoration:none}
+.login-footer{text-align:center;font-size:12px;color:#94a3b8;padding-top:18px;margin-top:28px;border-top:1px solid #f1f5f9}
+@media(max-width:600px){
+  .login-hero{min-height:410px;padding:38px 18px 66px}
+  .login-brand-icon{width:120px;height:120px;border-radius:28px}
+  .login-brand-title{margin-top:36px}
+  .login-panel{padding:46px 22px 24px;border-radius:36px 36px 0 0}
+  .login-panel-title{margin-bottom:28px}
+  .login-panel label{font-size:13px}
+  .login-panel input{padding:11px 12px;font-size:14px}
+  .login-signin{padding:13px;font-size:15px}
+  .login-links{font-size:12.5px}
+}
 </style>
 </head>
 <body oncontextmenu="return false">
@@ -159,27 +188,26 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
     </div>
   </header>
   <div id="ldr" class="ldr hidden">⏳ Syncing...</div>
-  <section id="loginScr" style="min-height:100vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#0b1f3a 0%,#1e3a8a 44%,#f1f5f9 44%)">
-        <div style="position:relative;overflow:hidden;text-align:center;padding:42px 20px 28px;color:#fff">
-      <svg viewBox="0 0 400 220" fill="none" style="position:absolute;inset:0;width:100%;height:100%;opacity:0.14;pointer-events:none">
-        <path d="M260 220V55L335 25V220" stroke="#93c5fd" stroke-width="1.8"/>
-        <path d="M335 25L395 52V220" stroke="#93c5fd" stroke-width="1.5"/>
-        <path d="M260 85L335 58L395 82M260 115L335 90L395 112M260 145L335 122L395 142M260 175L335 154L395 172" stroke="#93c5fd" stroke-width="1.1"/>
-        <path d="M298 40V220M365 38V220" stroke="#93c5fd" stroke-width="1"/>
-        <path d="M15 220V115L75 95V220M75 95L125 112V220" stroke="#93c5fd" stroke-width="1.4"/>
-        <path d="M15 145L75 126L125 142M15 175L75 158L125 172" stroke="#93c5fd" stroke-width="1"/>
+  <section id="loginScr">
+    <div class="login-hero">
+      <svg class="login-buildings" viewBox="0 0 1000 500" fill="none" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M610 500V145L760 85V500M760 85L920 145V500" stroke="#93c5fd" stroke-width="3"/>
+        <path d="M610 205L760 150L920 210M610 270L760 215L920 275M610 335L760 280L920 340M610 400L760 345L920 405" stroke="#93c5fd" stroke-width="2"/>
+        <path d="M680 115V500M835 115V500" stroke="#93c5fd" stroke-width="2"/>
+        <path d="M80 500V290L260 230V500M260 230L405 285V500" stroke="#93c5fd" stroke-width="3"/>
+        <path d="M80 350L260 292L405 350M80 415L260 360L405 415" stroke="#93c5fd" stroke-width="2"/>
+        <path d="M180 255V500M335 260V500" stroke="#93c5fd" stroke-width="2"/>
       </svg>
-
-      <img src="./icon-192.png" alt="SmartJMR" style="width:68px;height:68px;border-radius:16px;object-fit:cover" />
-      <h1 style="font-size:26px;font-weight:800;margin-top:12px;letter-spacing:-.3px">SmartJMR</h1>
-      <p style="font-size:13px;color:#cbd5e1;font-weight:500">by ScaleAxis</p>
+      <img class="login-brand-icon" src="./icon-192.png" alt="SmartJMR clipboard and construction tool logo">
+      <h1 class="login-brand-title">SmartJMR</h1>
+      <p class="login-brand-byline">by ScaleAxis</p>
     </div>
 
-    <div style="flex:1;background:#fff;border-radius:26px 26px 0 0;padding:28px 22px 24px;box-shadow:0 -10px 30px rgba(15,23,42,.15);display:flex;flex-direction:column;justify-content:space-between">
-      <div>
-        <div style="text-align:center;margin-bottom:20px">
-          <h2 style="font-size:21px;font-weight:800;color:#0f294a">Welcome Back</h2>
-          <p style="font-size:12.5px;color:#64748b;margin-top:2px">Sign in to your construction JMR workspace</p>
+    <div class="login-panel">
+      <div class="login-panel-inner">
+        <div class="login-panel-title">
+          <h2>Welcome Back</h2>
+          <p>Sign in to your construction JMR workspace</p>
         </div>
         <div class="fg">
           <label>Email ID</label>
@@ -194,15 +222,15 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
             </button>
           </div>
         </div>
-        <button id="lBtn" type="button" class="btn" style="background:#0f294a;margin-top:6px;padding:13px;font-size:15px" onclick="doPassLogin()">Sign In →</button>
-        <div style="display:flex;justify-content:center;align-items:center;gap:14px;margin-top:16px;font-size:12.5px">
-          <a href="javascript:void(0)" onclick="openForgotMdl()" style="color:#1d4ed8;font-weight:700;text-decoration:none">Forgot Password?</a>
+        <button id="lBtn" type="button" class="btn login-signin" onclick="doPassLogin()">Sign In →</button>
+        <div class="login-links">
+          <a href="javascript:void(0)" onclick="openForgotMdl()" style="color:#1d4ed8">Forgot Password?</a>
           <span style="color:#cbd5e1">•</span>
-          <a href="javascript:void(0)" onclick="openResetMdl()" style="color:#0f294a;font-weight:700;text-decoration:none">Reset Password</a>
+          <a href="javascript:void(0)" onclick="openResetMdl()" style="color:#0f294a">Reset Password</a>
         </div>
         <button id="loginInstBtn" type="button" class="btn bout hidden" style="margin-top:14px" onclick="installPWA()">📲 Install SmartJMR App</button>
       </div>
-      <div style="text-align:center;font-size:11px;color:#94a3b8;padding-top:18px;border-top:1px solid #f1f5f9">
+      <div class="login-footer">
         🔒 Secured Enterprise Connection • SmartJMR by ScaleAxis
       </div>
     </div>
