@@ -102,7 +102,49 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
 <div class="app" id="appRoot">
   <header id="topHdr" class="hdr hidden">
     <div style="display:flex;align-items:center;gap:10px;min-width:0">
-      <svg width="36" height="36" viewBox="0 0 64 64" fill="none" style="flex-shrink:0"><rect width="64" height="64" rx="16" fill="#0f294a"/><rect x="13" y="12" width="28" height="38" rx="4.5" fill="#1e3a8a" stroke="#38bdf8" stroke-width="2.6"/><rect x="21" y="9" width="12" height="6" rx="2" fill="#38bdf8"/><path d="M19 22h15M19 28h11M19 34h8" stroke="#bae6fd" stroke-width="2.4" stroke-linecap="round"/><g transform="translate(39,38) rotate(-45)"><rect x="-14" y="-3" width="30" height="5.5" rx="1.5" fill="#e0f2fe"/><path d="M-11 -3v-6h3.5v6M-11 2.5v7h3v-7M-1 -3v-5h4v5M-1 2.5v6h3.5v-6" fill="#38bdf8"/><path d="M-4 -1h15" stroke="#0f294a" stroke-width="1.3" stroke-dasharray="2 2"/></g></svg>
+      <svg width="36" height="36" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="clipGrad" x1="14" y1="12" x2="48" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60C5F8"/>
+      <stop offset="55%" stop-color="#3898EC"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+    <linearGradient id="silverGrad" x1="20" y1="8" x2="54" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F1F5F9"/>
+      <stop offset="100%" stop-color="#CBD5E1"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Clipboard Outer Frame -->
+  <path d="M23 15H18C15.8 15 14 16.8 14 19V48C14 50.2 15.8 52 18 52H39C41.2 52 43 50.2 43 48V44"
+        stroke="url(#clipGrad)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M36 15H39C41.2 15 43 16.8 43 19V24"
+        stroke="url(#clipGrad)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Top Clasp with Hole -->
+  <path d="M23 16V13.2C23 12.1 23.9 11.2 25 11.2H26.8C27 9.4 28.4 8 30.2 8C32 8 33.4 9.4 33.6 11.2H35.4C36.5 11.2 37.4 12.1 37.4 13.2V16H23Z"
+        fill="url(#silverGrad)"/>
+  <circle cx="30.2" cy="11.2" r="1.3" fill="#0B2E5E"/>
+
+  <!-- Three Document Lines -->
+  <rect x="19.5" y="23.5" width="13.5" height="2.8" rx="1.4" fill="#BAE6FD"/>
+  <rect x="19.5" y="28.5" width="13.5" height="2.8" rx="1.4" fill="#BAE6FD"/>
+  <rect x="19.5" y="33.5" width="9" height="2.8" rx="1.4" fill="#BAE6FD"/>
+
+  <!-- Exact Vernier Caliper -->
+  <g transform="translate(40, 38) rotate(45)">
+    <rect x="-2.4" y="-16" width="4.8" height="33" rx="0.8" fill="url(#silverGrad)"/>
+    <path d="M-2.4 -6H-0.6M-2.4 -2.5H-1M-2.4 1H-0.6M-2.4 4.5H-1M-2.4 8H-0.6M-2.4 11.5H-1"
+          stroke="#0B2E5E" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M-2.4 -16H-10.5L-6.8 -11.5H-2.4V-16Z" fill="url(#silverGrad)"/>
+    <path d="M2.4 -16H7.5L4.8 -12.5H2.4V-16Z" fill="url(#silverGrad)"/>
+    <rect x="-3.2" y="-9.5" width="6.4" height="5.2" rx="0.8" fill="#E2E8F0"/>
+    <path d="M-3.2 -9H-10.5L-6.8 -4.8H-3.2V-9Z" fill="#E2E8F0"/>
+    <path d="M3.2 -9H7.5L4.8 -5.8H3.2V-9Z" fill="#E2E8F0"/>
+  </g>
+</svg>
+
+
       <div id="compTitle" style="font-weight:800;font-size:16px">SmartJMR</div>
     </div>
     <div style="flex-shrink:0">
@@ -115,9 +157,60 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
   </header>
   <div id="ldr" class="ldr hidden">⏳ Syncing...</div>
   <section id="loginScr" style="min-height:100vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#0b1f3a 0%,#1e3a8a 44%,#f1f5f9 44%)">
-    <div style="text-align:center;padding:42px 20px 28px;color:#fff">
+        <div style="position:relative;overflow:hidden;text-align:center;padding:42px 20px 28px;color:#fff">
+      <svg viewBox="0 0 400 220" fill="none" style="position:absolute;inset:0;width:100%;height:100%;opacity:0.14;pointer-events:none">
+        <path d="M260 220V55L335 25V220" stroke="#93c5fd" stroke-width="1.8"/>
+        <path d="M335 25L395 52V220" stroke="#93c5fd" stroke-width="1.5"/>
+        <path d="M260 85L335 58L395 82M260 115L335 90L395 112M260 145L335 122L395 142M260 175L335 154L395 172" stroke="#93c5fd" stroke-width="1.1"/>
+        <path d="M298 40V220M365 38V220" stroke="#93c5fd" stroke-width="1"/>
+        <path d="M15 220V115L75 95V220M75 95L125 112V220" stroke="#93c5fd" stroke-width="1.4"/>
+        <path d="M15 145L75 126L125 142M15 175L75 158L125 172" stroke="#93c5fd" stroke-width="1"/>
+      </svg>
+
       <div style="display:inline-flex;align-items:center;justify-content:center;width:66px;height:66px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:18px;box-shadow:0 10px 25px rgba(0,0,0,.2)">
-             <svg width="52" height="52" viewBox="0 0 64 64" fill="none"><rect width="64" height="64" rx="16" fill="#0f294a"/><rect x="13" y="12" width="28" height="38" rx="4.5" fill="#1e3a8a" stroke="#38bdf8" stroke-width="2.6"/><rect x="21" y="9" width="12" height="6" rx="2" fill="#38bdf8"/><path d="M19 22h15M19 28h11M19 34h8" stroke="#bae6fd" stroke-width="2.4" stroke-linecap="round"/><g transform="translate(39,38) rotate(-45)"><rect x="-14" y="-3" width="30" height="5.5" rx="1.5" fill="#e0f2fe"/><path d="M-11 -3v-6h3.5v6M-11 2.5v7h3v-7M-1 -3v-5h4v5M-1 2.5v6h3.5v-6" fill="#38bdf8"/><path d="M-4 -1h15" stroke="#0f294a" stroke-width="1.3" stroke-dasharray="2 2"/></g></svg>
+            <svg width="50" height="50" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="clipGrad" x1="14" y1="12" x2="48" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60C5F8"/>
+      <stop offset="55%" stop-color="#3898EC"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+    <linearGradient id="silverGrad" x1="20" y1="8" x2="54" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F1F5F9"/>
+      <stop offset="100%" stop-color="#CBD5E1"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Clipboard Outer Frame -->
+  <path d="M23 15H18C15.8 15 14 16.8 14 19V48C14 50.2 15.8 52 18 52H39C41.2 52 43 50.2 43 48V44"
+        stroke="url(#clipGrad)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M36 15H39C41.2 15 43 16.8 43 19V24"
+        stroke="url(#clipGrad)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Top Clasp with Hole -->
+  <path d="M23 16V13.2C23 12.1 23.9 11.2 25 11.2H26.8C27 9.4 28.4 8 30.2 8C32 8 33.4 9.4 33.6 11.2H35.4C36.5 11.2 37.4 12.1 37.4 13.2V16H23Z"
+        fill="url(#silverGrad)"/>
+  <circle cx="30.2" cy="11.2" r="1.3" fill="#0B2E5E"/>
+
+  <!-- Three Document Lines -->
+  <rect x="19.5" y="23.5" width="13.5" height="2.8" rx="1.4" fill="#BAE6FD"/>
+  <rect x="19.5" y="28.5" width="13.5" height="2.8" rx="1.4" fill="#BAE6FD"/>
+  <rect x="19.5" y="33.5" width="9" height="2.8" rx="1.4" fill="#BAE6FD"/>
+
+  <!-- Exact Vernier Caliper -->
+  <g transform="translate(40, 38) rotate(45)">
+    <rect x="-2.4" y="-16" width="4.8" height="33" rx="0.8" fill="url(#silverGrad)"/>
+    <path d="M-2.4 -6H-0.6M-2.4 -2.5H-1M-2.4 1H-0.6M-2.4 4.5H-1M-2.4 8H-0.6M-2.4 11.5H-1"
+          stroke="#0B2E5E" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M-2.4 -16H-10.5L-6.8 -11.5H-2.4V-16Z" fill="url(#silverGrad)"/>
+    <path d="M2.4 -16H7.5L4.8 -12.5H2.4V-16Z" fill="url(#silverGrad)"/>
+    <rect x="-3.2" y="-9.5" width="6.4" height="5.2" rx="0.8" fill="#E2E8F0"/>
+    <path d="M-3.2 -9H-10.5L-6.8 -4.8H-3.2V-9Z" fill="#E2E8F0"/>
+    <path d="M3.2 -9H7.5L4.8 -5.8H3.2V-9Z" fill="#E2E8F0"/>
+  </g>
+</svg>
+
+
  </div>
       <h1 style="font-size:26px;font-weight:800;margin-top:12px;letter-spacing:-.3px">SmartJMR</h1>
       <p style="font-size:13px;color:#cbd5e1;font-weight:500">by ScaleAxis</p>
@@ -1586,7 +1679,49 @@ function buildSummaryRows(list) {
 }
 
 function buildSingleJMRHtml(j, jItems) {
-  const logoSvg = '<svg width="46" height="46" viewBox="0 0 64 64" fill="none"><rect width="64" height="64" rx="16" fill="#0f294a"/><rect x="13" y="12" width="28" height="38" rx="4.5" fill="#1e3a8a" stroke="#38bdf8" stroke-width="2.6"/><rect x="21" y="9" width="12" height="6" rx="2" fill="#38bdf8"/><path d="M19 22h15M19 28h11M19 34h8" stroke="#bae6fd" stroke-width="2.4" stroke-linecap="round"/><g transform="translate(39,38) rotate(-45)"><rect x="-14" y="-3" width="30" height="5.5" rx="1.5" fill="#e0f2fe"/><path d="M-11 -3v-6h3.5v6M-11 2.5v7h3v-7M-1 -3v-5h4v5M-1 2.5v6h3.5v-6" fill="#38bdf8"/><path d="M-4 -1h15" stroke="#0f294a" stroke-width="1.3" stroke-dasharray="2 2"/></g></svg>';
+  const logoSvg = '<svg width="46" height="46" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="clipGrad" x1="14" y1="12" x2="48" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60C5F8"/>
+      <stop offset="55%" stop-color="#3898EC"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+    <linearGradient id="silverGrad" x1="20" y1="8" x2="54" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F1F5F9"/>
+      <stop offset="100%" stop-color="#CBD5E1"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Clipboard Outer Frame -->
+  <path d="M23 15H18C15.8 15 14 16.8 14 19V48C14 50.2 15.8 52 18 52H39C41.2 52 43 50.2 43 48V44"
+        stroke="url(#clipGrad)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M36 15H39C41.2 15 43 16.8 43 19V24"
+        stroke="url(#clipGrad)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Top Clasp with Hole -->
+  <path d="M23 16V13.2C23 12.1 23.9 11.2 25 11.2H26.8C27 9.4 28.4 8 30.2 8C32 8 33.4 9.4 33.6 11.2H35.4C36.5 11.2 37.4 12.1 37.4 13.2V16H23Z"
+        fill="url(#silverGrad)"/>
+  <circle cx="30.2" cy="11.2" r="1.3" fill="#0B2E5E"/>
+
+  <!-- Three Document Lines -->
+  <rect x="19.5" y="23.5" width="13.5" height="2.8" rx="1.4" fill="#BAE6FD"/>
+  <rect x="19.5" y="28.5" width="13.5" height="2.8" rx="1.4" fill="#BAE6FD"/>
+  <rect x="19.5" y="33.5" width="9" height="2.8" rx="1.4" fill="#BAE6FD"/>
+
+  <!-- Exact Vernier Caliper -->
+  <g transform="translate(40, 38) rotate(45)">
+    <rect x="-2.4" y="-16" width="4.8" height="33" rx="0.8" fill="url(#silverGrad)"/>
+    <path d="M-2.4 -6H-0.6M-2.4 -2.5H-1M-2.4 1H-0.6M-2.4 4.5H-1M-2.4 8H-0.6M-2.4 11.5H-1"
+          stroke="#0B2E5E" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M-2.4 -16H-10.5L-6.8 -11.5H-2.4V-16Z" fill="url(#silverGrad)"/>
+    <path d="M2.4 -16H7.5L4.8 -12.5H2.4V-16Z" fill="url(#silverGrad)"/>
+    <rect x="-3.2" y="-9.5" width="6.4" height="5.2" rx="0.8" fill="#E2E8F0"/>
+    <path d="M-3.2 -9H-10.5L-6.8 -4.8H-3.2V-9Z" fill="#E2E8F0"/>
+    <path d="M3.2 -9H7.5L4.8 -5.8H3.2V-9Z" fill="#E2E8F0"/>
+  </g>
+</svg>
+
+';
   const revNo = +j.Revision_No || 0;
   const revTxt = revNo > 0 ? ' (Rev-' + String(revNo).padStart(2, '0') + ')' : '';
   const clientName = getPureClientName(j.Project_Name);
