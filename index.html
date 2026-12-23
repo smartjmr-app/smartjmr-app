@@ -170,51 +170,7 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
         <path d="M15 145L75 126L125 142M15 175L75 158L125 172" stroke="#93c5fd" stroke-width="1"/>
       </svg>
 
-      <div style="display:inline-flex;align-items:center;justify-content:center;width:66px;height:66px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:18px;box-shadow:0 10px 25px rgba(0,0,0,.2)">
-            <svg width="50" height="50" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="clipGrad" x1="14" y1="12" x2="48" y2="54" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#60C5F8"/>
-      <stop offset="55%" stop-color="#3898EC"/>
-      <stop offset="100%" stop-color="#2563EB"/>
-    </linearGradient>
-    <linearGradient id="silverGrad" x1="20" y1="8" x2="54" y2="54" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#F1F5F9"/>
-      <stop offset="100%" stop-color="#CBD5E1"/>
-    </linearGradient>
-  </defs>
-
-  <!-- Clipboard Outer Frame -->
-  <path d="M23 15H18C15.8 15 14 16.8 14 19V48C14 50.2 15.8 52 18 52H39C41.2 52 43 50.2 43 48V44"
-        stroke="url(#clipGrad)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M36 15H39C41.2 15 43 16.8 43 19V24"
-        stroke="url(#clipGrad)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-
-  <!-- Top Clasp with Hole -->
-  <path d="M23 16V13.2C23 12.1 23.9 11.2 25 11.2H26.8C27 9.4 28.4 8 30.2 8C32 8 33.4 9.4 33.6 11.2H35.4C36.5 11.2 37.4 12.1 37.4 13.2V16H23Z"
-        fill="url(#silverGrad)"/>
-  <circle cx="30.2" cy="11.2" r="1.3" fill="#0B2E5E"/>
-
-  <!-- Three Document Lines -->
-  <rect x="19.5" y="23.5" width="13.5" height="2.8" rx="1.4" fill="#BAE6FD"/>
-  <rect x="19.5" y="28.5" width="13.5" height="2.8" rx="1.4" fill="#BAE6FD"/>
-  <rect x="19.5" y="33.5" width="9" height="2.8" rx="1.4" fill="#BAE6FD"/>
-
-  <!-- Exact Vernier Caliper -->
-  <g transform="translate(40, 38) rotate(45)">
-    <rect x="-2.4" y="-16" width="4.8" height="33" rx="0.8" fill="url(#silverGrad)"/>
-    <path d="M-2.4 -6H-0.6M-2.4 -2.5H-1M-2.4 1H-0.6M-2.4 4.5H-1M-2.4 8H-0.6M-2.4 11.5H-1"
-          stroke="#0B2E5E" stroke-width="0.95" stroke-linecap="round"/>
-    <path d="M-2.4 -16H-10.5L-6.8 -11.5H-2.4V-16Z" fill="url(#silverGrad)"/>
-    <path d="M2.4 -16H7.5L4.8 -12.5H2.4V-16Z" fill="url(#silverGrad)"/>
-    <rect x="-3.2" y="-9.5" width="6.4" height="5.2" rx="0.8" fill="#E2E8F0"/>
-    <path d="M-3.2 -9H-10.5L-6.8 -4.8H-3.2V-9Z" fill="#E2E8F0"/>
-    <path d="M3.2 -9H7.5L4.8 -5.8H3.2V-9Z" fill="#E2E8F0"/>
-  </g>
-</svg>
-
-
- </div>
+      <img src="./icon-192.png" alt="SmartJMR" style="width:68px;height:68px;border-radius:16px;object-fit:cover" />
       <h1 style="font-size:26px;font-weight:800;margin-top:12px;letter-spacing:-.3px">SmartJMR</h1>
       <p style="font-size:13px;color:#cbd5e1;font-weight:500">by ScaleAxis</p>
     </div>
@@ -681,7 +637,7 @@ function buildTag(t, a, i) { return '<' + t + (a ? ' ' + a : '') + '>' + (i !== 
 
 let DB = { company: {}, projects: [], users: [], itemMaster: [], jmrHeaders: [], jmrItems: [], deductions: [] };
 let uRecs = [], uMail = localStorage.getItem('jmr_mail') || '', projFolder = 'In Progress';
-let items = [], curDeds = [], sigs = { 1: '', 2: '', 3: '' }, sitePhotoData = '';
+let items = [], curDeds = [], sigs = { 1: '', 2: '', 3: '' }, expandedPads = {}, sitePhotoData = '';
 let corrRemarks = '', wasApproved = false, pendingResTag = '';
 
 document.addEventListener('keydown', e => {
@@ -1124,6 +1080,15 @@ function onItemChg() {
     return;
   }
 
+  if (sec === 'Civil Work') {
+    ['boxNos', 'boxLen', 'boxBrd', 'boxHgt'].forEach(id => $(id).classList.remove('hidden'));
+    $('dimGrid').className = 'g4';
+    $('lblNos').innerText = 'Nos';
+    $('lblLen').innerText = 'L';
+    $('lblBrd').innerText = 'B';
+    $('lblHgt').innerText = 'H';
+  }
+
   const u = s.selectedOptions[0]?.dataset.u;
   if (u) $('mUnit').value = u;
   autoDetectUnitGrade(s.value);
@@ -1482,7 +1447,7 @@ function getCompressedSig(canvas) {
 function togglePadExpand(lvl, btn) {
   const c = $('pad' + lvl);
   if (!c) return;
-  const exp = c.classList.toggle('expanded');
+  const exp = expandedPads[lvl] = !expandedPads[lvl];
   if (btn) btn.innerText = exp ? '⤡ Shrink' : '⤢ Expand';
   setupPads();
 }
@@ -1515,36 +1480,78 @@ function setupPads() {
     { n: 3, k: 'Approved_By', l: '3. Approved By (Final)' }
   );
 
-  $('sigPads').innerHTML = roles.map(r => {
+  const container = $('sigPads');
+  container.replaceChildren();
+
+  roles.forEach(r => {
     const ok = !isApproved && canSign(r.k);
     const hasSig = Boolean(sigs[r.n]);
+    const card = document.createElement('div');
 
-    if (!isApproved && !ok && !hasSig) {
-      return buildTag('div', 'class="sbox collapsed-role"',
-        buildTag('div', 'class="row"',
-          buildTag('span', 'style="font-size:12px;font-weight:700;color:#64748b"', r.l) +
-          buildTag('span', 'class="bdg"', '🔒 Locked')
-        )
-      );
+    if (!ok && !hasSig) {
+      card.className = 'sbox collapsed-role';
+      const lockedRow = document.createElement('div');
+      lockedRow.className = 'row';
+      const lockedLabel = document.createElement('span');
+      lockedLabel.style.cssText = 'font-size:12px;font-weight:700;color:#64748b';
+      lockedLabel.textContent = r.l;
+      const lockedBadge = document.createElement('span');
+      lockedBadge.className = 'bdg';
+      lockedBadge.textContent = '🔒 Locked';
+      lockedRow.append(lockedLabel, lockedBadge);
+      card.appendChild(lockedRow);
+      container.appendChild(card);
+      return;
     }
 
-    const boxCls = ok ? 'sbox active-role' : 'sbox';
-    const top = ok
-      ? buildTag('div', 'style="display:flex;gap:5px"',
-          buildTag('button', 'type="button" class="btn bout bsm" style="padding:3px 8px;font-size:11px" onclick="togglePadExpand(' + r.n + ',this)"', '⤢ Expand') +
-          buildTag('button', 'type="button" class="btn bout bsm" style="padding:3px 8px;font-size:11px" onclick="autoSignPad(' + r.n + ',\'' + r.k + '\')"', 'Auto-Sign') +
-          buildTag('button', 'type="button" class="btn bout bsm" style="padding:3px 8px;font-size:11px" onclick="clrPad(' + r.n + ')"', 'Clear')
-        )
-      : buildTag('span', 'class="bdg bdg-g"', hasSig ? '✓ Signed' : 'Locked');
+    card.className = ok ? 'sbox active-role' : 'sbox';
+    const header = document.createElement('div');
+    header.className = 'row';
+    header.style.marginBottom = '6px';
+    const label = document.createElement('b');
+    label.style.cssText = 'font-size:12.5px;color:#0f294a';
+    label.textContent = r.l;
+    header.appendChild(label);
 
-    const body = (hasSig && !ok)
-      ? buildTag('img', 'src="' + sigs[r.n] + '" class="simg"', '')
-      : buildTag('canvas', 'id="pad' + r.n + '" class="pad"', '');
+    if (ok) {
+      const controls = document.createElement('div');
+      controls.style.cssText = 'display:flex;gap:5px';
+      const makeButton = (text, onClick) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn bout bsm';
+        button.style.cssText = 'padding:3px 8px;font-size:11px';
+        button.textContent = text;
+        button.addEventListener('click', onClick);
+        return button;
+      };
+      controls.append(
+        makeButton(expandedPads[r.n] ? '⤡ Shrink' : '⤢ Expand', () => togglePadExpand(r.n)),
+        makeButton('Auto-Sign', () => autoSignPad(r.n, r.k)),
+        makeButton('Clear', () => clrPad(r.n))
+      );
+      header.appendChild(controls);
+    } else {
+      const badge = document.createElement('span');
+      badge.className = 'bdg bdg-g';
+      badge.textContent = '✓ Signed';
+      header.appendChild(badge);
+    }
 
-    return buildTag('div', 'class="' + boxCls + '"',
-      buildTag('div', 'class="row" style="margin-bottom:6px"', buildTag('b', 'style="font-size:12.5px;color:#0f294a"', r.l) + top) + body
-    );
-  }).join('');
+    card.appendChild(header);
+    if (hasSig && !ok) {
+      const img = document.createElement('img');
+      img.src = sigs[r.n];
+      img.className = 'simg';
+      card.appendChild(img);
+    } else {
+      const canvas = document.createElement('canvas');
+      canvas.id = 'pad' + r.n;
+      canvas.className = expandedPads[r.n] ? 'pad expanded' : 'pad';
+      card.appendChild(canvas);
+    }
+    container.appendChild(card);
+  });
 
   roles.forEach(r => {
     const c = $('pad' + r.n);
