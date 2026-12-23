@@ -113,6 +113,8 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
 .login-links{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:16px;font-size:12.5px}
 .login-links a{font-weight:700;text-decoration:none}
 .login-footer{text-align:center;font-size:11px;color:#94a3b8;padding-top:18px;border-top:1px solid #f1f5f9}
+#userProfMdl{position:fixed;inset:0;z-index:9999;display:block;padding:0;background:transparent;backdrop-filter:none}
+#userProfMdl .mbody{position:fixed;top:56px;right:14px;width:300px;max-width:calc(100vw - 28px);max-height:calc(100vh - 70px);padding:16px;border-radius:14px}
 </style>
 </head>
 <body oncontextmenu="return false">
@@ -178,24 +180,25 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
   <svg viewBox="0 0 480 320" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg"
        aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;">
     <defs>
-      <linearGradient id="loginTowerFade" x1="0" y1="0" x2="480" y2="0" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#fff" stop-opacity="0"/>
-        <stop offset="28%" stop-color="#fff" stop-opacity="0.45"/>
-        <stop offset="100%" stop-color="#fff" stop-opacity="1"/>
-      </linearGradient>
+      <radialGradient id="loginTowerFade" cx="240" cy="160" r="285" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#fff" stop-opacity="1"/>
+        <stop offset="72%" stop-color="#fff" stop-opacity="0.82"/>
+        <stop offset="100%" stop-color="#fff" stop-opacity="0"/>
+      </radialGradient>
       <mask id="loginTowerMask" maskUnits="userSpaceOnUse" x="0" y="0" width="480" height="320">
         <rect width="480" height="320" fill="url(#loginTowerFade)"/>
       </mask>
     </defs>
     <g mask="url(#loginTowerMask)" opacity="0.22" stroke="#bfdbfe" stroke-width="1">
-      <path d="M132 320V118L282 26L468 94V320"/>
-      <path d="M132 118L282 94L468 160"/>
-      <path d="M132 158L282 134L468 200"/>
-      <path d="M132 198L282 174L468 240"/>
-      <path d="M132 238L282 214L468 280"/>
-      <path d="M132 278L282 254L468 320"/>
-      <path d="M168 112V320M204 90V320M240 68V320M282 26V320"/>
-      <path d="M319 39V320M356 52V320M393 66V320M430 80V320"/>
+      <path d="M42 310V120L240 24L438 120V310"/>
+      <path d="M42 120L240 78L438 120"/>
+      <path d="M42 156L240 120L438 156"/>
+      <path d="M42 192L240 162L438 192"/>
+      <path d="M42 228L240 204L438 228"/>
+      <path d="M42 264L240 246L438 264"/>
+      <path d="M42 300L240 288L438 300"/>
+      <path d="M82 101V310M122 82V310M162 63V310M202 44V310M240 24V310"/>
+      <path d="M278 42V310M318 61V310M358 80V310M398 101V310"/>
     </g>
   </svg>
 
@@ -323,8 +326,8 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
       <select id="stFilt" class="hidden" onchange="onStatusFilterChange()">
         <option value="ALL">All Statuses</option>
         <option value="PENDING">Pending Approval</option>
-        <option value="Approved">Approved</option>
-        <option value="Returned_Correction">Returned</option>
+        <option value="APPROVED">Approved</option>
+        <option value="RETURNED">Returned</option>
       </select>
 
       <div class="fg" style="display:flex;gap:6px;align-items:center">
@@ -2489,7 +2492,7 @@ function openUserProfile() {
     mdl.onclick = e => { if (e.target === mdl) mdl.classList.add('hidden'); };
     document.body.appendChild(mdl);
   }
-  mdl.innerHTML = buildTag('div', 'class="mbody" style="max-width:360px"',
+  mdl.innerHTML = buildTag('div', 'class="mbody"',
     buildTag('div', 'class="row" style="margin-bottom:12px"', buildTag('b', 'style="font-size:15px;color:#0f294a"', '👤 User Profile') + buildTag('button', 'type="button" class="btn bsm bout" onclick="cls(\'userProfMdl\')"', '✕')) +
     buildTag('div', 'style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:14px"',
       buildTag('div', 'style="font-size:15px;font-weight:800;color:#0f294a"', escHtml(uName)) +
