@@ -175,107 +175,11 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
     </div>
   </header>
   <div id="ldr" class="ldr hidden">⏳ Syncing...</div>
-  <section id="loginScr">
-    <div class="login-hero">
-<svg viewBox="0 0 400 320" preserveAspectRatio="xMidYMax meet" fill="none" xmlns="http://www.w3.org/2000/svg"
-     style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;">
-  <defs>
-    <!-- Glass Facade Gradients -->
-    <linearGradient id="glassLeftFace" x1="175" y1="80" x2="295" y2="320" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#93c5fd" stop-opacity="0.14"/>
-      <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.02"/>
-    </linearGradient>
-    <linearGradient id="glassRightFace" x1="295" y1="45" x2="405" y2="320" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.19"/>
-      <stop offset="100%" stop-color="#1d4ed8" stop-opacity="0.03"/>
-    </linearGradient>
-    <linearGradient id="glassSmallLeft" x1="0" y1="190" x2="88" y2="320" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#93c5fd" stop-opacity="0.11"/>
-      <stop offset="100%" stop-color="#2563eb" stop-opacity="0.02"/>
-    </linearGradient>
-    <linearGradient id="glassSmallRight" x1="88" y1="170" x2="180" y2="320" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.14"/>
-      <stop offset="100%" stop-color="#1e40af" stop-opacity="0.02"/>
-    </linearGradient>
-    <linearGradient id="glassBorder" x1="160" y1="320" x2="395" y2="45" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#93c5fd" stop-opacity="0.08"/>
-      <stop offset="55%" stop-color="#bae6fd" stop-opacity="0.25"/>
-      <stop offset="100%" stop-color="#e0f2fe" stop-opacity="0.38"/>
-    </linearGradient>
-
-    <!-- Clip Path: Hides any part of the crane behind the solid glass skyscraper -->
-    <clipPath id="craneSkyClip">
-      <polygon points="0,0 400,0 400,106 295,52 180,104 180,0"/>
-    </clipPath>
-  </defs>
-
-  <!-- Tower Crane Strictly Behind & Above the Building Roofline -->
-  <g clip-path="url(#craneSkyClip)" stroke="#bae6fd" stroke-opacity="0.26" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
-    <!-- Vertical Lattice Mast -->
-    <line x1="340" y1="18" x2="340" y2="115"/>
-    <line x1="350" y1="18" x2="350" y2="115"/>
-    <path d="M340 24L350 32L340 40L350 48L340 56L350 64L340 72L350 80L340 88"/>
-    <!-- Operator Cab -->
-    <rect x="334" y="34" width="6" height="7" fill="#38bdf8" fill-opacity="0.12"/>
-    <!-- Top Peak & Tie Cables -->
-    <polyline points="340,18 345,6 350,18"/>
-    <line x1="345" y1="6" x2="245" y2="26"/>
-    <line x1="345" y1="6" x2="386" y2="26"/>
-    <!-- Horizontal Jib Boom (Left) & Counter-Jib (Right) -->
-    <line x1="235" y1="26" x2="390" y2="26"/>
-    <line x1="235" y1="31" x2="390" y2="31"/>
-    <path d="M240 31L248 26L256 31L264 26L272 31L280 26L288 31L296 26L304 31L312 26L320 31L328 26L336 31M354 31L362 26L370 31L378 26L386 31"/>
-    <!-- Counterweight Block -->
-    <rect x="376" y="31" width="11" height="8" fill="#7dd3fc" fill-opacity="0.18"/>
-    <!-- Trolley & Hanging Hook Cable -->
-    <rect x="276" y="31" width="6" height="3" fill="#bae6fd" fill-opacity="0.3"/>
-    <line x1="279" y1="34" x2="279" y2="54"/>
-    <path d="M277 54H281L280 57C281.5 58 281.5 60.5 279.5 61C278 61.3 277 60.2 277.3 59"/>
-  </g>
-
-  <!-- Main Tall Glass Skyscraper (Right Side) -->
-  <polygon points="180,320 180,104 295,52 295,320" fill="url(#glassLeftFace)"/>
-  <polygon points="295,52 405,108 405,320 295,320" fill="url(#glassRightFace)"/>
-
-  <!-- Left Foreground Smaller Glass Tower -->
-  <polygon points="-5,320 -5,216 88,176 88,320" fill="url(#glassSmallLeft)"/>
-  <polygon points="88,176 180,214 180,320 88,320" fill="url(#glassSmallRight)"/>
-
-  <!-- Glass Outlines & Grid Lines -->
-  <g stroke="url(#glassBorder)" stroke-width="1.15">
-    <polyline points="180,320 180,104 295,52 405,108"/>
-    <line x1="295" y1="52" x2="295" y2="320"/>
-    <polyline points="-5,216 88,176 180,214"/>
-    <line x1="88" y1="176" x2="88" y2="320"/>
-
-    <!-- Main Tower Vertical Columns -->
-    <line x1="208" y1="91" x2="208" y2="320"/>
-    <line x1="237" y1="78" x2="237" y2="320"/>
-    <line x1="266" y1="65" x2="266" y2="320"/>
-    <line x1="323" y1="66" x2="323" y2="320"/>
-    <line x1="351" y1="80" x2="351" y2="320"/>
-    <line x1="379" y1="94" x2="379" y2="320"/>
-
-    <!-- Main Tower Angled Floor Lines -->
-    <line x1="180" y1="138" x2="295" y2="86"/><line x1="295" y1="86" x2="405" y2="142"/>
-    <line x1="180" y1="172" x2="295" y2="120"/><line x1="295" y1="120" x2="405" y2="176"/>
-    <line x1="180" y1="206" x2="295" y2="154"/><line x1="295" y1="154" x2="405" y2="210"/>
-    <line x1="180" y1="240" x2="295" y2="188"/><line x1="295" y1="188" x2="405" y2="244"/>
-    <line x1="180" y1="274" x2="295" y2="222"/><line x1="295" y1="222" x2="405" y2="278"/>
-
-    <!-- Left Tower Grid -->
-    <line x1="26" y1="203" x2="26" y2="320"/>
-    <line x1="57" y1="189" x2="57" y2="320"/>
-    <line x1="118" y1="189" x2="118" y2="320"/>
-    <line x1="149" y1="201" x2="149" y2="320"/>
-    <line x1="-5" y1="250" x2="88" y2="210"/><line x1="88" y1="210" x2="180" y2="248"/>
-    <line x1="-5" y1="284" x2="88" y2="244"/><line x1="88" y1="244" x2="180" y2="282"/>
-  </g>
-</svg>
-
+  <section id="loginScr" style="min-height:100vh;background:#ffffff;display:flex;flex-direction:column;">
+  <div class="login-hero" style="position:relative;overflow:hidden;text-align:center;padding:36px 20px 58px;color:#fff;background:url('./login-bg-perfect.png?v=2') center 110% / cover no-repeat, #082348;">
   <div style="position:relative;z-index:1;">
-    <svg width="120" height="120" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"
-         style="display:block;margin:0 auto 10px;overflow:visible;">
+      <svg width="120" height="120" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"
+           style="display:block;margin:0 auto 4px;overflow:visible;">
       <defs>
         <linearGradient id="loginClipGrad" x1="14" y1="12" x2="48" y2="54" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stop-color="#60C5F8"/>
@@ -2526,24 +2430,27 @@ function openUserProfile() {
 
   let mdl = $('userProfMdl');
   if (!mdl) {
-    mdl = document.createElement('div'); mdl.id = 'userProfMdl'; mdl.className = 'mdl';
+    mdl = document.createElement('div');
+    mdl.id = 'userProfMdl';
+    mdl.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.25);z-index:9999';
     mdl.onclick = e => { if (e.target === mdl) mdl.classList.add('hidden'); };
     document.body.appendChild(mdl);
   }
-  mdl.innerHTML = buildTag('div', 'class="mbody"',
-    buildTag('div', 'class="row" style="margin-bottom:12px"', buildTag('b', 'style="font-size:15px;color:#0f294a"', '👤 User Profile') + buildTag('button', 'type="button" class="btn bsm bout" onclick="cls(\'userProfMdl\')"', '✕')) +
-    buildTag('div', 'style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:14px"',
-      buildTag('div', 'style="font-size:15px;font-weight:800;color:#0f294a"', escHtml(uName)) +
-      buildTag('div', 'style="font-size:12px;color:#475569;margin-top:2px"', '✉️ ' + escHtml(uMail)) +
-      buildTag('div', 'style="border-top:1px dashed #cbd5e1;margin:8px 0"', '') +
-      buildTag('div', 'style="font-size:12px;color:#334155;margin-bottom:4px"', '🏢 ' + buildTag('b', '', 'Company:') + ' ' + escHtml(compName)) +
-      buildTag('div', 'style="font-size:12px;color:#334155;margin-bottom:4px"', '🛡️ ' + buildTag('b', '', 'Position / Role:') + ' ' + escHtml(roles)) +
-      buildTag('div', 'style="font-size:12px;color:#334155"', '🏗️ ' + buildTag('b', '', 'Assigned Site:') + ' ' + escHtml(sites))
-    ) +
-    buildTag('button', 'type="button" class="btn" style="background:#dc2626" onclick="cls(\'userProfMdl\');logout()"', '🚪 Sign Out')
-  );
+  mdl.innerHTML = '<div class="mbody" style="position:fixed;top:60px;right:max(14px, calc(50vw - 226px));width:295px;max-width:calc(100vw - 28px);margin:0;box-shadow:0 16px 36px rgba(15,23,42,.22)">' +
+    '<div class="row" style="margin-bottom:12px"><b style="font-size:15px;color:#0f294a">👤 User Profile</b><button type="button" class="btn bsm bout" onclick="cls(\'userProfMdl\')">✕</button></div>' +
+    '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:14px">' +
+      '<div style="font-size:15px;font-weight:800;color:#0f294a">' + escHtml(uName) + '</div>' +
+      '<div style="font-size:12px;color:#475569;margin-top:2px">✉️ ' + escHtml(uMail) + '</div>' +
+      '<div style="border-top:1px dashed #cbd5e1;margin:8px 0"></div>' +
+      '<div style="font-size:12px;color:#334155;margin-bottom:4px">🏢 <b>Company:</b> ' + escHtml(compName) + '</div>' +
+      '<div style="font-size:12px;color:#334155;margin-bottom:4px">🛡️ <b>Position / Role:</b> ' + escHtml(roles) + '</div>' +
+      '<div style="font-size:12px;color:#334155">🏗️ <b>Assigned Site:</b> ' + escHtml(sites) + '</div>' +
+    '</div>' +
+    '<button type="button" class="btn" style="background:#dc2626" onclick="cls(\'userProfMdl\');logout()">🚪 Sign Out</button>' +
+  '</div>';
   mdl.classList.remove('hidden');
 }
+
 
 function shareAppTeam() {
   const url = location.href.split('?').at(0);
