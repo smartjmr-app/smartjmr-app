@@ -2518,6 +2518,107 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   } catch (e) {}
 });
+/* =====================================================================
+   SMARTJMR FRONTEND SECURITY PATCH (Session Token + Idle Auto-Logout)
+   Paste right above the final </script> tag in index.html
+   ===================================================================== */
+(function () {
+  const TOKEN_KEY = "sjmr_session_token";
+  const IDLE_LIMIT_MS = 20 * 60 * 1000; // २० मिनिटे अ‍ॅप निष्क्रिय राहिल्यास ऑटो-लॉगआउट
+  let idleTimer = null;
+
+  // १. लॉगिन सेशन टोकन सेव्ह करणे व वाचणे
+  function getSessionToken() {
+    return sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY) || "";
+  }
+  function setSessionToken(tok) {
+    if (tok) {
+      sessionStorage.setItem(TOKEN_KEY, tok);
+      localStorage.setItem(TOKEN_KEY, tok);
+    } else {
+      sessionStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(TOKEN_KEY);
+    }
+  }
+
+  // २. सेशन संपल्यास युजरला सुरक्षितरीत्या लॉगआउट करणे
+  function forceSecureLogout(msg) {
+    setSessionToken("");
+    if (typeof doLogout === "function") {
+      doLogout();
+    } else {
+      localStorage.clear();
+      sessionStorage.clear();
+      location.reload();
+    }
+    if (msg && typeof showToast === "function") {
+      showToast(msg, "error");
+    } else if (msg) {
+      alert(msg);
+    }
+  }
+
+  // ३. प्रत्येक fetch() API कॉलसोबत आपोआप Session Token जोडणे
+  const originalFetch = window.fetch;
+  window.fetch = async function (resource, init) {
+    let url = typeof resource === "string" ? resource : (resource && resource.url) || "";
+    const token = getSessionToken();
+
+    // फक्त Google Apps Script URL लाच टोकन जोडा
+    if (url.includes("https://google.com") || url.includes("googleusercontent.com")) {
+      init = init || {};
+      const method = (init.method || "GET").toUpperCase();
+
+      if (method === "GET" && token) {
+        const sep = url.includes("?") ? "&" : "?";
+        url = url + sep + "token=" + encodeURIComponent(token);
+        if (typeof resource === "string") resource = url;
+      } else if (method === "POST" && init.body) {
+        try {
+          const parsed = JSON.parse(init.body);
+          if (token && !parsed.token) {
+            parsed.token = token;
+          }
+          init.body = JSON.stringify(parsed);
+        } catch (e) {}
+      }
+    }
+
+    const response = await originalFetch.call(this, resource, init);
+
+    // सर्व्हरकडून मिळालेला नवीन टोकन सेव्ह करणे किंवा सेशन एक्सपायर झाल्यास लॉगआउट करणे
+    if (url.includes("https://google.com") || url.includes("googleusercontent.com")) {
+      try {
+        const cloned = response.clone();
+        const data = await cloned.json();
+        if (data && data.token) {
+          setSessionToken(data.token);
+        }
+        if (data && data.sessionExpired) {
+          forceSecureLogout("तुमचे सुरक्षा सेशन संपले आहे, कृपया पुन्हा लॉगिन करा.");
+        }
+      } catch (e) {}
+    }
+
+    return response;
+  };
+
+  // ४. २० मिनिटे स्क्रीनला हात न लावल्यास ऑटो-लॉगआउट (Shared Site Device Protection)
+  function resetIdleTimer() {
+    clearTimeout(idleTimer);
+    if (getSessionToken()) {
+      idleTimer = setTimeout(() => {
+        forceSecureLogout("सुरक्षेच्या कारणास्तव २० मिनिटे निष्क्रिय राहिल्यामुळे ऑटो-लॉगआउट केले आहे.");
+      }, IDLE_LIMIT_MS);
+    }
+  }
+
+  ["click", "mousemove", "keydown", "touchstart", "scroll"].forEach((evt) => {
+    window.addEventListener(evt, resetIdleTimer, { passive: true });
+  });
+  resetIdleTimer();
+})();
+
 
 </script>
 </body>
