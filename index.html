@@ -29,7 +29,7 @@ body{display:flex;justify-content:center;min-height:100vh}
 .hbtn{position:relative;background:rgba(255,255,255,.14);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.16);color:#fff;width:36px;height:36px;border-radius:10px;cursor:pointer;margin-left:6px;display:inline-flex;align-items:center;justify-content:center;transition:all .15s ease}
 .hbtn:active{transform:scale(.94);background:rgba(255,255,255,.25)}
 .nbadge{position:absolute;top:-4px;right:-4px;background:var(--red);color:#fff;font-size:10px;font-weight:800;padding:1px 5px;border-radius:10px}
-.bnav{position:fixed;bottom:0;width:100%;max-width:500px;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--border);display:flex;justify-content:space-around;padding:8px 0 10px;z-index:30;box-shadow:0 -4px 16px rgba(15,23,42,.05)}
+.bnav{position:fixed;bottom:0;left:0;right:0;width:100%;max-width:480px;margin:0 auto;box-sizing:border-box;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--border);display:flex;justify-content:space-around;padding:8px 0 10px;z-index:30;box-shadow:0 -4px 16px rgba(15,23,42,.05)}
 .nbtn{background:none;border:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;cursor:pointer;padding:4px 16px;border-radius:10px}
 .nbtn.active{color:var(--blue);font-weight:800;background:#eff6ff}
 .box{padding:14px}
@@ -430,6 +430,10 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
           <button id="fldInProg" class="btn bsm" onclick="swProjFolder('In Progress')">📁 In Progress</button>
           <button id="fldComp" class="btn bout bsm" onclick="swProjFolder('Completed')">✅ Completed</button>
         </div>
+              <div class="srch-wrap" style="margin-bottom:10px">
+        <span>🔍</span>
+        <input id="projSrch" placeholder="Search project name, code or location..." oninput="renderProj()" />
+      </div>
         <button id="btnNewP" class="btn bsm hidden" onclick="openProj()">+ New</button>
       </div>
       <div id="projList"></div>
@@ -1019,9 +1023,7 @@ function renderJMR() {
     const revTag = rev > 0 ? ' <span style="color:#b45309;font-size:12px">(Rev-' + String(rev).padStart(2, '0') + ')</span>' : '';
     const rawRem = String(j.Correction_Remarks || '');
     const resMatch = rawRem.match(/^\[RES:(.*?)\]/);
-    const resBadge = resMatch
-      ? '<span class="bdg" style="background:#dbeafe;color:#1e40af;margin-left:4px">✓ ' + escHtml(resMatch.at(1)) + '</span>'
-      : '';
+    const resBadge = resMatch ? '<div style="margin-top:3px"><span class="bdg" style="background:#dbeafe;color:#1e40af">✓ ' + escHtml(resMatch[1]) + '</span></div>' : '';
     const cardBg = isSel ? 'background:#eff6ff;border:2px solid #2563eb;' : '';
 
     return '<div class="card" style="cursor:pointer;' + cardBg + '" ' +
@@ -1833,49 +1835,11 @@ function buildSummaryRows(list) {
 }
 
 function buildSingleJMRHtml(j, jItems) {
-  const logoSvg = `<svg width="46" height="46" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="clipGrad" x1="14" y1="12" x2="48" y2="54" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#60C5F8"/>
-      <stop offset="55%" stop-color="#3898EC"/>
-      <stop offset="100%" stop-color="#2563EB"/>
-    </linearGradient>
-    <linearGradient id="silverGrad" x1="20" y1="8" x2="54" y2="54" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#F1F5F9"/>
-      <stop offset="100%" stop-color="#CBD5E1"/>
-    </linearGradient>
-  </defs>
+      const customCompLogo = (DB.company && DB.company.Company_Logo) ? String(DB.company.Company_Logo).trim() : '';
+  const logoSvg = customCompLogo
+    ? '<img src="' + escHtml(customCompLogo) + '" style="max-width:58px;max-height:48px;object-fit:contain;display:block;margin:0 auto" />'
+    : '<svg width="46" height="46" viewBox="0 0 64 64" fill="none"><rect x="2" y="2" width="60" height="60" rx="14" stroke="#0f172a" stroke-width="2.5" fill="#ffffff"/><path d="M23 15H18C15.8 15 14 16.8 14 19V48C14 50.2 15.8 52 18 52H39C41.2 52 43 50.2 43 48V44" stroke="#0f172a" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M36 15H39C41.2 15 43 16.8 43 19V24" stroke="#0f172a" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M23 16V13.2C23 12.1 23.9 11.2 25 11.2H26.8C27 9.4 28.4 8 30.2 8C32 8 33.4 9.4 33.6 11.2H35.4C36.5 11.2 37.4 12.1 37.4 13.2V16H23Z" fill="#0f172a"/><circle cx="30.2" cy="11.2" r="1.4" fill="#ffffff"/><rect x="19.5" y="23.5" width="13.5" height="2.8" rx="1.4" fill="#0f172a"/><rect x="19.5" y="28.5" width="13.5" height="2.8" rx="1.4" fill="#0f172a"/><rect x="19.5" y="33.5" width="9" height="2.8" rx="1.4" fill="#0f172a"/><g transform="translate(40,38) rotate(45)"><rect x="-2.4" y="-16" width="4.8" height="33" rx="0.8" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/><path d="M-2.4 -6H-0.6M-2.4 -2.5H-1M-2.4 1H-0.6M-2.4 4.5H-1M-2.4 8H-0.6M-2.4 11.5H-1" stroke="#0f172a" stroke-width="1" stroke-linecap="round"/><path d="M-2.4 -16H-10.5L-6.8 -11.5H-2.4V-16Z" fill="#0f172a"/><path d="M2.4 -16H7.5L4.8 -12.5H2.4V-16Z" fill="#0f172a"/><rect x="-3.2" y="-9.5" width="6.4" height="5.2" rx="0.8" fill="#0f172a"/><path d="M-3.2 -9H-10.5L-6.8 -4.8H-3.2V-9Z" fill="#0f172a"/><path d="M3.2 -9H7.5L4.8 -5.8H3.2V-9Z" fill="#0f172a"/></g></svg>';
 
-  <!-- Clipboard Outer Frame -->
-  <path d="M23 15H18C15.8 15 14 16.8 14 19V48C14 50.2 15.8 52 18 52H39C41.2 52 43 50.2 43 48V44"
-        stroke="url(#clipGrad)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M36 15H39C41.2 15 43 16.8 43 19V24"
-        stroke="url(#clipGrad)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-
-  <!-- Top Clasp with Hole -->
-  <path d="M23 16V13.2C23 12.1 23.9 11.2 25 11.2H26.8C27 9.4 28.4 8 30.2 8C32 8 33.4 9.4 33.6 11.2H35.4C36.5 11.2 37.4 12.1 37.4 13.2V16H23Z"
-        fill="url(#silverGrad)"/>
-  <circle cx="30.2" cy="11.2" r="1.3" fill="#0B2E5E"/>
-
-  <!-- Three Document Lines -->
-  <rect x="19.5" y="23.5" width="13.5" height="2.8" rx="1.4" fill="#BAE6FD"/>
-  <rect x="19.5" y="28.5" width="13.5" height="2.8" rx="1.4" fill="#BAE6FD"/>
-  <rect x="19.5" y="33.5" width="9" height="2.8" rx="1.4" fill="#BAE6FD"/>
-
-  <!-- Exact Vernier Caliper -->
-  <g transform="translate(40, 38) rotate(45)">
-    <rect x="-2.4" y="-16" width="4.8" height="33" rx="0.8" fill="url(#silverGrad)"/>
-    <path d="M-2.4 -6H-0.6M-2.4 -2.5H-1M-2.4 1H-0.6M-2.4 4.5H-1M-2.4 8H-0.6M-2.4 11.5H-1"
-          stroke="#0B2E5E" stroke-width="0.95" stroke-linecap="round"/>
-    <path d="M-2.4 -16H-10.5L-6.8 -11.5H-2.4V-16Z" fill="url(#silverGrad)"/>
-    <path d="M2.4 -16H7.5L4.8 -12.5H2.4V-16Z" fill="url(#silverGrad)"/>
-    <rect x="-3.2" y="-9.5" width="6.4" height="5.2" rx="0.8" fill="#E2E8F0"/>
-    <path d="M-3.2 -9H-10.5L-6.8 -4.8H-3.2V-9Z" fill="#E2E8F0"/>
-    <path d="M3.2 -9H7.5L4.8 -5.8H3.2V-9Z" fill="#E2E8F0"/>
-  </g>
-</svg>
-
-`;
   const revNo = +j.Revision_No || 0;
   const revTxt = revNo > 0 ? ' (Rev-' + String(revNo).padStart(2, '0') + ')' : '';
   const clientName = getPureClientName(j.Project_Name);
@@ -2140,10 +2104,13 @@ function renderProj() {
   const isHO = uRecs.some(u => String(u.Is_Company_Admin).trim().toLowerCase() === 'yes');
   const myPids = uRecs.map(u => String(u.Project_ID));
   const adm = isHO || uRecs.some(u => String(u.Is_Company_Admin).trim().toLowerCase() === 'site_admin');
-  const list = (DB.projects || new Array()).filter(p =>
-    (p.Project_Status || 'In Progress') === projFolder &&
-    (isHO || myPids.includes(String(p.Project_ID)))
-  );
+  const pq = ($('projSrch') ? $('projSrch').value : '').trim().toLowerCase();
+  const list = (DB.projects || new Array()).filter(p => {
+    if ((p.Project_Status || 'In Progress') !== projFolder) return false;
+    if (!isHO && !myPids.includes(String(p.Project_ID))) return false;
+    if (pq && !(String(p.Project_Name) + ' ' + String(p.Project_Code) + ' ' + String(p.Location)).toLowerCase().includes(pq)) return false;
+    return true;
+  });
 
   $('projList').innerHTML = list.length ? list.map(p => {
     const saList = (DB.users || new Array()).filter(u =>
@@ -2456,9 +2423,9 @@ function renderHOAdminCard() {
   const box = $('tabTeam'), afterEl = $('hoPlanBox') ? $('hoPlanBox').nextSibling : null;
   if (!box) return;
   const hoList = (DB.users || new Array()).filter(u =>
-    (String(u.Is_Company_Admin || '').trim().toLowerCase() === 'yes' || String(u.Role || '').trim() === 'Admin_Only') &&
-    String(u.Status || 'active').trim().toLowerCase() === 'active'
-  );
+  String(u.Is_Company_Admin || '').trim().toLowerCase() === 'yes' &&
+  String(u.Status || 'active').trim().toLowerCase() === 'active'
+);
   let hoCard = $('hoAdminBox');
   if (!hoCard) {
     hoCard = document.createElement('div'); hoCard.id = 'hoAdminBox'; hoCard.className = 'card';
