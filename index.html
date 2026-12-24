@@ -2353,16 +2353,56 @@ function renderHOAdminCard() {
   ) + buildTag('div', 'style="font-size:11px;color:#64748b;margin-bottom:6px"', 'Creates projects & assigns Site Admins (Not in site quota)') + rowsHtml;
 }
 
-async function promptAddHOAdmin() {
-  const hName = prompt('Enter New HO Admin Full Name:'); if (!hName || !hName.trim()) return;
-  const hEmail = prompt('Enter New HO Admin Email ID:'); if (!hEmail || !hEmail.trim()) return;
-  $('ldr').classList.remove('hidden');
-  const res = await (await fetch(API, { method: 'POST', body: JSON.stringify({ action: 'addHOAdmin', userEmail: uMail, name: hName.trim(), email: hEmail.trim().toLowerCase() }) })).json();
-  $('ldr').classList.add('hidden');
-  if (res.status !== 'ok') return alert(res.message || 'Could not add HO Admin.');
-  alert(res.message); await syncData(true);
+function promptAddHOAdmin() {
+  let mdl = $('hoAddMdl');
+  if (!mdl) {
+    mdl = document.createElement('div');
+    mdl.id = 'hoAddMdl';
+    mdl.className = 'mdl';
+    mdl.onclick = e => { if (e.target === mdl) mdl.classList.add('hidden'); };
+    document.body.appendChild(mdl);
+  }
+  mdl.innerHTML = '<div class="mbody" style="max-width:380px">' +
+    '<div class="row" style="margin-bottom:10px"><b style="font-size:15px;color:#0f294a">🛡️ Add Head Office (HO) Admin</b><button type="button" class="btn bsm bout" onclick="cls(\'hoAddMdl\')">✕</button></div>' +
+    '<p style="font-size:11.5px;color:#64748b;margin:0 0 12px">Automatically grants full Head Office Admin authority (create projects, assign Site Admins & view all sites).</p>' +
+    '<label style="font-size:12px;font-weight:700;color:#334155">Full Name *</label>' +
+    '<input id="hoNewName" placeholder="e.g. Rajesh Kulkarni" style="margin-bottom:10px" />' +
+    '<label style="font-size:12px;font-weight:700;color:#334155">Email ID *</label>' +
+    '<input id="hoNewEmail" type="email" placeholder="e.g. rajesh@company.com" style="margin-bottom:14px" />' +
+    '<div style="display:flex;gap:8px">' +
+      '<button type="button" class="btn bout" style="flex:1" onclick="cls(\'hoAddMdl\')">Cancel</button>' +
+      '<button type="button" id="btnSaveHO" class="btn" style="flex:1" onclick="saveNewHOAdmin()">+ Save HO Admin</button>' +
+    '</div>' +
+  '</div>';
+  mdl.classList.remove('hidden');
 }
 
+async function saveNewHOAdmin() {
+  const hName = ($('hoNewName') ? $('hoNewName').value : '').trim();
+  const hEmail = ($('hoNewEmail') ? $('hoNewEmail').value : '').trim().toLowerCase();
+  if (!hName || !hEmail) return alert('Please enter both Full Name and Email ID.');
+
+  const btn = $('btnSaveHO');
+  if (btn) btn.disabled = true;
+  $('ldr').classList.remove('hidden');
+  try {
+    const res = await (await fetch(API, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'addHOAdmin', userEmail: uMail, name: hName, email: hEmail, isCompanyAdmin: 'Yes' })
+    })).json();
+    $('ldr').classList.add('hidden');
+    if (btn) btn.disabled = false;
+    if (res.status !== 'ok') return alert(res.message || 'Could not add HO Admin.');
+    cls('hoAddMdl');
+    alert(res.message || 'HO Admin added successfully!');
+    await syncData(true);
+  } catch (e) {
+    $('ldr').classList.add('hidden');
+    if (btn) btn.disabled = false;
+    alert('Error adding HO Admin. Please try again.');
+  }
+}
+  
 async function removeHOAdmin(uid, em) {
   if (!confirm('Remove HO Admin access for ' + em + '?')) return;
   $('ldr').classList.remove('hidden');
