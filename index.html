@@ -571,15 +571,16 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
               <div><label style="font-size:10px" id="stL3Lbl">Leg / Hook (m)</label><input id="stC" type="number" step="0.001" oninput="calcSteelPreview()" style="padding:6px;font-size:12px" /></div>
             </div>
             <div id="stInfoTxt" style="font-size:11.5px;font-weight:700;color:#78350f">Dia: 12mm • Unit Wt: 0.889 kg/m</div>
-            <div id="coupTypeBox" class="hidden" style="margin-top:6px">
+                        <div id="coupTypeBox" class="hidden" style="margin-top:6px">
               <label style="color:#92400e">Coupler / Threading Type</label>
               <select id="stCoupType" onchange="calcSteelPreview()" style="padding:7px;font-size:12.5px">
                 <option value="Standard Coupler">Standard Coupler</option>
                 <option value="Reducer Coupler">Reducer Coupler</option>
                 <option value="Only Bar End Threading">Only Bar End Threading</option>
+                <option value="OTHER">+ Custom Coupler / Threading</option>
               </select>
+              <input id="stCoupCust" type="text" class="hidden" placeholder="Enter custom coupler / threading type..." oninput="calcSteelPreview()" style="margin-top:6px;padding:7px;font-size:12.5px;border:1px solid #f59e0b;background:#fffbeb" />
             </div>
-          </div>
 
           <div id="mepHelperBox" class="hidden" style="background:#ecfdf5;border:1.5px solid #a7f3d0;padding:10px;border-radius:12px;margin-bottom:10px">
             <div class="g2" style="margin-bottom:6px">
@@ -1229,20 +1230,25 @@ function onSectorChg() {
   $('boxHgt').classList.toggle('hidden', isSteel);
   $('dimGrid').className = isSteel ? 'g2' : 'g4';
 
-  if (isSteel) {
-    $('lblWorkItem').innerText = 'Steel Element / Category';
+    if (isSteel) {
+    $('lblWorkItem').innerText = 'Structural Element / Category';
     $('mItem').innerHTML =
-      buildTag('option', 'value="Reinforcement Steel — Chair Bar"', 'Chair Bar') +
-      buildTag('option', 'value="Reinforcement Steel — Pin / Spacer Bar"', 'Pin / Spacer Bar') +
-      buildTag('option', 'value="Reinforcement Steel — Hook / Cross-Tie"', 'Hook / Cross-Tie Bar') +
-      buildTag('option', 'value="Reinforcement Steel — Stirrups / Links"', 'Stirrups / Multi-Leg Rings') +
+      buildTag('option', 'value="Reinforcement Steel — Footing"', 'Footing Foundation') +
+      buildTag('option', 'value="Reinforcement Steel — Raft"', 'Raft Foundation') +
+      buildTag('option', 'value="Reinforcement Steel — Column / Shear Wall"', 'Column / Shear Wall') +
+      buildTag('option', 'value="Reinforcement Steel — Beam"', 'Beam') +
+      buildTag('option', 'value="Reinforcement Steel — Slab"', 'Slab') +
+      buildTag('option', 'value="Reinforcement Steel — Staircase"', 'Staircase') +
+      buildTag('option', 'value="Reinforcement Steel — Retaining Wall"', 'Retaining Wall') +
+      buildTag('option', 'value="Reinforcement Steel — Lintel"', 'Lintel') +
+      buildTag('option', 'value="Reinforcement Steel — Chajja"', 'Chajja') +
       buildTag('option', 'value="Reinforcement Steel — Coupler / Threading"', 'Coupler / Threading') +
-      buildTag('option', 'value="Reinforcement Steel — Main / Extra Bars"', 'Main / Extra Reinforcement Bars') +
-      buildTag('option', 'value="OTHER"', '+ Custom Steel Item');
+      buildTag('option', 'value="OTHER"', '+ Custom Steel Element');
     $('mUnit').value = 'Kg'; $('lblGrade').innerText = 'Steel Grade'; $('stGradeSel').value = 'Fe500D'; $('mGrade').value = 'Fe500D';
     $('lblNos').innerText = 'Nos'; $('lblLen').innerText = 'Cut Len (m)';
     onItemChg();
-  } else if (isMEP) {
+  } 
+   else if (isMEP) {
     $('lblWorkItem').innerText = 'MEP Work Item';
     $('mItem').innerHTML =
       buildTag('option', 'value="MEP — UPVC / GI Sleeves"', 'Sleeves (UPVC / GI)') +
@@ -1268,7 +1274,13 @@ function calcSteelPreview() {
   const tp = $('stType').value;
   if (tp === 'Coupler') {
     const dia = +$('stDia').value || 20;
-    const cType = $('stCoupType') ? $('stCoupType').value : 'Standard Coupler';
+    const rawCoup = $('stCoupType') ? $('stCoupType').value : 'Standard Coupler';
+    const isCustomCoup = (rawCoup === 'OTHER');
+    if ($('stCoupCust')) $('stCoupCust').classList.toggle('hidden', !isCustomCoup);
+    const cType = isCustomCoup
+      ? (($('stCoupCust') && $('stCoupCust').value.trim()) ? $('stCoupCust').value.trim() : 'Custom Coupler')
+      : rawCoup;
+
     $('mUnit').value = 'Nos'; $('mLen').value = '1'; $('mBrd').value = '1'; $('mHgt').value = '1';
     if ($('boxLen')) $('boxLen').classList.add('hidden');
     if ($('coupTypeBox')) $('coupTypeBox').classList.remove('hidden');
@@ -1278,6 +1290,7 @@ function calcSteelPreview() {
   }
   if ($('boxLen')) $('boxLen').classList.remove('hidden');
   if ($('coupTypeBox')) $('coupTypeBox').classList.add('hidden');
+  if ($('stCoupCust')) $('stCoupCust').classList.add('hidden');
 
   const dia = +$('stDia').value || 12;
   const unitWt = +((dia * dia) / 162).toFixed(3);
@@ -1341,15 +1354,20 @@ function addRow(clearAll = false) {
   const h = ($('mHgt') && $('mHgt').value !== '') ? (+$('mHgt').value || 0) : 1;
   let g = +(n * l * b * h).toFixed(3), gradeVal = $('mGrade') ? $('mGrade').value.trim() : '';
 
-  if (sec === 'Steel Work') {
+    if (sec === 'Steel Work') {
     const dia = +($('stDia') ? $('stDia').value : 12) || 12;
     const tp = $('stType') ? $('stType').value : 'Chair';
     const stGrd = $('stGradeSel') ? $('stGradeSel').value : gradeVal;
+    let coupLabel = $('stCoupType') ? $('stCoupType').value : 'Standard Coupler';
+    if (coupLabel === 'OTHER') {
+      coupLabel = ($('stCoupCust') && $('stCoupCust').value.trim()) ? $('stCoupCust').value.trim() : 'Custom Coupler';
+    }
     gradeVal = (tp === 'Coupler' && $('stCoupType'))
-      ? (dia + 'mm ' + $('stCoupType').value + (stGrd ? ' (' + stGrd + ')' : ''))
+      ? (dia + 'mm ' + coupLabel + (stGrd ? ' (' + stGrd + ')' : ''))
       : (dia + 'mm ' + tp + (stGrd ? ' (' + stGrd + ')' : ''));
     if ($('mUnit').value === 'MT') g = +(g / 1000).toFixed(4);
-  } else if (sec === 'MEP Work') {
+  }
+ else if (sec === 'MEP Work') {
     syncMepSpec();
     gradeVal = $('mGrade') ? $('mGrade').value.trim() : '';
     const stg = getMepStageFactor();
@@ -1373,8 +1391,8 @@ function addRow(clearAll = false) {
   curDeds = new Array();
   renderDeds();
   const fields = clearAll
-    ? ['mGrade', 'mLoc', 'mDesc', 'mCust', 'mLen', 'mBrd', 'dDesc', 'dNos', 'dLen', 'dBrd', 'dHgt', 'stA', 'stB', 'stC', 'mepMat', 'mepDia']
-    : ['mLen', 'mBrd', 'dDesc', 'dNos', 'dLen', 'dBrd', 'dHgt', 'stA', 'stB', 'stC', 'mepMat', 'mepDia'];
+    ? ['mGrade', 'mLoc', 'mDesc', 'mCust', 'mLen', 'mBrd', 'dDesc', 'dNos', 'dLen', 'dBrd', 'dHgt', 'stA', 'stB', 'stC', 'mepMat', 'mepDia', 'stA', 'stB', 'stC', 'stCoupCust']
+    : ['mLen', 'mBrd', 'dDesc', 'dNos', 'dLen', 'dBrd', 'dHgt', 'stA', 'stB', 'stC', 'mepMat', 'mepDia', 'stA', 'stB', 'stC', 'stCoupCust'];
   fields.forEach(x => { if ($(x)) $(x).value = ''; });
   if (sec === 'Steel Work') calcSteelPreview();
   if (clearAll) { if ($('mNos')) $('mNos').value = '1'; if ($('mHgt')) $('mHgt').value = '1'; }
