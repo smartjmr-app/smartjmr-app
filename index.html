@@ -1265,7 +1265,24 @@ function onSectorChg() {
     onItemChg();
   } else {
     $('lblWorkItem').innerText = 'Work Item';
-    $('mItem').innerHTML = (DB.itemMaster || new Array()).map(m => buildTag('option', 'value="' + escHtml(m.Work_Item) + '" data-u="' + escHtml(m.Default_Unit) + '"', escHtml(m.Work_Item))).join('') + buildTag('option', 'value="OTHER"', '+ Other');
+    const baseCivil = [
+      { Work_Item: 'Excavation', Default_Unit: 'Cu.m' },
+      { Work_Item: 'PCC', Default_Unit: 'Cu.m' },
+      { Work_Item: 'RCC', Default_Unit: 'Cu.m' },
+      { Work_Item: 'Brickwork', Default_Unit: 'Cu.m' },
+      { Work_Item: 'Blockwork', Default_Unit: 'Sq.m' },
+      { Work_Item: 'Tile Work', Default_Unit: 'Sq.m' },
+      { Work_Item: 'Plastering', Default_Unit: 'Sq.m' },
+      { Work_Item: 'Painting', Default_Unit: 'Sq.m' },
+      { Work_Item: 'Waterproofing', Default_Unit: 'Sq.m' }
+    ];
+    const extraMaster = (DB.itemMaster || []).filter(m =>
+      m.Work_Item && !baseCivil.some(b => b.Work_Item.toLowerCase() === String(m.Work_Item).trim().toLowerCase())
+    );
+    const allCivil = baseCivil.concat(extraMaster);
+    $('mItem').innerHTML = allCivil.map(m =>
+      buildTag('option', 'value="' + escHtml(m.Work_Item) + '" data-u="' + escHtml(m.Default_Unit || 'Cu.m') + '"', escHtml(m.Work_Item))
+    ).join('') + buildTag('option', 'value="OTHER"', '+ Custom');
     $('lblGrade').innerText = 'Grade / Ratio'; $('mGrade').placeholder = 'e.g. M25 or 1:6';
     $('lblNos').innerText = 'Nos'; $('lblLen').innerText = 'L'; $('lblBrd').innerText = 'B'; $('lblHgt').innerText = 'H';
     onItemChg();
