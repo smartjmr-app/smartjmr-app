@@ -2588,7 +2588,7 @@ window.addEventListener('DOMContentLoaded', () => {
           setSessionToken(data.token);
         }
         if (data && data.sessionExpired) {
-          forceSecureLogout("तुमचे सुरक्षा सेशन संपले आहे, कृपया पुन्हा लॉगिन करा.");
+          forceSecureLogout("Your security session has expired. Please log in again.");
         }
       } catch (e) {}
     }
@@ -2600,7 +2600,7 @@ window.addEventListener('DOMContentLoaded', () => {
     clearTimeout(idleTimer);
     if (getSessionToken()) {
       idleTimer = setTimeout(() => {
-        forceSecureLogout("सुरक्षेच्या कारणास्तव २० मिनिटे निष्क्रिय राहिल्यामुळे ऑटो-लॉगआउट केले आहे.");
+        forceSecureLogout("You have been automatically logged out after 20 minutes of inactivity for security.");
       }, IDLE_LIMIT_MS);
     }
   }
