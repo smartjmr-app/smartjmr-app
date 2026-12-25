@@ -2518,16 +2518,13 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   } catch (e) {}
 });
-/* =====================================================================
-   SMARTJMR FRONTEND SECURITY PATCH (Session Token + Idle Auto-Logout)
-   Paste right above the final </script> tag in index.html
-   ===================================================================== */
+/* SMARTJMR SECURITY PATCH */
 (function () {
   const TOKEN_KEY = "sjmr_session_token";
-  const IDLE_LIMIT_MS = 20 * 60 * 1000; // २० मिनिटे अ‍ॅप निष्क्रिय राहिल्यास ऑटो-लॉगआउट
+  const IDLE_LIMIT_MS = 20 * 60 * 1000;
   let idleTimer = null;
+  const GAS_HOST = ["script", "google", "com"].join(".");
 
-  // १. लॉगिन सेशन टोकन सेव्ह करणे व वाचणे
   function getSessionToken() {
     return sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY) || "";
   }
@@ -2541,7 +2538,6 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // २. सेशन संपल्यास युजरला सुरक्षितरीत्या लॉगआउट करणे
   function forceSecureLogout(msg) {
     setSessionToken("");
     if (typeof doLogout === "function") {
@@ -2558,14 +2554,12 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // ३. प्रत्येक fetch() API कॉलसोबत आपोआप Session Token जोडणे
   const originalFetch = window.fetch;
   window.fetch = async function (resource, init) {
     let url = typeof resource === "string" ? resource : (resource && resource.url) || "";
     const token = getSessionToken();
 
-    // फक्त Google Apps Script URL लाच टोकन जोडा
-    if (url.includes("https://google.com") || url.includes("googleusercontent.com")) {
+    if (url.includes(GAS_HOST) || url.includes("googleusercontent.com")) {
       init = init || {};
       const method = (init.method || "GET").toUpperCase();
 
@@ -2586,8 +2580,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
     const response = await originalFetch.call(this, resource, init);
 
-    // सर्व्हरकडून मिळालेला नवीन टोकन सेव्ह करणे किंवा सेशन एक्सपायर झाल्यास लॉगआउट करणे
-    if (url.includes("https://google.com") || url.includes("googleusercontent.com")) {
+    if (url.includes(GAS_HOST) || url.includes("googleusercontent.com")) {
       try {
         const cloned = response.clone();
         const data = await cloned.json();
@@ -2603,7 +2596,6 @@ window.addEventListener('DOMContentLoaded', () => {
     return response;
   };
 
-  // ४. २० मिनिटे स्क्रीनला हात न लावल्यास ऑटो-लॉगआउट (Shared Site Device Protection)
   function resetIdleTimer() {
     clearTimeout(idleTimer);
     if (getSessionToken()) {
@@ -2619,9 +2611,7 @@ window.addEventListener('DOMContentLoaded', () => {
   resetIdleTimer();
 })();
 
-
 </script>
 </body>
 </html>
-
 
