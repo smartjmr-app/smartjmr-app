@@ -969,7 +969,7 @@ function openJMR(id = '') {
   const activeProjs = (DB.projects || new Array()).filter(p => (p.Project_Status || 'In Progress') === 'In Progress');
   const listForDrop = id ? (DB.projects || new Array()) : activeProjs;
   $('jProj').innerHTML = listForDrop.map(p => '<option value="' + escHtml(p.Project_Name) + '">' + escHtml(p.Project_Name) + '</option>').join('');
-  $('mItem').innerHTML = (DB.itemMaster || new Array()).map(m => '<option value="' + escHtml(m.Work_Item) + '" data-u="' + escHtml(m.Default_Unit) + '">' + escHtml(m.Work_Item) + '</option>').join('') + '<option value="OTHER">+ Other</option>';
+  if ($('mSector')) onSectorChg();
 
   sigs = { 1: '', 2: '', 3: '' };
   items = new Array();
