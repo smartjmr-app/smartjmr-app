@@ -492,7 +492,7 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
           <div class="fg"><label>Tower / Zone *</label><select id="jZone" onchange="genNo()"></select></div>
         </div>
         <div class="g2">
-          <div class="fg"><label>Contractor *</label><select id="jCont" onchange="genNo()"></select></div>
+          <div class="fg"><label>Contractor</label><select id="jCont" onchange="genNo()"></select></div>
           <div class="fg"><label>JMR No</label><input id="jNo" /></div>
         </div>
         <div class="g2">
@@ -1044,7 +1044,7 @@ function onJProj() {
   $('jZone').innerHTML = String(p.Zones_List || '')
     .split(',').map(s => s.trim()).filter(Boolean)
     .map(z => '<option value="' + escHtml(z) + '">' + escHtml(z) + '</option>').join('');
-  $('jCont').innerHTML = String(p.Contractors_List || '')
+  $('jCont').innerHTML = '<option value="">-- Select Contractor --</option>' + String(p.Contractors_List || '')
     .split(',').map(s => s.trim()).filter(Boolean)
     .map(c => buildTag('option', 'value="' + escHtml(c) + '"', escHtml(c))).join('');
   genNo();
