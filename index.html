@@ -549,7 +549,7 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
                   <option value="Stirrup">Stirrup / Link Ring</option>
                   <option value="Coupler">Coupler / Threading (Nos)</option>
                   <option value="Direct">Custom / Direct Cut Length</option>
-                  <option value="OTHER">+ Custom Shape/Type</option>
+                                             <option value="OTHER">+ Custom Shape/Type</option>
                 </select>
               </div>
               <div>
@@ -582,7 +582,7 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
               </select>
               <input id="stCoupCust" type="text" class="hidden" placeholder="Enter custom coupler / threading type..." oninput="calcSteelPreview()" style="margin-top:6px;padding:7px;font-size:12.5px;border:1px solid #f59e0b;background:#fffbeb" />
             </div>
-            </div>
+</div>
 
           <div id="mepHelperBox" class="hidden" style="background:#ecfdf5;border:1.5px solid #a7f3d0;padding:10px;border-radius:12px;margin-bottom:10px">
             <div class="g2" style="margin-bottom:6px">
@@ -969,7 +969,7 @@ function openJMR(id = '') {
   const activeProjs = (DB.projects || new Array()).filter(p => (p.Project_Status || 'In Progress') === 'In Progress');
   const listForDrop = id ? (DB.projects || new Array()) : activeProjs;
   $('jProj').innerHTML = listForDrop.map(p => '<option value="' + escHtml(p.Project_Name) + '">' + escHtml(p.Project_Name) + '</option>').join('');
-  if ($('mSector')) onSectorChg();
+  if ($('mSector')) onSectorChg();  
 
   sigs = { 1: '', 2: '', 3: '' };
   items = new Array();
@@ -998,12 +998,16 @@ function openJMR(id = '') {
     $('retBanner').innerText = '⚠ Returned for Correction: ' + cleanRem;
 
     const isPrepUser = canSign('Prepared_By');
-    const isCheckerOrApprover = canSign('Verified_By') || canSign('Approved_By');
-    const isRetSt = (h.Status === 'Returned_Correction');
+const isApprover = canSign('Approved_By');
+const isCheckerOrApprover = canSign('Verified_By') || isApprover;
+const isRetSt = (h.Status === 'Returned_Correction');
+const isAppSt = (h.Status === 'Approved');
 
-    $('corrActionRow').classList.toggle('hidden', !(isRetSt && isPrepUser));
-    $('btnMainSave').classList.toggle('hidden', isRetSt && isPrepUser);
-    $('btnRetJMR').classList.toggle('hidden', !isCheckerOrApprover || isRetSt);
+$('corrActionRow').classList.toggle('hidden', !(isRetSt && isPrepUser));
+$('btnMainSave').classList.toggle('hidden', (isRetSt && isPrepUser) || isAppSt);
+const canReturnNow = isAppSt ? isApprover : (isCheckerOrApprover && !isRetSt);
+$('btnRetJMR').classList.toggle('hidden', !canReturnNow);
+$('btnRetJMR').innerText = isAppSt ? '↺ Return Approved JMR for Correction (New Rev)' : '↺ Return for Correction';
 
     $('mEntryBox').classList.toggle('hidden', h.Status === 'Approved');
     sigs = {
@@ -1263,7 +1267,7 @@ function onSectorChg() {
       buildTag('option', 'value="OTHER"', '+ Custom MEP Item');
     renderMepDrops();
     onItemChg();
-  } else {
+      } else {
     $('lblWorkItem').innerText = 'Work Item';
     const baseCivil = [
       { Work_Item: 'Excavation', Default_Unit: 'Cu.m' },
@@ -1731,10 +1735,14 @@ function resubmitCorrected(tagLabel) {
 }
 
 function retJMR() {
+  const curStatus = String($('jStBdg') ? $('jStBdg').innerText : '').trim();
+  const isAppSt = (wasApproved || curStatus === 'Approved');
+  if (isAppSt && !canSign('Approved_By')) {
+    return alert('Only Approved By authority can return an Approved JMR for correction.');
+  }
   const r = prompt('Enter Correction Remarks for Engineer:');
   if (r !== null && r.trim()) {
-    const curStatus = String($('jStBdg') ? $('jStBdg').innerText : '').trim();
-    if (wasApproved || curStatus === 'Approved') {
+    if (isAppSt) {
       $('jRev').value = (+$('jRev').value || 0) + 1;
       wasApproved = false;
     }
@@ -1745,6 +1753,7 @@ function retJMR() {
     saveJMR('Returned_Correction');
   }
 }
+
 function cleanPrintItemName(name) {
   return String(name || '')
     .replace(/^\[Steel\]\s*Reinforcement Steel\s*[—-]\s*/i, '[Steel] ')
