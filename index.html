@@ -2181,41 +2181,97 @@ async function saveProj() {
 
   const cleanComp = (DB.company && DB.company.Company_Name) ? DB.company.Company_Name : '';
   const enteredComp = $('pComp').value.trim().replace(/SmartJMR$/i, '').trim();
+  const pid = $('epId').value || uid();
   const proj = {
-    Project_ID: $('epId').value, Project_Name: $('pName').value.trim(),
+    Project_ID: pid,
+    Project_Name: $('pName').value.trim(),
     Project_Code: $('pCode').value.trim().toUpperCase() || '',
-    Company_Name: enteredComp || cleanComp, Location: $('pLoc').value.trim(),
-    Zones_List: $('pZones').value.trim(), Contractors_List: $('pCont').value.trim(),
-    Project_Status: $('epStatus').value || 'In Progress', Account_Status: 'Active'
+    Company_Name: enteredComp || cleanComp,
+    Location: $('pLoc').value.trim(),
+    Zones_List: $('pZones').value.trim(),
+    Contractors_List: $('pCont').value.trim(),
+    Project_Status: $('epStatus').value || 'In Progress',
+    Account_Status: 'Active'
   };
+
+  const tok = (typeof getSessionToken === 'function') ? getSessionToken() : (typeof uToken !== 'undefined' ? uToken : '');
 
   isSavingProj = true;
   $('btnSaveProj').disabled = true;
   $('ldr').classList.remove('hidden');
 
   try {
-    const raw = await fetch(API, { method: 'POST', body: JSON.stringify({ action: 'saveProject', userEmail: uMail, project: proj }) });
+    const raw = await fetch(API, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'saveProject',
+        token: tok,
+        userEmail: uMail,
+        sheetName: 'Projects',
+        keyColumn: 'Project_ID',
+        keyValue: pid,
+        rows: [proj]
+      })
+    });
     const res = await raw.json();
-    if (res.status !== 'success') {
+    if (res.status !== 'ok' && res.status !== 'success') {
       $('ldr').classList.add('hidden');
-      isSavingProj = false; $('btnSaveProj').disabled = false;
+      isSavingProj = false;
+      $('btnSaveProj').disabled = false;
       return alert(res.message || 'Error saving project');
     }
 
     if (isHO) {
-      const newSaName = $('saName').value.trim(), newSaEmail = $('saEmail').value.trim().toLowerCase();
-      const oldSA = (DB.users || new Array()).find(u => String(u.Project_ID) === String(proj.Project_ID) && String(u.Is_Company_Admin).trim().toLowerCase() === 'site_admin');
+      const newSaName = $('saName').value.trim();
+      const newSaEmail = $('saEmail').value.trim().toLowerCase();
+      const oldSA = (DB.users || []).find(u =>
+        String(u.Project_ID) === String(pid) &&
+        String(u.Is_Company_Admin).trim().toLowerCase() === 'site_admin'
+      );
+
       if (oldSA && String(oldSA.User_Email).trim().toLowerCase() !== newSaEmail) {
-        await fetch(API, { method: 'POST', body: JSON.stringify({ action: 'removeMember', userEmail: uMail, targetUserId: oldSA.User_ID }) });
+        await fetch(API, {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'removeMember',
+            token: tok,
+            userEmail: uMail,
+            sheetName: 'Users',
+            keyColumn: 'User_ID',
+            keyValue: oldSA.User_ID,
+            rows: []
+          })
+        });
       }
+
+      const saUid = (oldSA && String(oldSA.User_Email).trim().toLowerCase() === newSaEmail) ? oldSA.User_ID : uid();
       const siteAdm = {
-        User_ID: (oldSA && String(oldSA.User_Email).trim().toLowerCase() === newSaEmail) ? oldSA.User_ID : uid(),
-        Project_ID: proj.Project_ID, User_Name: newSaName, User_Email: newSaEmail,
-        Role: $('saRole').value, Is_Company_Admin: 'Site_Admin',
-        Assigned_Zones: proj.Zones_List, Assigned_Contractors: proj.Contractors_List, Status: 'Active'
+        User_ID: saUid,
+        Project_ID: pid,
+        User_Name: newSaName,
+        User_Email: newSaEmail,
+        User_PIN: (oldSA && oldSA.User_PIN) ? oldSA.User_PIN : '1234',
+        Role: $('saRole').value,
+        Is_Company_Admin: 'Site_Admin',
+        Assigned_Zones: proj.Zones_List,
+        Assigned_Contractors: proj.Contractors_List,
+        Status: 'Active'
       };
-      await fetch(API, { method: 'POST', body: JSON.stringify({ action: 'saveMember', userEmail: uMail, member: siteAdm }) });
+
+      await fetch(API, {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'saveMember',
+          token: tok,
+          userEmail: uMail,
+          sheetName: 'Users',
+          keyColumn: 'User_ID',
+          keyValue: saUid,
+          rows: [siteAdm]
+        })
+      });
     }
+
     cls('pMdl');
     await syncData(true);
   } catch (e) {
