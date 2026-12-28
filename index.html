@@ -329,19 +329,18 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
     </div>
 
     <div id="tabProjects" class="hidden">
-      <div class="row" style="margin-bottom:10px">
-        <div class="g2" style="width:72%">
-          <button id="fldInProg" class="btn bsm" onclick="swProjFolder('In Progress')">📁 In Progress</button>
-          <button id="fldComp" class="btn bout bsm" onclick="swProjFolder('Completed')">✅ Completed</button>
-        </div>
-              <div class="srch-wrap" style="margin-bottom:10px">
-        <span>🔍</span>
-        <input id="projSrch" placeholder="Search project name, code or location..." oninput="renderProj()" />
-      </div>
-        <button id="btnNewP" class="btn bsm hidden" onclick="openProj()">+ New</button>
-      </div>
-      <div id="projList"></div>
+  <div class="row" style="margin-bottom:10px">
+    <div class="g2" style="width:74%">
+      <button id="fldInProg" class="btn bsm" onclick="swProjFolder('In Progress')">📁 In Progress</button>
+      <button id="fldComp" class="btn bout bsm" onclick="swProjFolder('Completed')">✅ Completed</button>
     </div>
+    <button id="btnNewP" class="btn bsm hidden" onclick="openProj()">+ New</button>
+  </div>
+  <div style="margin-bottom:10px">
+    <input id="projSrch" placeholder="🔍 Search project name, code or location..." oninput="renderProj()" />
+  </div>
+  <div id="projList"></div>
+</div>
 
     <div id="tabTeam" class="hidden">
       <div id="hoPlanBox" class="card hidden" style="background:linear-gradient(135deg,#0f294a,#1e3a8a);color:#fff;margin-bottom:12px">
@@ -2070,9 +2069,15 @@ function renderProj() {
     const saInfo = saList.length
       ? buildTag('div', 'style="font-size:11px;color:#0369a1;margin-top:3px"', '👤 Site Admin: ' + buildTag('b', '', saList.map(s => escHtml(s.User_Name) + ' (' + escHtml(s.User_Email) + ')').join(', ')))
       : '';
-    const acts = adm ? buildTag('div', 'style="margin-top:8px;display:flex;gap:6px"',
+   const trashSvg = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>';
+
+const delBtn = isHO
+  ? buildTag('button', 'type="button" class="btn bsm" style="background:#dc2626;display:inline-flex;align-items:center" onclick="event.stopPropagation();delProj(\'' + escHtml(p.Project_ID) + '\',\'' + escHtml(p.Project_Name) + '\')"', trashSvg + 'Delete')
+  : '';
+    const acts = adm ? buildTag('div', 'style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"',
       buildTag('button', 'type="button" class="btn bout bsm" onclick="event.stopPropagation();openProj(\'' + p.Project_ID + '\')"', '✎ Edit') +
-      buildTag('button', 'type="button" class="btn bsm" style="background:#475569" onclick="event.stopPropagation();togProjSt(\'' + p.Project_ID + '\')"', (projFolder === 'In Progress' ? '✅ Mark Completed' : '↩ Reopen'))
+      buildTag('button', 'type="button" class="btn bsm" style="background:#475569" onclick="event.stopPropagation();togProjSt(\'' + p.Project_ID + '\')"', (projFolder === 'In Progress' ? '✅ Mark Completed' : '↩ Reopen')) +
+      delBtn
     ) : '';
     return buildTag('div', 'class="card" style="cursor:pointer" onclick="openProj(\'' + p.Project_ID + '\')"',
       buildTag('div', 'class="row"', buildTag('b', '', escHtml(p.Project_Name) + ' (' + escHtml(p.Project_Code || '') + ')') + buildTag('span', 'class="bdg"', escHtml(p.Location || ''))) +
@@ -2081,6 +2086,29 @@ function renderProj() {
       acts
     );
   }).join('') : '<p style="text-align:center;color:#64748b;padding:16px">No projects in this folder</p>';
+}
+
+async function delProj(pid, pname) {
+  const chk = prompt('WARNING: This will permanently delete "' + pname + '", its assigned Site Admin/Users, and all its JMRs.\n\nType DELETE to confirm:');
+  if (chk !== 'DELETE') return;
+
+  $('ldr').classList.remove('hidden');
+  try {
+    const raw = await fetch(API, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'deleteProject', token: uToken, userEmail: uMail, projectId: pid, projectName: pname })
+    });
+    const res = await raw.json();
+    $('ldr').classList.add('hidden');
+    if (res.status !== 'ok' && res.status !== 'success') {
+      return alert(res.message || 'Could not delete project.');
+    }
+    alert('Project and all associated data deleted permanently.');
+    await syncData(false);
+  } catch (e) {
+    $('ldr').classList.add('hidden');
+    alert('Error deleting project. Please check internet and try again.');
+  }
 }
 
 function toggleProjExtra() {
