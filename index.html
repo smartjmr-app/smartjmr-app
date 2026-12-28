@@ -2600,17 +2600,25 @@ window.addEventListener('DOMContentLoaded', () => {
   const GAS_HOST = ["script", "google", "com"].join(".");
 
   function getSessionToken() {
-    return sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY) || "";
+  const savedAt = Number(localStorage.getItem("sjmr_login_time") || 0);
+  if (savedAt && (Date.now() - savedAt) > 8 * 60 * 60 * 1000) {
+    setSessionToken("");
+    return "";
   }
+  return sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY) || "";
+}
+
   function setSessionToken(tok) {
-    if (tok) {
-      sessionStorage.setItem(TOKEN_KEY, tok);
-      localStorage.setItem(TOKEN_KEY, tok);
-    } else {
-      sessionStorage.removeItem(TOKEN_KEY);
-      localStorage.removeItem(TOKEN_KEY);
-    }
+  if (tok) {
+    sessionStorage.setItem(TOKEN_KEY, tok);
+    localStorage.setItem(TOKEN_KEY, tok);
+    localStorage.setItem("sjmr_login_time", String(Date.now()));
+  } else {
+    sessionStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem("sjmr_login_time");
   }
+}
 
   function forceSecureLogout(msg) {
     setSessionToken("");
