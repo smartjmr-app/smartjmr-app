@@ -1702,45 +1702,113 @@ async function saveJMR(ov = null) {
   if (!ov) {
     st = sigs[3] ? 'Approved' : sigs[2] ? 'Pending Approved By' : sigs[1] ? 'Pending Verified By (Optional)' : 'Draft';
   }
-  const projObj = (DB.projects || new Array()).find(p => String(p.Project_Name || '').trim() === String($('jProj').value || '').trim());
+  const projObj = (DB.projects || []).find(p => String(p.Project_Name || '').trim() === String($('jProj').value || '').trim());
   const now = new Date().toLocaleString();
   const finalRemarks = (ov === 'Returned_Correction' || ov === 'Cancelled')
     ? corrRemarks
     : (pendingResTag ? ('[RES:' + pendingResTag + ']') : '');
 
+  const jid = $('jId').value || uid();
+  $('jId').value = jid;
+
   const header = {
-    JMR_ID: $('jId').value, Project_ID: projObj ? projObj.Project_ID : '', Project_Name: $('jProj').value,
-    Zone: $('jZone').value, Contractor_Name: $('jCont').value, JMR_No: $('jNo').value,
-    Revision_No: +$('jRev').value || 0, JMR_Date: $('jDate').value, Drawing_Ref: $('jDraw').value,
-    Prepared_By: $('jPrep').value, Prepared_Email: uMail, Status: st, Correction_Remarks: finalRemarks,
+    JMR_ID: jid,
+    Project_ID: projObj ? projObj.Project_ID : '',
+    Project_Name: $('jProj').value,
+    Zone: $('jZone').value,
+    Contractor_Name: $('jCont').value,
+    JMR_No: $('jNo').value,
+    Revision_No: +$('jRev').value || 0,
+    JMR_Date: $('jDate').value,
+    Drawing_Ref: $('jDraw').value,
+    Prepared_By: $('jPrep').value,
+    Prepared_Email: uMail,
+    Status: st,
+    Correction_Remarks: finalRemarks,
     Site_Photo: sitePhotoData || '',
-    Sign_1_Prepared_By: sigs[1] || '', Date_1: sigs[1] ? now : '',
-    Sign_2_Verified_By: sigs[2] || '', Date_2: sigs[2] ? now : '',
-    Sign_3_Approved_By: sigs[3] || '', Date_3: sigs[3] ? now : ''
+    Sign_1_Prepared_By: sigs[1] || '',
+    Date_1: sigs[1] ? now : '',
+    Sign_2_Verified_By: sigs[2] || '',
+    Date_2: sigs[2] ? now : '',
+    Sign_3_Approved_By: sigs[3] || '',
+    Date_3: sigs[3] ? now : ''
   };
 
+  const tok = (typeof getSessionToken === 'function') ? getSessionToken() : '';
+  const btn = $('btnMainSave');
+  const origTxt = btn ? btn.innerText : 'Save & Update';
+
   isSavingJmr = true;
-  if ($('btnMainSave')) $('btnMainSave').disabled = true;
+  if (btn) {
+    btn.disabled = true;
+    btn.style.background = '#ffffff';
+    btn.style.color = '#0f294a';
+    btn.style.border = '1.5px solid #cbd5e1';
+    btn.innerText = 'Saving...';
+  }
   $('ldr').classList.remove('hidden');
 
   try {
-    const raw = await fetch(API, { method: 'POST', body: JSON.stringify({ action: 'saveJMR', userEmail: uMail, header: header, items: items }) });
+    const raw = await fetch(API, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'saveJMR',
+        token: tok,
+        userEmail: uMail,
+        jmrId: jid,
+        status: st,
+        header: header,
+        items: items
+      })
+    });
     const res = await raw.json();
     $('ldr').classList.add('hidden');
-    if (res.status !== 'success') {
+
+    if (res.status !== 'ok' && res.status !== 'success') {
       isSavingJmr = false;
-      if ($('btnMainSave')) $('btnMainSave').disabled = false;
+      if (btn) {
+        btn.disabled = false;
+        btn.style.background = '';
+        btn.style.color = '';
+        btn.style.border = '';
+        btn.innerText = origTxt;
+      }
       return alert(res.message || 'Could not save JMR. Please try again.');
     }
-    corrRemarks = ''; pendingResTag = '';
+
+    if (btn) {
+      btn.style.background = '#ffffff';
+      btn.style.color = '#15803d';
+      btn.style.border = '1.5px solid #15803d';
+      btn.innerText = '✓ Saved';
+    }
+
+    corrRemarks = '';
+    pendingResTag = '';
+    await new Promise(r => setTimeout(r, 450));
+
+    if (btn) {
+      btn.disabled = false;
+      btn.style.background = '';
+      btn.style.color = '';
+      btn.style.border = '';
+      btn.innerText = origTxt;
+    }
+    isSavingJmr = false;
     cls('jMdl');
-    await syncData(false);
+    syncData(false);
   } catch (e) {
     $('ldr').classList.add('hidden');
-    alert('Save error: Check internet and try again.');
+    isSavingJmr = false;
+    if (btn) {
+      btn.disabled = false;
+      btn.style.background = '';
+      btn.style.color = '';
+      btn.style.border = '';
+      btn.innerText = origTxt;
+    }
+    alert('Save error: ' + (e.message || 'Check internet and try again.'));
   }
-  isSavingJmr = false;
-  if ($('btnMainSave')) $('btnMainSave').disabled = false;
 }
 
 function resubmitCorrected(tagLabel) {
