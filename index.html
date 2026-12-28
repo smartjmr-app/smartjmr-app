@@ -2648,7 +2648,7 @@ function openUserProfile() {
   const compName = (DB.company && DB.company.Company_Name) ? DB.company.Company_Name : 'SmartJMR';
   const roles = Array.from(new Set(uRecs.map(r => {
     const ca = String(r.Is_Company_Admin || '').trim().toLowerCase();
-    if (ca === 'yes') return 'HO Admin (Company Owner)';
+    if (ca === 'yes') return 'HO Admin';
     if (ca === 'site_admin') return 'Site Admin (' + roleLabel(r.Role) + ')';
     return roleLabel(r.Role);
   }))).join(', ');
