@@ -2562,10 +2562,42 @@ async function saveNewHOAdmin() {
 }
   
 async function removeHOAdmin(uid, em) {
+  const ownerEmail = String((DB.company && (DB.company.Admin_Email || DB.company.Owner_Email)) || '').trim().toLowerCase();
+  if (ownerEmail && String(em || '').trim().toLowerCase() === ownerEmail) {
+    return alert('Primary Company Owner account cannot be removed.');
+  }
   if (!confirm('Remove HO Admin access for ' + em + '?')) return;
+
+  const tok = (typeof getSessionToken === 'function') ? getSessionToken() : '';
   $('ldr').classList.remove('hidden');
-  await fetch(API, { method: 'POST', body: JSON.stringify({ action: 'removeMember', userEmail: uMail, targetUserId: uid }) });
-  $('ldr').classList.add('hidden'); await syncData(true);
+  try {
+    const raw = await fetch(API, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'removeMember',
+        token: tok,
+        userEmail: uMail,
+        targetUserId: uid,
+        sheetName: 'Users',
+        keyColumn: 'User_ID',
+        keyValue: uid,
+        rows: []
+      })
+    });
+    const res = await raw.json();
+    if (res.status !== 'ok' && res.status !== 'success') {
+      $('ldr').classList.add('hidden');
+      return alert(res.message || 'Could not remove HO Admin.');
+    }
+    DB.users = (DB.users || []).filter(u => String(u.User_ID) !== String(uid));
+    try { localStorage.setItem('jmr_db_cache', JSON.stringify(DB)); } catch (e) {}
+    if (uMail) checkUser(uMail);
+    $('ldr').classList.add('hidden');
+    syncData(false);
+  } catch (e) {
+    $('ldr').classList.add('hidden');
+    alert('Error removing HO Admin. Please check internet and try again.');
+  }
 }
 
 async function doPassLogin(autoEmail, autoPass) {
