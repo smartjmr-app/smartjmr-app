@@ -715,28 +715,44 @@ const normRole = r => ({ Contractor_Engg: 'Prepared_By', Contractor_PM: 'Verifie
 const roleLabel = r => ({ Prepared_By: 'Prepared By', Verified_By: 'Verified By', Approved_By: 'Approved By', Admin_Only: 'Admin Only' }[normRole(r)] || r);
 
 async function syncData(showSpin = true, autoOpen = true) {
-  if (showSpin && $('ldr')) $('ldr').classList.remove('hidden');
+  let hasCache = false;
+  try {
+    const rawCache = localStorage.getItem('jmr_db_cache');
+    if (rawCache) {
+      const parsed = JSON.parse(rawCache);
+      if (parsed && parsed.status === 'success') {
+        DB = parsed;
+        hasCache = true;
+        if (uMail && autoOpen) checkUser(uMail);
+        if ($('ldr')) $('ldr').classList.add('hidden');
+      }
+    }
+  } catch (e) {}
+
+  if (!hasCache && showSpin && $('ldr')) $('ldr').classList.remove('hidden');
+
   try {
     const ctrl = new AbortController();
-    setTimeout(() => ctrl.abort(), 9000);
+    const tid = setTimeout(() => ctrl.abort(), 10000);
     const url = API + '?action=getAllData&email=' + encodeURIComponent(uMail);
     const r = await (await fetch(url, { signal: ctrl.signal })).json();
+    clearTimeout(tid);
+
     if (r.status === 'success') {
       DB = r;
       try { localStorage.setItem('jmr_db_cache', JSON.stringify(DB)); } catch (e) {}
       if (uMail && autoOpen) checkUser(uMail);
       if ($('ldr')) $('ldr').classList.add('hidden');
       return true;
-    } else {
+    } else if (!hasCache) {
       DB = { company: {}, projects: [], users: [], itemMaster: [], jmrHeaders: [], jmrItems: [], deductions: [] };
       localStorage.removeItem('jmr_db_cache');
       if (r.message) alert(r.message);
-      if ($('ldr')) $('ldr').classList.add('hidden');
-      return false;
     }
   } catch (e) {}
+
   if ($('ldr')) $('ldr').classList.add('hidden');
-  return false;
+  return hasCache;
 }
 
 function checkUser(m) {
@@ -2092,22 +2108,33 @@ async function delProj(pid, pname) {
   const chk = prompt('WARNING: This will permanently delete "' + pname + '", its assigned Site Admin/Users, and all its JMRs.\n\nType DELETE to confirm:');
   if (chk !== 'DELETE') return;
 
+  const tok = (typeof getSessionToken === 'function') ? getSessionToken() : '';
   $('ldr').classList.remove('hidden');
   try {
     const raw = await fetch(API, {
       method: 'POST',
-      body: JSON.stringify({ action: 'deleteProject', token: uToken, userEmail: uMail, projectId: pid, projectName: pname })
+      body: JSON.stringify({
+        action: 'deleteProject',
+        token: tok,
+        userEmail: uMail,
+        projectId: pid,
+        projectName: pname
+      })
     });
     const res = await raw.json();
-    $('ldr').classList.add('hidden');
     if (res.status !== 'ok' && res.status !== 'success') {
+      $('ldr').classList.add('hidden');
       return alert(res.message || 'Could not delete project.');
     }
-    alert('Project and all associated data deleted permanently.');
-    await syncData(false);
+    DB.projects = (DB.projects || []).filter(p => String(p.Project_ID) !== String(pid));
+    DB.users = (DB.users || []).filter(u => String(u.Project_ID) !== String(pid));
+    DB.jmrHeaders = (DB.jmrHeaders || []).filter(j => String(j.Project_ID) !== String(pid));
+    renderProj();
+    $('ldr').classList.add('hidden');
+    syncData(false);
   } catch (e) {
     $('ldr').classList.add('hidden');
-    alert('Error deleting project. Please check internet and try again.');
+    alert('Error deleting project: ' + (e.message || 'Check connection'));
   }
 }
 
@@ -2273,7 +2300,7 @@ async function saveProj() {
     }
 
     cls('pMdl');
-    await syncData(true);
+    await syncData(false);
   } catch (e) {
     $('ldr').classList.add('hidden');
     alert('Error saving project.');
