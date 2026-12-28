@@ -2105,8 +2105,7 @@ const delBtn = isHO
 }
 
 async function delProj(pid, pname) {
-  const chk = prompt('WARNING: This will permanently delete "' + pname + '", its assigned Site Admin/Users, and all its JMRs.\n\nType DELETE to confirm:');
-  if (chk !== 'DELETE') return;
+  if (!confirm('Are you sure you want to permanently delete "' + pname + '" and all its assigned users and JMRs?')) return;
 
   const tok = (typeof getSessionToken === 'function') ? getSessionToken() : '';
   $('ldr').classList.remove('hidden');
@@ -2129,6 +2128,7 @@ async function delProj(pid, pname) {
     DB.projects = (DB.projects || []).filter(p => String(p.Project_ID) !== String(pid));
     DB.users = (DB.users || []).filter(u => String(u.Project_ID) !== String(pid));
     DB.jmrHeaders = (DB.jmrHeaders || []).filter(j => String(j.Project_ID) !== String(pid));
+    try { localStorage.setItem('jmr_db_cache', JSON.stringify(DB)); } catch (e) {}
     renderProj();
     $('ldr').classList.add('hidden');
     syncData(false);
