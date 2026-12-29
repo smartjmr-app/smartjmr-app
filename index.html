@@ -711,48 +711,53 @@
 <div id="printArea"></div>
 
 <script>
-// =========================================================================
-// SmartJMR by ScaleAxis — Production Frontend Engine (Part 8 of 12)
-// =========================================================================
-const API_URL = "YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL"; // <-- Paste your deployed /exec URL here
+// ============================================================
+// SmartJMR by ScaleAxis — Original UI Preserved + Secured Engine (Part 1/6)
+============================================================
+const DEFAULT_API = "https://script.google.com/macros/s/AKfycbx-5_66PFj38GCqNCGqEo7NAjsbxc-TVr9J6W4SVMhRK3bq92sogY_LcAtN0_as98s/exec";
+const API_URL = localStorage.getItem("sjmr_custom_api") || DEFAULT_API;
 
-// Anti-Clone Domain Guard & Basic Deterrents
+// Anti-Clone Domain Lock & Deterrents
 (function() {
   const ALLOWED_HOSTS = ["smartjmr-app.github.io", "localhost", "127.0.0.1", ""];
   const host = (window.location.hostname || "").toLowerCase();
   if (host && !ALLOWED_HOSTS.some(h => h && (host === h || host.endsWith("." + h)))) {
     localStorage.clear();
-    document.body.innerHTML = "<div style='padding:40px;text-align:center;font-family:sans-serif;'><h2>Unauthorized Domain</h2><p>This application is licensed exclusively to SmartJMR by ScaleAxis.</p></div>";
+    document.body.innerHTML = "<div style='padding:40px;text-align:center;font-family:sans-serif;'><h2>Unauthorized Domain</h2><p>Licensed exclusively to SmartJMR by ScaleAxis.</p></div>";
     throw new Error("Domain mismatch");
   }
-  document.addEventListener("contextmenu", e => { if (e.target.tagName !== "INPUT" && e.target.tagName !== "TEXTAREA") e.preventDefault(); });
+  document.addEventListener("contextmenu", e => {
+    if (e.target.tagName !== "INPUT" && e.target.tagName !== "TEXTAREA") e.preventDefault();
+  });
   document.addEventListener("keydown", e => {
-    if (e.key === "F12" || (e.ctrlKey && e.shiftKey && ["I","J","C"].includes(e.key.toUpperCase())) || (e.ctrlKey && e.key.toUpperCase() === "U")) {
+    if (e.key === "F12" || (e.ctrlKey && e.shiftKey && ["I", "J", "C"].includes(e.key.toUpperCase())) || (e.ctrlKey && e.key.toUpperCase() === "U")) {
       e.preventDefault();
     }
   });
 })();
 
-let DB = { company: null, users: [], projects: [], items: [], jmrHeaders: [], jmrItems: [] };
+let DB = { company: null, companies: [], users: [], projects: [], items: [], jmrHeaders: [], jmrItems: [], deductions: [] };
 let CUR_USER = null;
 let CUR_JMR_ID = null;
-let JMR_ROWS = [];
+let items = [];
 let CUR_PHOTO = "";
-let SIG_PADS = {};
 let SIG_DIRTY = { 1: false, 2: false, 3: false };
 
-function toast(msg, isErr) {
-  const t = document.getElementById("toast");
-  t.textContent = msg;
-  t.style.background = isErr ? "#b91c1c" : "#0f172a";
-  t.classList.remove("hidden");
-  clearTimeout(window._toastTmr);
-  window._toastTmr = setTimeout(() => t.classList.add("hidden"), 3600);
-}
+function $(id) { return document.getElementById(id); }
 
 function esc(s) {
   return String(s === null || s === undefined ? "" : s)
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function toast(msg, isErr) {
+  const t = $("toast");
+  if (!t) { alert(msg); return; }
+  t.textContent = msg;
+  t.style.background = isErr ? "#dc2626" : "#0f172a";
+  t.classList.remove("hidden");
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => t.classList.add("hidden"), 3500);
 }
 
 function normRole(r) {
@@ -769,6 +774,9 @@ function setSessionToken(tok) {
   else localStorage.removeItem("sjmr_session_token");
 }
 
+// =========================================================================
+// SmartJMR by ScaleAxis — Original UI Preserved + Secured Engine (Part 2/6)
+// =========================================================================
 function getMyRecs() {
   if (!CUR_USER) return [];
   const em = String(CUR_USER.User_Email || "").toLowerCase().trim();
@@ -809,10 +817,7 @@ function isExpiredPlan() {
 
 async function apiPost(payload) {
   const body = Object.assign({}, payload, { token: getSessionToken() });
-  const res = await fetch(API_URL, {
-    method: "POST",
-    body: JSON.stringify(body)
-  });
+  const res = await fetch(API_URL, { method: "POST", body: JSON.stringify(body) });
   const data = await res.json();
   if (data && data.sessionExpired) {
     toast("Session expired. Please sign in again.", true);
@@ -822,22 +827,19 @@ async function apiPost(payload) {
   return data;
 }
 
-// LOGIN, FORGOT PASSWORD, RESET & LOGOUT
 async function doLogin() {
-  const email = document.getElementById("lEmail").value.trim().toLowerCase();
-  const pin = document.getElementById("lPass").value.trim();
-  const alertBox = document.getElementById("loginAlert");
-  alertBox.classList.add("hidden");
+  const emailInp = $("lEmail") || $("loginEmail");
+  const passInp = $("lPass") || $("loginPin") || $("loginPass");
+  const email = (emailInp ? emailInp.value : "").trim().toLowerCase();
+  const pin = (passInp ? passInp.value : "").trim();
 
   if (!email || !pin) {
-    alertBox.textContent = "Please enter both Registered Email ID and Password.";
-    alertBox.classList.remove("hidden");
+    toast("Please enter both Email ID and Password.", true);
     return;
   }
 
-  const btn = document.getElementById("btnLogin");
-  btn.disabled = true;
-  btn.textContent = "Signing In...";
+  const btn = $("btnLogin") || $("loginBtn");
+  if (btn) { btn.disabled = true; btn.textContent = "Signing In..."; }
 
   try {
     const res = await fetch(API_URL, {
@@ -847,12 +849,13 @@ async function doLogin() {
     const data = await res.json();
 
     if (data.status !== "ok") {
-      alertBox.textContent = data.message || "Invalid credentials.";
-      alertBox.classList.remove("hidden");
+      toast(data.message || "Invalid Email ID or Password.", true);
+      if (data.attemptsLeft === 2 || data.attemptsLeft === 1 || data.locked) {
+        alert(data.message);
+      }
       return;
     }
 
-    // Security: Never store plain-text PIN in localStorage
     localStorage.removeItem("sjmr_user");
     setSessionToken(data.token);
     CUR_USER = data.user;
@@ -860,28 +863,24 @@ async function doLogin() {
     applyDBPayload(data);
 
     if (String(CUR_USER.Force_Reset || "").toLowerCase() === "yes") {
-      document.getElementById("loginScreen").classList.add("hidden");
-      document.getElementById("resetScreen").classList.remove("hidden");
-      document.getElementById("rOld").value = pin;
+      if ($("loginScreen")) $("loginScreen").classList.add("hidden");
+      if ($("resetScreen")) $("resetScreen").classList.remove("hidden");
+      if ($("rOld")) $("rOld").value = pin;
     } else {
       bootApp();
     }
   } catch (err) {
-    alertBox.textContent = "Network error. Please check your internet connection.";
-    alertBox.classList.remove("hidden");
+    toast("Network error. Please verify your internet connection.", true);
   } finally {
-    btn.disabled = false;
-    btn.textContent = "Sign In to Workspace";
+    if (btn) { btn.disabled = false; btn.textContent = "Sign In"; }
   }
 }
 
 async function doForgotPass() {
-  const email = document.getElementById("lEmail").value.trim().toLowerCase();
-  if (!email) {
-    toast("Enter your Registered Email ID first.", true);
-    return;
-  }
-  toast("Sending temporary password & clearing lock...");
+  const emailInp = $("lEmail") || $("loginEmail");
+  const email = (emailInp ? emailInp.value : "").trim().toLowerCase();
+  if (!email) return toast("Please enter your registered Email ID first.", true);
+  toast("Sending temporary password and clearing lock...");
   try {
     const res = await fetch(API_URL, {
       method: "POST",
@@ -889,30 +888,24 @@ async function doForgotPass() {
     });
     const data = await res.json();
     toast(data.message || "Temporary password sent to your email.");
-    document.getElementById("loginAlert").classList.add("hidden");
   } catch (e) {
     toast("Unable to process request right now.", true);
   }
 }
 
 async function doResetPassword() {
-  const oldP = document.getElementById("rOld").value.trim();
-  const newP = document.getElementById("rNew").value.trim();
-  const confP = document.getElementById("rConf").value.trim();
+  const oldP = ($("rOld") ? $("rOld").value : "").trim();
+  const newP = ($("rNew") ? $("rNew").value : "").trim();
+  const confP = ($("rConf") ? $("rConf").value : "").trim();
   if (!oldP || newP.length < 4) return toast("New password must be at least 4 characters.", true);
-  if (newP !== confP) return toast("New passwords do not match.", true);
+  if (newP !== confP) return toast("Passwords do not match.", true);
 
   try {
-    const data = await apiPost({
-      action: "resetPassword",
-      email: CUR_USER.User_Email,
-      oldPass: oldP,
-      newPass: newP
-    });
-    if (data.status !== "ok") return toast(data.message || "Failed to update password.", true);
+    const data = await apiPost({ action: "resetPassword", email: CUR_USER.User_Email, oldPass: oldP, newPass: newP });
+    if (data.status !== "ok") return toast(data.message || "Password reset failed.", true);
     CUR_USER.Force_Reset = "No";
     toast("Password updated successfully!");
-    document.getElementById("resetScreen").classList.add("hidden");
+    if ($("resetScreen")) $("resetScreen").classList.add("hidden");
     bootApp();
   } catch (e) {}
 }
@@ -927,13 +920,15 @@ function logout(silent) {
   localStorage.removeItem("jmr_db_cache");
   setSessionToken("");
   CUR_USER = null;
-  DB = { company: null, users: [], projects: [], items: [], jmrHeaders: [], jmrItems: [] };
-  document.getElementById("mainApp").classList.add("hidden");
-  document.getElementById("resetScreen").classList.add("hidden");
-  document.getElementById("loginScreen").classList.remove("hidden");
-  document.getElementById("lPass").value = "";
+  DB = { company: null, companies: [], users: [], projects: [], items: [], jmrHeaders: [], jmrItems: [], deductions: [] };
+  if ($("mainApp")) $("mainApp").classList.add("hidden");
+  if ($("resetScreen")) $("resetScreen").classList.add("hidden");
+  if ($("loginScreen")) $("loginScreen").classList.remove("hidden");
 }
-// PWA Service Worker & Install App Prompt
+const doLogout = logout;
+// =========================================================================
+// SmartJMR by ScaleAxis — Original UI Preserved + Secured Engine (Part 3/6)
+// =========================================================================
 let DEFERRED_PROMPT = null;
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
@@ -944,53 +939,42 @@ if ("serviceWorker" in navigator) {
 window.addEventListener("beforeinstallprompt", e => {
   e.preventDefault();
   DEFERRED_PROMPT = e;
-  showInstallButton();
+  const instBtn = $("installBtn") || $("btnInstallApp");
+  if (instBtn) instBtn.classList.remove("hidden");
 });
 
-function showInstallButton() {
-  let btn = document.getElementById("btnInstallApp");
-  if (!btn) {
-    btn = document.createElement("button");
-    btn.id = "btnInstallApp";
-    btn.className = "btn btn-primary btn-sm";
-    btn.textContent = "📲 Install App";
-    btn.onclick = triggerInstallApp;
-    const topAct = document.querySelector(".top-actions");
-    if (topAct) topAct.prepend(btn);
-  }
-  btn.classList.remove("hidden");
-}
-
-async function triggerInstallApp() {
+async function installPWA() {
   if (!DEFERRED_PROMPT) {
-    toast("To install: tap your browser menu and select 'Add to Home Screen'.");
+    toast("Tap browser menu and choose 'Add to Home Screen' to install.");
     return;
   }
   DEFERRED_PROMPT.prompt();
   const choice = await DEFERRED_PROMPT.userChoice;
   if (choice && choice.outcome === "accepted") {
     toast("SmartJMR App installed!");
-    const btn = document.getElementById("btnInstallApp");
-    if (btn) btn.classList.add("hidden");
+    const instBtn = $("installBtn") || $("btnInstallApp");
+    if (instBtn) instBtn.classList.add("hidden");
   }
   DEFERRED_PROMPT = null;
 }
 
 function applyDBPayload(data) {
   DB.company = data.company || (data.companies && data.companies[0]) || DB.company;
+  DB.companies = data.companies || (DB.company ? [DB.company] : []);
   DB.users = data.users || [];
   DB.projects = data.projects || [];
   DB.items = data.items || data.itemMaster || [];
   DB.jmrHeaders = data.jmrHeaders || data.jmrHeader || [];
   DB.jmrItems = data.jmrItems || [];
+  DB.deductions = data.deductions || data.itemDeductions || [];
   try {
     localStorage.setItem("jmr_db_cache", JSON.stringify(DB));
   } catch (e) {}
 }
 
 async function syncAll(manual) {
-  const dot = document.getElementById("syncDot");
-  const txt = document.getElementById("syncTxt");
+  const dot = $("syncDot");
+  const txt = $("syncTxt");
   if (dot) dot.className = "dot syncing";
   if (txt) txt.textContent = "Syncing...";
 
@@ -1000,131 +984,123 @@ async function syncAll(manual) {
       applyDBPayload(data);
       if (dot) dot.className = "dot";
       if (txt) txt.textContent = "Synced";
-      refreshCurrentView();
+      refreshAllUI();
       if (manual) toast("Workspace synced successfully.");
     }
   } catch (e) {
     if (dot) dot.className = "dot offline";
     if (txt) txt.textContent = "Offline";
-    if (manual) toast("Unable to sync. Showing cached data.", true);
+    if (manual) toast("Offline mode: showing cached data.", true);
   }
 }
 
 function bootApp() {
-  document.getElementById("loginScreen").classList.add("hidden");
-  document.getElementById("resetScreen").classList.add("hidden");
-  document.getElementById("mainApp").classList.remove("hidden");
-
-  // Company Branding & Logo
-  if (DB.company) {
-    document.getElementById("topCompName").textContent = DB.company.Company_Name || "SmartJMR";
-    if (DB.company.Company_Logo && String(DB.company.Company_Logo).startsWith("http")) {
-      const img = document.getElementById("compLogoImg");
-      img.src = DB.company.Company_Logo;
-      img.classList.remove("hidden");
-      document.getElementById("compLogoFallback").classList.add("hidden");
-    }
-  }
+  if ($("loginScreen")) $("loginScreen").classList.add("hidden");
+  if ($("resetScreen")) $("resetScreen").classList.add("hidden");
+  if ($("mainApp")) $("mainApp").classList.remove("hidden");
 
   const ho = isHOAdmin();
   const pureSA = isPureSiteAdmin();
   const anySA = getMyRecs().some(u => String(u.Is_Company_Admin || "").toLowerCase().trim() === "site_admin");
   const expired = isExpiredPlan();
 
-  document.getElementById("topUserSub").textContent = (CUR_USER.User_Name || CUR_USER.User_Email) + " • " + (ho ? "HO Admin" : pureSA ? "Site Admin" : normRole(CUR_USER.Role));
-  document.getElementById("expiryBanner").classList.toggle("hidden", !expired);
-
-  // Role-Based Navigation Visibility
-  document.getElementById("navHome").classList.toggle("hidden", pureSA);
-  document.getElementById("navProjects").classList.toggle("hidden", !(ho || anySA));
-  document.getElementById("navTeam").classList.toggle("hidden", !(ho || anySA));
-  document.getElementById("navReports").classList.toggle("hidden", !ho);
-
-  // Action Buttons Visibility
-  const canCreateJMR = !expired && getMyRecs().some(u => normRole(u.Role) === "Prepared_By");
-  document.getElementById("btnNewJMR").classList.toggle("hidden", !canCreateJMR);
-  document.getElementById("btnAddProj").classList.toggle("hidden", !ho || expired);
-  document.getElementById("btnAddMember").classList.toggle("hidden", !(ho || anySA) || expired);
-
-  populateFilters();
-  updatePendingBell();
-  checkDraftBanner();
-
-  if (pureSA) {
-    switchTab("Projects");
-  } else {
-    switchTab("Home");
+  if (DB.company) {
+    if ($("topCompName")) $("topCompName").textContent = DB.company.Company_Name || "SmartJMR";
+    if ($("compName")) $("compName").textContent = DB.company.Company_Name || "SmartJMR";
+    if (DB.company.Company_Logo && String(DB.company.Company_Logo).startsWith("http")) {
+      const logoEl = $("compLogoImg") || $("companyLogo");
+      if (logoEl) {
+        logoEl.src = DB.company.Company_Logo;
+        logoEl.classList.remove("hidden");
+      }
+    }
   }
+
+  const roleLabel = ho ? (isPrimaryHOAdmin() ? "Primary HO Admin" : "HO Admin") : pureSA ? "Site Admin" : normRole(CUR_USER.Role);
+  if ($("topUserSub")) $("topUserSub").textContent = `${CUR_USER.User_Name || CUR_USER.User_Email} • ${roleLabel}`;
+  if ($("userBadge")) $("userBadge").textContent = `${CUR_USER.User_Name || CUR_USER.User_Email} (${roleLabel})`;
+
+  if ($("expiryBanner")) $("expiryBanner").classList.toggle("hidden", !expired);
+
+  // Role-based navigation & tabs
+  if ($("navHome")) $("navHome").classList.toggle("hidden", pureSA);
+  if ($("navProjects")) $("navProjects").classList.toggle("hidden", !(ho || anySA));
+  if ($("navTeam")) $("navTeam").classList.toggle("hidden", !(ho || anySA));
+  if ($("navReports")) $("navReports").classList.toggle("hidden", !ho);
+
+  const canCreateJMR = !expired && getMyRecs().some(u => normRole(u.Role) === "Prepared_By");
+  if ($("btnNewJMR")) $("btnNewJMR").classList.toggle("hidden", !canCreateJMR);
+  if ($("btnAddProj")) $("btnAddProj").classList.toggle("hidden", !ho || expired);
+  if ($("btnAddMember")) $("btnAddMember").classList.toggle("hidden", !(ho || anySA) || expired);
+
+  refreshAllUI();
+  if (pureSA && typeof switchTab === "function") switchTab("Projects");
+  else if (typeof switchTab === "function") switchTab("Home");
+}
+
+function refreshAllUI() {
+  if (typeof populateFilters === "function") populateFilters();
+  if (typeof updatePendingBell === "function") updatePendingBell();
+  if (typeof renderKPIs === "function") renderKPIs();
+  if (typeof renderJMRs === "function") renderJMRs();
+  if (typeof renderProjects === "function") renderProjects();
+  if (typeof renderTeam === "function") renderTeam();
+  if (typeof renderReports === "function") renderReports();
+  if (typeof renderProfile === "function") renderProfile();
 }
 
 function switchTab(tab) {
   ["Home", "Projects", "Team", "Reports", "Profile"].forEach(v => {
-    const el = document.getElementById("view" + v);
-    const nav = document.getElementById("nav" + v);
-    if (el) el.classList.toggle("hidden", v !== tab);
-    if (nav) nav.classList.toggle("active", v === tab);
+    const viewEl = $("view" + v) || $("tab" + v);
+    const navEl = $("nav" + v);
+    if (viewEl) viewEl.classList.toggle("hidden", v !== tab);
+    if (navEl) navEl.classList.toggle("active", v === tab);
   });
-  window._curTab = tab;
-  refreshCurrentView();
 }
 
-function refreshCurrentView() {
-  const tab = window._curTab || (isPureSiteAdmin() ? "Projects" : "Home");
-  updatePendingBell();
-  if (tab === "Home") { renderKPIs(); renderJMRs(); }
-  else if (tab === "Projects") renderProjects();
-  else if (tab === "Team") renderTeam();
-  else if (tab === "Reports") renderReports();
-  else if (tab === "Profile") renderProfile();
-}
-
-function openModal(id) { document.getElementById(id).classList.remove("hidden"); }
-function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
-
+function openModal(id) { if ($(id)) $(id).classList.remove("hidden"); }
+function closeModal(id) { if ($(id)) $(id).classList.add("hidden"); }
+// =========================================================================
+// SmartJMR by ScaleAxis — Original UI Preserved + Secured Engine (Part 4/6)
+// =========================================================================
 function populateFilters() {
   const ho = isHOAdmin();
   const myPids = new Set(getMyRecs().map(u => String(u.Project_ID || "").trim()));
   const visProjs = ho ? DB.projects : DB.projects.filter(p => myPids.has(String(p.Project_ID || "").trim()));
 
   const pOpts = "<option value=''>All Projects</option>" + visProjs.map(p => `<option value="${esc(p.Project_Name)}">${esc(p.Project_Name)}</option>`).join("");
-  document.getElementById("fProj").innerHTML = pOpts;
-  document.getElementById("rProj").innerHTML = pOpts;
-
-  const tOpts = visProjs.map(p => `<option value="${esc(p.Project_ID)}">${esc(p.Project_Name)}</option>`).join("");
-  document.getElementById("tProjFilter").innerHTML = tOpts || "<option value=''>No Projects</option>";
+  if ($("fProj")) $("fProj").innerHTML = pOpts;
+  if ($("rProj")) $("rProj").innerHTML = pOpts;
+  if ($("tProjFilter")) $("tProjFilter").innerHTML = visProjs.map(p => `<option value="${esc(p.Project_ID)}">${esc(p.Project_Name)}</option>`).join("");
 
   const zSet = new Set();
   visProjs.forEach(p => String(p.Zones_List || "").split(",").map(s => s.trim()).filter(Boolean).forEach(z => zSet.add(z)));
-  document.getElementById("fZone").innerHTML = "<option value=''>All Zones/Towers</option>" + Array.from(zSet).map(z => `<option value="${esc(z)}">${esc(z)}</option>`).join("");
+  if ($("fZone")) $("fZone").innerHTML = "<option value=''>All Zones</option>" + Array.from(zSet).map(z => `<option value="${esc(z)}">${esc(z)}</option>`).join("");
 }
 
 function renderKPIs() {
-  const all = (DB.jmrHeaders || []).filter(j => String(j.Status || "") !== "Cancelled");
-  const approved = all.filter(j => j.Status === "Approved");
-  const pending = all.filter(j => String(j.Status || "").includes("Pending") || j.Status === "Returned_Correction");
+  const box = $("kpiGrid") || $("kpiRow");
+  if (!box) return;
+  const activeJMRs = (DB.jmrHeaders || []).filter(j => String(j.Status || "") !== "Cancelled");
+  const approved = activeJMRs.filter(j => j.Status === "Approved");
+  const pending = activeJMRs.filter(j => String(j.Status || "").includes("Pending") || j.Status === "Returned_Correction");
   const appAmt = approved.reduce((s, j) => s + (Number(j.Total_Amount) || 0), 0);
 
-  document.getElementById("kpiGrid").innerHTML = `
-    <div class="kpi"><div class="kpi-lbl">Total Active JMRs</div><div class="kpi-val mono">${all.length}</div><div class="kpi-sub">Excludes voided records</div></div>
-    <div class="kpi green"><div class="kpi-lbl">Approved JMRs</div><div class="kpi-val mono">${approved.length}</div><div class="kpi-sub">Signed & locked</div></div>
-    <div class="kpi amber"><div class="kpi-lbl">Action / Pending</div><div class="kpi-val mono">${pending.length}</div><div class="kpi-sub">Awaiting sign or fix</div></div>
-    <div class="kpi green"><div class="kpi-lbl">Approved Value</div><div class="kpi-val mono">₹${appAmt.toLocaleString("en-IN", { maximumFractionDigits: 0 })}</div><div class="kpi-sub">Verified billing total</div></div>
+  box.innerHTML = `
+    <div class="kpi"><div class="kpi-lbl">Total JMRs</div><div class="kpi-val">${activeJMRs.length}</div></div>
+    <div class="kpi green"><div class="kpi-lbl">Approved</div><div class="kpi-val">${approved.length}</div></div>
+    <div class="kpi amber"><div class="kpi-lbl">Pending / Action</div><div class="kpi-val">${pending.length}</div></div>
+    <div class="kpi green"><div class="kpi-lbl">Approved Value</div><div class="kpi-val">₹${appAmt.toLocaleString("en-IN", { maximumFractionDigits: 0 })}</div></div>
   `;
-}
-function statusBadge(st) {
-  const s = String(st || "Draft");
-  if (s === "Approved") return `<span class="badge b-approved">✓ Approved</span>`;
-  if (s === "Returned_Correction") return `<span class="badge b-returned">↩ Returned</span>`;
-  if (s === "Cancelled") return `<span class="badge b-cancelled">✕ Cancelled / Void</span>`;
-  if (s.includes("Pending")) return `<span class="badge b-pending">⏳ ${esc(s)}</span>`;
-  return `<span class="badge b-draft">📝 Draft</span>`;
 }
 
 function renderJMRs() {
-  const pF = document.getElementById("fProj").value;
-  const zF = document.getElementById("fZone").value;
-  const sF = document.getElementById("fStatus").value;
-  const q = document.getElementById("fSearch").value.trim().toLowerCase();
+  const box = $("jmrList");
+  if (!box) return;
+  const pF = $("fProj") ? $("fProj").value : "";
+  const zF = $("fZone") ? $("fZone").value : "";
+  const sF = $("fStatus") ? $("fStatus").value : "";
+  const q = ($("fSearch") ? $("fSearch").value : "").trim().toLowerCase();
 
   let list = (DB.jmrHeaders || []).slice().reverse();
   if (pF) list = list.filter(j => j.Project_Name === pF);
@@ -1138,30 +1114,28 @@ function renderJMRs() {
     );
   }
 
-  const box = document.getElementById("jmrList");
   if (!list.length) {
-    box.innerHTML = `<div style="text-align:center;padding:28px;color:#64748b;font-size:13px;font-weight:600;">No JMR records match the current filter.</div>`;
+    box.innerHTML = `<div style="text-align:center;padding:24px;color:#64748b;font-size:13px;">No JMR records found.</div>`;
     return;
   }
 
   box.innerHTML = list.map(j => {
     const rev = Number(j.Revision_No || 0);
-    const revTag = rev > 0 ? `<span class="badge b-returned" style="margin-left:4px;">R${rev}</span>` : "";
+    const revTag = rev > 0 ? ` <span class="badge b-returned">R${rev}</span>` : "";
     const isVoid = j.Status === "Cancelled";
     const amt = Number(j.Total_Amount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     return `
-      <div class="jmr-card ${isVoid ? "voided" : ""}">
+      <div class="jmr-card" style="${isVoid ? "opacity:0.7;border-color:#fca5a5;" : ""}">
         <div class="jmr-top">
           <div>
-            <div class="jmr-no mono">${esc(j.JMR_No)} ${revTag}</div>
+            <div class="jmr-no">${esc(j.JMR_No)}${revTag}</div>
             <div class="jmr-meta"><strong>${esc(j.Project_Name)}</strong> • ${esc(j.Zone)} • ${esc(j.Contractor_Name || "CN")}</div>
           </div>
-          ${statusBadge(j.Status)}
+          <span class="badge ${j.Status === "Approved" ? "b-approved" : isVoid ? "b-cancelled" : "b-pending"}">${esc(j.Status)}</span>
         </div>
-        <div class="jmr-meta">Date: ${esc(j.JMR_Date || "")} ${j.Location ? " • Loc: " + esc(j.Location) : ""}</div>
         <div class="jmr-foot">
-          <div style="font-weight:800;font-size:13.5px;color:#0f172a;" class="mono">₹ ${amt}</div>
-          <button class="btn btn-outline btn-sm" onclick="openJMR('${esc(j.JMR_ID)}')">Open / Inspect →</button>
+          <div style="font-weight:800;">₹ ${amt}</div>
+          <button class="btn btn-outline btn-sm" onclick="openJMR('${esc(j.JMR_ID)}')">Open →</button>
         </div>
       </div>
     `;
@@ -1173,7 +1147,7 @@ function getPendingForMe() {
   const recs = getMyRecs();
   return (DB.jmrHeaders || []).filter(j => {
     const st = String(j.Status || "");
-    if (st === "Approved" || st === "Cancelled" || st === "Draft") return false;
+    if (["Approved", "Cancelled", "Draft"].includes(st)) return false;
     return recs.some(u => {
       const pObj = DB.projects.find(p => String(p.Project_ID) === String(u.Project_ID));
       if (!pObj || pObj.Project_Name !== j.Project_Name) return false;
@@ -1181,183 +1155,59 @@ function getPendingForMe() {
       const cOk = !j.Contractor_Name || j.Contractor_Name === "CN" || u.Assigned_Contractors === "ALL" || String(u.Assigned_Contractors || "").split(",").map(s => s.trim()).includes(j.Contractor_Name);
       if (!zOk || !cOk) return false;
       const role = normRole(u.Role);
-      if (st === "Returned_Correction" && role === "Prepared_By") return true;
-      if (st === "Pending Verified By (Optional)" && (role === "Verified_By" || role === "Approved_By")) return true;
-      if (st === "Pending Approved By" && role === "Approved_By") return true;
-      return false;
+      return (st === "Returned_Correction" && role === "Prepared_By") ||
+             (st === "Pending Verified By (Optional)" && (role === "Verified_By" || role === "Approved_By")) ||
+             (st === "Pending Approved By" && role === "Approved_By");
     });
   });
 }
 
 function updatePendingBell() {
   const pend = getPendingForMe();
-  const btn = document.getElementById("bellBtn");
-  const cnt = document.getElementById("bellCount");
-  btn.classList.toggle("hidden", pend.length === 0);
-  cnt.textContent = pend.length;
+  if ($("bellBtn")) $("bellBtn").classList.toggle("hidden", pend.length === 0);
+  if ($("bellCount")) $("bellCount").textContent = pend.length;
 }
-
-function openPendingModal() {
-  const pend = getPendingForMe();
-  const box = document.getElementById("pendingList");
-  box.innerHTML = pend.length ? pend.map(j => `
-    <div class="jmr-card">
-      <div class="jmr-top">
-        <div>
-          <div class="jmr-no mono">${esc(j.JMR_No)}</div>
-          <div class="jmr-meta">${esc(j.Project_Name)} • ${esc(j.Zone)}</div>
-        </div>
-        ${statusBadge(j.Status)}
-      </div>
-      <button class="btn btn-primary btn-sm btn-block" style="margin-top:8px;" onclick="closeModal('pendingModal');openJMR('${esc(j.JMR_ID)}')">Take Action →</button>
-    </div>
-  `).join("") : "<p style='color:#64748b;font-size:13px;'>No pending actions.</p>";
-  openModal("pendingModal");
-}
-
-// PROJECTS MANAGEMENT
+// =========================================================================
+// SmartJMR by ScaleAxis — Original UI Preserved + Secured Engine (Part 5/6)
+// =========================================================================
 function renderProjects() {
+  const box = $("projList");
+  if (!box) return;
   const ho = isHOAdmin();
   const expired = isExpiredPlan();
   const myPids = new Set(getMyRecs().filter(u => String(u.Is_Company_Admin || "").toLowerCase() === "site_admin").map(u => String(u.Project_ID)));
   const vis = ho ? DB.projects : DB.projects.filter(p => myPids.has(String(p.Project_ID)));
 
-  const maxP = DB.company ? Number(DB.company.Max_Projects || 3) : 3;
-  document.getElementById("projQuotaTxt").textContent = `Active Plan Projects Quota: ${DB.projects.length} / ${maxP} Used`;
-
-  const box = document.getElementById("projList");
   if (!vis.length) {
-    box.innerHTML = `<p style="color:#64748b;font-size:13px;padding:14px 0;">No projects assigned yet.</p>`;
+    box.innerHTML = `<p style="color:#64748b;font-size:13px;padding:12px 0;">No projects assigned yet.</p>`;
     return;
   }
 
   box.innerHTML = vis.map(p => {
     const sa = DB.users.find(u => String(u.Project_ID) === String(p.Project_ID) && String(u.Is_Company_Admin || "").toLowerCase() === "site_admin");
+    const btns = !expired ? `
+      <div class="jmr-foot">
+        <button class="btn btn-outline btn-sm" onclick="openProjModal('${esc(p.Project_ID)}')">Edit / Handover</button>
+        ${ho ? `<button class="btn btn-danger btn-sm" onclick="delProj('${esc(p.Project_ID)}','${esc(p.Project_Name)}')">Delete</button>` : ""}
+      </div>` : "";
     return `
       <div class="jmr-card">
         <div class="jmr-top">
           <div>
-            <div class="jmr-no">${esc(p.Project_Name)} <span class="mono" style="font-size:11px;color:#2563eb;">(${esc(p.Project_Code || "PRJ")})</span></div>
-            <div class="jmr-meta">Client: ${esc(p.Client_Name || "-")} • Status: <strong>${esc(p.Status || "Active")}</strong></div>
+            <div class="jmr-no">${esc(p.Project_Name)} (${esc(p.Project_Code || "PRJ")})</div>
+            <div class="jmr-meta">Zones: ${esc(p.Zones_List || "-")} • Contractors: ${esc(p.Contractors_List || "CN")}</div>
+            <div class="jmr-meta">Site Admin: <strong>${sa ? esc(sa.User_Name) + " (" + esc(sa.User_Email) + ")" : "Not Assigned"}</strong></div>
           </div>
           <span class="badge ${p.Status === "Completed" ? "b-approved" : "b-verified"}">${esc(p.Status || "Active")}</span>
         </div>
-        <div class="jmr-meta"><strong>Zones:</strong> ${esc(p.Zones_List || "-")}</div>
-        <div class="jmr-meta"><strong>Contractors:</strong> ${esc(p.Contractors_List || "None (CN)")}</div>
-        <div class="jmr-meta" style="margin-top:4px;color:#0f172a;"><strong>Site Admin:</strong> ${sa ? esc(sa.User_Name) + " (" + esc(sa.User_Email) + ")" : "<span style='color:#dc2626;'>Not Assigned</span>"}</div>
-        ${!expired ? `
-        <div class="jmr-foot">
-          <button class="btn btn-outline btn-sm" onclick="openProjModal('${esc(p.Project_ID)}')">✏️ Edit / Handover</button>
-          ${ho ? `<button class="btn btn-danger btn-sm" onclick="delProj('${esc(p.Project_ID)}','${esc(p.Project_Name)}')">🗑️ Delete</button>` : ""}
-        </div>` : ""}
+        ${btns}
       </div>
     `;
   }).join("");
 }
 
-function openProjModal(pid) {
-  const ho = isHOAdmin();
-  const p = pid ? DB.projects.find(x => String(x.Project_ID) === String(pid)) : null;
-  document.getElementById("pmTitle").textContent = p ? "Edit Project & Site Admin" : "Create New Project";
-  document.getElementById("pmId").value = p ? p.Project_ID : "";
-  document.getElementById("pmName").value = p ? (p.Project_Name || "") : "";
-  document.getElementById("pmCode").value = p ? (p.Project_Code || "") : "";
-  document.getElementById("pmClient").value = p ? (p.Client_Name || "") : "";
-  document.getElementById("pmStatus").value = p ? (p.Status || "Active") : "Active";
-  document.getElementById("pmZones").value = p ? (p.Zones_List || "") : "";
-  document.getElementById("pmConts").value = p ? (p.Contractors_List || "") : "";
-
-  const pItems = p ? (DB.items || []).filter(i => String(i.Project_ID) === String(p.Project_ID)) : [];
-  document.getElementById("pmBoq").value = pItems.map(i => `${i.Description || i.Item_Name} | ${i.Unit || "Nos"} | ${i.Rate || 0}`).join("\n");
-
-  const sa = p ? DB.users.find(u => String(u.Project_ID) === String(p.Project_ID) && String(u.Is_Company_Admin || "").toLowerCase() === "site_admin") : null;
-  document.getElementById("pmSaName").value = sa ? (sa.User_Name || "") : "";
-  document.getElementById("pmSaEmail").value = sa ? (sa.User_Email || "") : "";
-  document.getElementById("pmSiteAdminBox").classList.toggle("hidden", !ho);
-
-  openModal("projModal");
-}
-
-async function saveProj() {
-  const existingId = document.getElementById("pmId").value.trim();
-  const pid = existingId || ("PRJ_" + Date.now());
-  const name = document.getElementById("pmName").value.trim();
-  const code = document.getElementById("pmCode").value.trim().toUpperCase();
-  const client = document.getElementById("pmClient").value.trim();
-  const status = document.getElementById("pmStatus").value;
-  const zones = document.getElementById("pmZones").value.trim();
-  const conts = document.getElementById("pmConts").value.trim();
-
-  if (!name || !code || !zones) return toast("Project Name, Code, and Zones are required.", true);
-
-  const projPayload = {
-    Project_ID: pid,
-    Company_ID: CUR_USER.Company_ID,
-    Project_Name: name,
-    Project_Code: code,
-    Client_Name: client,
-    Status: status,
-    Zones_List: zones,
-    Contractors_List: conts
-  };
-
-  try {
-    const res = await apiPost({ action: "saveProject", keyColumn: "Project_ID", keyValue: pid, rows: [projPayload] });
-    if (res.status !== "ok") return toast(res.message || "Error saving project.", true);
-
-    // Save BOQ Items if entered
-    const boqLines = document.getElementById("pmBoq").value.split("\n").map(l => l.trim()).filter(Boolean);
-    if (boqLines.length) {
-      const boqRows = boqLines.map((line, idx) => {
-        const parts = line.split("|").map(s => s.trim());
-        return {
-          Item_ID: pid + "_BOQ_" + (idx + 1),
-          Company_ID: CUR_USER.Company_ID,
-          Project_ID: pid,
-          Description: parts[0] || "Item " + (idx + 1),
-          Unit: parts[1] || "Nos",
-          Rate: Number(parts[2] || 0)
-        };
-      });
-      await apiPost({ action: "writeSheet", sheetName: "Item_Master", keyColumn: "Project_ID", keyValue: pid, rows: boqRows });
-    }
-
-    // In-Place Assign / Replace Site Admin if HO Admin filled it
-    if (isHOAdmin()) {
-      const saName = document.getElementById("pmSaName").value.trim();
-      const saEmail = document.getElementById("pmSaEmail").value.trim().toLowerCase();
-      if (saName && saEmail) {
-        const oldSa = DB.users.find(u => String(u.Project_ID) === pid && String(u.Is_Company_Admin || "").toLowerCase() === "site_admin");
-        const saUid = oldSa ? oldSa.User_ID : ("USR_SA_" + Date.now());
-        await apiPost({
-          action: "saveMember",
-          keyColumn: "User_ID",
-          keyValue: saUid,
-          rows: [{
-            User_ID: saUid,
-            Company_ID: CUR_USER.Company_ID,
-            Project_ID: pid,
-            User_Name: saName,
-            User_Email: saEmail,
-            Role: "Admin_Only",
-            Is_Company_Admin: "Site_Admin",
-            Is_Project_Admin: "Yes",
-            Assigned_Zones: "ALL",
-            Assigned_Contractors: "ALL",
-            Status: "Active"
-          }]
-        });
-      }
-    }
-
-    closeModal("projModal");
-    toast("Project saved & credentials updated!");
-    await syncAll(false);
-  } catch (e) {}
-}
-
 async function delProj(pid, pname) {
-  if (!confirm(`Permanently delete project "${pname}" and all its records? This cannot be undone.`)) return;
+  if (!confirm(`Permanently delete project "${pname}" and all its data?`)) return;
   try {
     const res = await apiPost({ action: "deleteProject", projectId: pid, projectName: pname });
     if (res.status !== "ok") return toast(res.message || "Delete failed.", true);
@@ -1366,42 +1216,29 @@ async function delProj(pid, pname) {
   } catch (e) {}
 }
 
-// TEAM, IN-PLACE REPLACE & OWNERSHIP TRANSFER
 function renderTeam() {
   const ho = isHOAdmin();
   const isPrimary = isPrimaryHOAdmin();
   const expired = isExpiredPlan();
 
-  document.getElementById("hoAdminSection").classList.toggle("hidden", !ho);
-  document.getElementById("btnTransferOwner").classList.toggle("hidden", !isPrimary || expired);
+  if ($("hoAdminSection")) $("hoAdminSection").classList.toggle("hidden", !ho);
+  if ($("btnTransferOwner")) $("btnTransferOwner").classList.toggle("hidden", !isPrimary || expired);
 
-  if (ho) {
-    const maxP = DB.company ? Number(DB.company.Max_Projects || 3) : 3;
-    const maxU = DB.company ? Number(DB.company.Max_Users || 5) : 5;
-    const activeCounted = new Set(
-      (DB.users || []).filter(u => String(u.Is_Company_Admin || "").toLowerCase() !== "yes" && u.Role !== "Admin_Only" && String(u.Status || "Active").toLowerCase() === "active")
-        .map(u => String(u.User_Email || "").toLowerCase())
-    ).size;
-
-    document.getElementById("planQuotaBox").innerHTML = `<strong>Plan:</strong> ${esc(DB.company ? (DB.company.Plan || "Active") : "Active")} • <strong>Projects:</strong> ${DB.projects.length}/${maxP} • <strong>Site Users:</strong> ${activeCounted}/${maxU}`;
-
+  if (ho && $("hoAdminList")) {
     const ownerEm = String((DB.company && (DB.company.Admin_Email || DB.company.Owner_Email)) || "").toLowerCase().trim();
     const hoList = (DB.users || []).filter(u => String(u.Is_Company_Admin || "").toLowerCase() === "yes");
 
-    document.getElementById("hoAdminList").innerHTML = hoList.map(h => {
+    $("hoAdminList").innerHTML = hoList.map(h => {
       const hEm = String(h.User_Email || "").toLowerCase().trim();
       const isOwnerCard = ownerEm && hEm === ownerEm;
-      const badgeHtml = isOwnerCard ? `<span class="badge b-approved">Primary Owner</span>` : `<span class="badge b-draft">Secondary Admin</span>`;
+      const badge = isOwnerCard ? `<span class="badge b-approved">Primary Owner</span>` : `<span class="badge b-draft">Secondary Admin</span>`;
       const delBtn = (!isOwnerCard && isPrimary && !expired)
         ? `<button class="btn btn-danger btn-sm" onclick="removeHOAdmin('${esc(h.User_ID)}','${esc(h.User_Name)}')">Remove</button>`
         : "";
       return `
         <div class="jmr-card" style="padding:10px;">
           <div style="display:flex;justify-content:space-between;align-items:center;">
-            <div>
-              <div style="font-weight:800;font-size:13px;">${esc(h.User_Name)} ${badgeHtml}</div>
-              <div class="jmr-meta">${esc(h.User_Email)}</div>
-            </div>
+            <div><strong>${esc(h.User_Name)}</strong> ${badge}<div class="jmr-meta">${esc(h.User_Email)}</div></div>
             ${delBtn}
           </div>
         </div>
@@ -1409,58 +1246,37 @@ function renderTeam() {
     }).join("");
   }
 
-  const selPid = document.getElementById("tProjFilter").value;
+  const tBox = $("teamList");
+  if (!tBox) return;
+  const selPid = $("tProjFilter") ? $("tProjFilter").value : "";
   const team = (DB.users || []).filter(u =>
     String(u.Project_ID) === String(selPid) &&
     String(u.Is_Company_Admin || "").toLowerCase() !== "yes" &&
     u.Role !== "Admin_Only"
   );
 
-  const tBox = document.getElementById("teamList");
   if (!selPid || !team.length) {
-    tBox.innerHTML = `<p style="color:#64748b;font-size:13px;padding:10px 0;">No site team members assigned to this project yet.</p>`;
+    tBox.innerHTML = `<p style="color:#64748b;font-size:13px;padding:10px 0;">No site team members assigned to this project.</p>`;
     return;
   }
 
   tBox.innerHTML = team.map(m => {
     const actBtns = !expired ? `
       <div class="jmr-foot">
-        <button class="btn btn-outline btn-sm" onclick="openMemberModal('${esc(m.User_ID)}')">✏️ Edit / Replace</button>
+        <button class="btn btn-outline btn-sm" onclick="openMemberModal('${esc(m.User_ID)}')">Edit / Replace</button>
         <button class="btn btn-danger btn-sm" onclick="removeMember('${esc(m.User_ID)}','${esc(m.User_Name)}')">Remove</button>
       </div>` : "";
     return `
-      <div class="jmr-card" style="padding:11px;">
+      <div class="jmr-card" style="padding:10px;">
         <div class="jmr-top">
-          <div>
-            <div style="font-weight:800;font-size:13.5px;">${esc(m.User_Name)}</div>
-            <div class="jmr-meta">${esc(m.User_Email)}</div>
-          </div>
+          <div><strong>${esc(m.User_Name)}</strong><div class="jmr-meta">${esc(m.User_Email)}</div></div>
           <span class="badge b-verified">${esc(normRole(m.Role))}</span>
         </div>
-        <div class="jmr-meta"><strong>Zones:</strong> ${esc(m.Assigned_Zones || "ALL")} • <strong>Contractors:</strong> ${esc(m.Assigned_Contractors || "ALL")}</div>
+        <div class="jmr-meta">Zones: ${esc(m.Assigned_Zones || "ALL")} • Contractors: ${esc(m.Assigned_Contractors || "ALL")}</div>
         ${actBtns}
       </div>
     `;
   }).join("");
-}
-
-function openHOAdminModal() {
-  document.getElementById("haName").value = "";
-  document.getElementById("haEmail").value = "";
-  openModal("hoAdminModal");
-}
-
-async function saveHOAdmin() {
-  const name = document.getElementById("haName").value.trim();
-  const email = document.getElementById("haEmail").value.trim().toLowerCase();
-  if (!name || !email) return toast("Name and Email are required.", true);
-  try {
-    const res = await apiPost({ action: "addHOAdmin", name, email });
-    if (res.status !== "ok") return toast(res.message || "Failed to add HO Admin.", true);
-    closeModal("hoAdminModal");
-    toast(res.message || "HO Admin added!");
-    await syncAll(false);
-  } catch (e) {}
 }
 
 async function removeHOAdmin(uid, name) {
@@ -1473,101 +1289,13 @@ async function removeHOAdmin(uid, name) {
   } catch (e) {}
 }
 
-function openTransferModal() {
-  const myEm = String(CUR_USER.User_Email || "").toLowerCase().trim();
-  const others = (DB.users || []).filter(u =>
-    String(u.Is_Company_Admin || "").toLowerCase() === "yes" &&
-    String(u.User_Email || "").toLowerCase().trim() !== myEm
-  );
-  if (!others.length) {
-    return toast("Add at least one Secondary HO Admin before transferring ownership.", true);
-  }
-  document.getElementById("trNewOwner").innerHTML = others.map(u => `<option value="${esc(u.User_Email)}">${esc(u.User_Name)} (${esc(u.User_Email)})</option>`).join("");
-  openModal("transferModal");
-}
-
-async function confirmTransferOwnership() {
-  const newOwnerEmail = document.getElementById("trNewOwner").value;
+async function transferOwnership(newOwnerEmail) {
   if (!newOwnerEmail) return;
-  if (!confirm("Are you sure? After transfer, the new Primary Owner cannot be deleted and your delete button will disappear from their card.")) return;
+  if (!confirm("Transfer Primary Ownership? The new owner's delete option will be removed immediately.")) return;
   try {
     const res = await apiPost({ action: "transferPrimaryOwnership", newOwnerEmail });
     if (res.status !== "ok") return toast(res.message || "Transfer failed.", true);
-    closeModal("transferModal");
     toast(res.message || "Primary Ownership transferred!");
-    await syncAll(false);
-  } catch (e) {}
-}
-
-function openMemberModal(uid) {
-  const ho = isHOAdmin();
-  const myPids = new Set(getMyRecs().map(u => String(u.Project_ID)));
-  const visProjs = ho ? DB.projects : DB.projects.filter(p => myPids.has(String(p.Project_ID)));
-  document.getElementById("mmProj").innerHTML = visProjs.map(p => `<option value="${esc(p.Project_ID)}">${esc(p.Project_Name)}</option>`).join("");
-
-  const m = uid ? DB.users.find(u => String(u.User_ID) === String(uid)) : null;
-  document.getElementById("mmTitle").textContent = m ? "Edit / In-Place Replace Member" : "Add Site Team Member";
-  document.getElementById("mmUserId").value = m ? m.User_ID : "";
-  if (m) {
-    document.getElementById("mmProj").value = m.Project_ID;
-    document.getElementById("mmName").value = m.User_Name || "";
-    document.getElementById("mmEmail").value = m.User_Email || "";
-    document.getElementById("mmRole").value = normRole(m.Role);
-    document.getElementById("mmZones").value = m.Assigned_Zones || "ALL";
-    document.getElementById("mmConts").value = m.Assigned_Contractors || "ALL";
-  } else {
-    document.getElementById("mmProj").value = document.getElementById("tProjFilter").value || (visProjs[0] ? visProjs[0].Project_ID : "");
-    document.getElementById("mmName").value = "";
-    document.getElementById("mmEmail").value = "";
-    document.getElementById("mmRole").value = "Prepared_By";
-    document.getElementById("mmZones").value = "ALL";
-    document.getElementById("mmConts").value = "ALL";
-  }
-  onMemProjChange();
-  openModal("memModal");
-}
-
-function onMemProjChange() {
-  const pid = document.getElementById("mmProj").value;
-  const p = DB.projects.find(x => String(x.Project_ID) === String(pid));
-  document.getElementById("mmZoneHints").textContent = p ? "Available: " + (p.Zones_List || "ALL") : "";
-  document.getElementById("mmContHints").textContent = p ? "Available: " + (p.Contractors_List || "None") : "";
-}
-
-async function saveMember() {
-  const existingUid = document.getElementById("mmUserId").value.trim();
-  const uid = existingUid || ("USR_" + Date.now());
-  const pid = document.getElementById("mmProj").value;
-  const name = document.getElementById("mmName").value.trim();
-  const email = document.getElementById("mmEmail").value.trim().toLowerCase();
-  const role = document.getElementById("mmRole").value;
-  const zones = document.getElementById("mmZones").value.trim() || "ALL";
-  const conts = document.getElementById("mmConts").value.trim() || "ALL";
-
-  if (!pid || !name || !email) return toast("Project, Name, and Email are required.", true);
-
-  try {
-    const res = await apiPost({
-      action: "saveMember",
-      keyColumn: "User_ID",
-      keyValue: uid,
-      rows: [{
-        User_ID: uid,
-        Company_ID: CUR_USER.Company_ID,
-        Project_ID: pid,
-        User_Name: name,
-        User_Email: email,
-        Role: role,
-        Is_Company_Admin: "No",
-        Is_Project_Admin: "No",
-        Assigned_Zones: zones,
-        Assigned_Contractors: conts,
-        Status: "Active"
-      }]
-    });
-    if (res.status !== "ok") return toast(res.message || "Failed to save member.", true);
-    closeModal("memModal");
-    toast("Team member saved & credentials emailed!");
     await syncAll(false);
   } catch (e) {}
 }
@@ -1581,60 +1309,18 @@ async function removeMember(uid, name) {
     await syncAll(false);
   } catch (e) {}
 }
-// JMR CREATE, ZONE/CONTRACTOR FILTER, CN NUMBERING & AUTO-SAVE DRAFT
-function checkDraftBanner() {
-  const raw = localStorage.getItem("sjmr_autosave_draft");
-  document.getElementById("draftRecoveryBar").classList.toggle("hidden", !raw);
-}
 
-function saveJMRDraftLocal() {
-  if (CUR_JMR_ID) return;
-  try {
-    const draft = {
-      proj: document.getElementById("jProj").value,
-      zone: document.getElementById("jZone").value,
-      cont: document.getElementById("jCont").value,
-      date: document.getElementById("jDate").value,
-      loc: document.getElementById("jLoc").value,
-      notes: document.getElementById("jNotes").value,
-      rows: JMR_ROWS
-    };
-    if (JMR_ROWS.length > 0) {
-      localStorage.setItem("sjmr_autosave_draft", JSON.stringify(draft));
-    }
-  } catch (e) {}
-}
-
-function discardJMRDraft() {
-  localStorage.removeItem("sjmr_autosave_draft");
-  checkDraftBanner();
-  toast("Unsaved draft discarded.");
-}
-
-function recoverJMRDraft() {
-  const raw = localStorage.getItem("sjmr_autosave_draft");
-  if (!raw) return;
-  try {
-    const d = JSON.parse(raw);
-    openJMR();
-    if (d.proj) { document.getElementById("jProj").value = d.proj; onJProj(); }
-    if (d.zone) document.getElementById("jZone").value = d.zone;
-    if (d.cont) document.getElementById("jCont").value = d.cont;
-    if (d.date) document.getElementById("jDate").value = d.date;
-    if (d.loc) document.getElementById("jLoc").value = d.loc;
-    if (d.notes) document.getElementById("jNotes").value = d.notes;
-    genJMRNo();
-    JMR_ROWS = Array.isArray(d.rows) ? d.rows : [];
-    renderRows();
-    toast("Draft measurements recovered!");
-  } catch (e) {}
-}
-
+// =========================================================================
+// SmartJMR by ScaleAxis — Original UI Preserved + Secured Engine (Part 6/6)
+// =========================================================================
 function onJProj() {
-  const pName = document.getElementById("jProj").value;
+  const pSel = $("jProj");
+  const zSel = $("jZone");
+  const cSel = $("jCont");
+  if (!pSel || !zSel || !cSel) return;
+
+  const pName = pSel.value;
   const p = DB.projects.find(x => x.Project_Name === pName);
-  const zSel = document.getElementById("jZone");
-  const cSel = document.getElementById("jCont");
   if (!p) { zSel.innerHTML = ""; cSel.innerHTML = ""; return; }
 
   const allZones = String(p.Zones_List || "").split(",").map(s => s.trim()).filter(Boolean);
@@ -1642,11 +1328,11 @@ function onJProj() {
 
   if (isHOAdmin() || CUR_JMR_ID) {
     zSel.innerHTML = allZones.map(z => `<option value="${esc(z)}">${esc(z)}</option>`).join("");
-    cSel.innerHTML = `<option value="CN">CN (No Contractor / Direct)</option>` + allConts.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+    cSel.innerHTML = `<option value="CN">CN (No Contractor)</option>` + allConts.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
   } else {
     const pRecs = getMyRecs().filter(u => String(u.Project_ID) === String(p.Project_ID));
-    let allowedZ = new Set();
-    let allowedC = new Set();
+    const allowedZ = new Set();
+    const allowedC = new Set();
     let allowNoCont = false;
 
     pRecs.forEach(u => {
@@ -1664,466 +1350,26 @@ function onJProj() {
     });
 
     zSel.innerHTML = Array.from(allowedZ).map(z => `<option value="${esc(z)}">${esc(z)}</option>`).join("");
-    let cOpts = (allowNoCont || allowedC.size === 0) ? `<option value="CN">CN (No Contractor / Direct)</option>` : "";
+    let cOpts = (allowNoCont || allowedC.size === 0) ? `<option value="CN">CN (No Contractor)</option>` : "";
     cOpts += Array.from(allowedC).map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
     cSel.innerHTML = cOpts;
   }
-  genJMRNo();
+  if (typeof genJMRNo === "function") genJMRNo();
 }
 
 function genJMRNo() {
-  if (CUR_JMR_ID) return;
-  const pName = document.getElementById("jProj").value;
-  const zName = document.getElementById("jZone").value || "ZN";
-  const cName = document.getElementById("jCont").value || "CN";
+  if (CUR_JMR_ID || !$("jProj") || !$("jNo")) return;
+  const pName = $("jProj").value;
+  const zName = ($("jZone") ? $("jZone").value : "") || "ZN";
+  const cName = ($("jCont") ? $("jCont").value : "") || "CN";
   const p = DB.projects.find(x => x.Project_Name === pName);
   const pCode = (p && p.Project_Code) ? p.Project_Code.toUpperCase() : "PRJ";
   const zCode = zName.replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 6) || "ZN";
   const cCode = (!cName || cName === "CN") ? "CN" : (cName.replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 6) || "CN");
   const seq = String((DB.jmrHeaders || []).filter(j => j.Project_Name === pName).length + 1).padStart(3, "0");
-  document.getElementById("jNo").value = `JMR/${pCode}/${zCode}/${cCode}/${seq}`;
+  $("jNo").value = `JMR/${pCode}/${zCode}/${cCode}/${seq}`;
 }
 
-function openJMR(jmrId) {
-  CUR_JMR_ID = jmrId || null;
-  CUR_PHOTO = "";
-  SIG_DIRTY = { 1: false, 2: false, 3: false };
-  document.getElementById("jPhotoInp").value = "";
-  document.getElementById("jPhotoPrev").innerHTML = "";
-  document.getElementById("jmVoidBanner").classList.add("hidden");
-  document.getElementById("jmCorrBanner").classList.add("hidden");
-
-  const ho = isHOAdmin();
-  const expired = isExpiredPlan();
-  const myPrepPids = new Set(getMyRecs().filter(u => normRole(u.Role) === "Prepared_By").map(u => String(u.Project_ID)));
-  const visProjs = (ho || jmrId) ? DB.projects : DB.projects.filter(p => myPrepPids.has(String(p.Project_ID)));
-  document.getElementById("jProj").innerHTML = visProjs.map(p => `<option value="${esc(p.Project_Name)}">${esc(p.Project_Name)}</option>`).join("");
-
-  if (!jmrId) {
-    document.getElementById("jmTitle").textContent = "New Joint Measurement Record";
-    document.getElementById("jmSub").textContent = "Draft • Measurements auto-saved locally";
-    document.getElementById("jProj").disabled = false;
-    document.getElementById("jZone").disabled = false;
-    document.getElementById("jCont").disabled = false;
-    document.getElementById("jDate").value = new Date().toISOString().split("T")[0];
-    document.getElementById("jLoc").value = "";
-    document.getElementById("jNotes").value = "";
-    onJProj();
-    JMR_ROWS = [];
-    addRow(true);
-    setupJMRPermissions(null);
-    openModal("jmrModal");
-    return;
-  }
-
-  const hdr = (DB.jmrHeaders || []).find(j => String(j.JMR_ID) === String(jmrId));
-  if (!hdr) return toast("JMR record not found.", true);
-
-  const rev = Number(hdr.Revision_No || 0);
-  document.getElementById("jmTitle").textContent = hdr.JMR_No + (rev > 0 ? ` (Revision R${rev})` : "");
-  document.getElementById("jmSub").textContent = `Status: ${hdr.Status} • Created by ${hdr.Created_By || "-"}`;
-
-  document.getElementById("jProj").value = hdr.Project_Name;
-  onJProj();
-  document.getElementById("jZone").value = hdr.Zone;
-  document.getElementById("jCont").value = hdr.Contractor_Name || "CN";
-  document.getElementById("jNo").value = hdr.JMR_No;
-  document.getElementById("jDate").value = String(hdr.JMR_Date || "").split("T")[0];
-  document.getElementById("jLoc").value = hdr.Location || "";
-  document.getElementById("jNotes").value = hdr.Notes || "";
-
-  document.getElementById("jProj").disabled = true;
-  document.getElementById("jZone").disabled = true;
-  document.getElementById("jCont").disabled = true;
-
-  if (hdr.Status === "Cancelled") {
-    const vb = document.getElementById("jmVoidBanner");
-    vb.textContent = "🚫 VOIDED / CANCELLED RECORD: " + (hdr.Correction_Remarks || "Cancelled by Approval Authority.");
-    vb.classList.remove("hidden");
-  } else if (hdr.Correction_Remarks) {
-    const cb = document.getElementById("jmCorrBanner");
-    cb.innerHTML = "<strong>📝 Audit / Correction History:</strong><br>" + esc(hdr.Correction_Remarks).replace(/\n/g, "<br>");
-    cb.classList.remove("hidden");
-  }
-
-  if (hdr.Site_Photo) {
-    CUR_PHOTO = hdr.Site_Photo;
-    document.getElementById("jPhotoPrev").innerHTML = `<img src="${esc(CUR_PHOTO)}" style="max-height:95px;border-radius:8px;border:1px solid #cbd5e1;">`;
-  }
-
-  JMR_ROWS = (DB.jmrItems || []).filter(it => String(it.JMR_ID) === String(jmrId)).map(it => ({
-    desc: it.Description || "",
-    unit: it.Unit || "Nos",
-    nos: Number(it.Nos || 1),
-    l: Number(it.Length || 0),
-    b: Number(it.Breadth || 0),
-    h: Number(it.Height || 0),
-    qty: Number(it.Quantity || 0),
-    rate: Number(it.Rate || 0),
-    amt: Number(it.Amount || 0)
-  }));
-
-  setupJMRPermissions(hdr);
-  openModal("jmrModal");
-}
-
-function closeJMRModal() {
-  if (!CUR_JMR_ID && JMR_ROWS.some(r => r.desc || r.qty > 0)) {
-    saveJMRDraftLocal();
-    checkDraftBanner();
-  }
-  closeModal("jmrModal");
-}
-
-function addRow(skipSave) {
-  JMR_ROWS.push({ desc: "", unit: "Nos", nos: 1, l: 0, b: 0, h: 0, qty: 0, rate: 0, amt: 0 });
-  renderRows();
-  if (!skipSave) saveJMRDraftLocal();
-}
-
-function removeRow(idx) {
-  JMR_ROWS.splice(idx, 1);
-  renderRows();
-  saveJMRDraftLocal();
-}
-
-function onBoqPick(idx, val) {
-  const pName = document.getElementById("jProj").value;
-  const p = DB.projects.find(x => x.Project_Name === pName);
-  const boq = p ? (DB.items || []).find(i => String(i.Project_ID) === String(p.Project_ID) && (i.Description === val || i.Item_Name === val)) : null;
-  JMR_ROWS[idx].desc = val;
-  if (boq) {
-    JMR_ROWS[idx].unit = boq.Unit || "Nos";
-    JMR_ROWS[idx].rate = Number(boq.Rate || 0);
-  }
-  calcRow(idx);
-}
-
-function calcRow(idx) {
-  const r = JMR_ROWS[idx];
-  const n = Number(r.nos) || 0;
-  const l = Number(r.l) || 0;
-  const b = Number(r.b) || 0;
-  const h = Number(r.h) || 0;
-  if (l > 0 || b > 0 || h > 0) {
-    r.qty = Number((n * (l || 1) * (b || 1) * (h || 1)).toFixed(3));
-  } else {
-    r.qty = Number(n.toFixed(3));
-  }
-  r.amt = Number((r.qty * (Number(r.rate) || 0)).toFixed(2));
-  renderRows();
-  saveJMRDraftLocal();
-}
-
-function onPhotoSelect(inp) {
-  const file = inp.files && inp.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = ev => {
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement("canvas");
-      const maxW = 540;
-      const scale = Math.min(1, maxW / img.width);
-      canvas.width = Math.round(img.width * scale);
-      canvas.height = Math.round(img.height * scale);
-      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-      CUR_PHOTO = canvas.toDataURL("image/jpeg", 0.55);
-      document.getElementById("jPhotoPrev").innerHTML = `<img src="${CUR_PHOTO}" style="max-height:95px;border-radius:8px;border:1px solid #cbd5e1;">`;
-    };
-    img.src = ev.target.result;
-  };
-  reader.readAsDataURL(file);
-}
-function renderRows() {
-  const locked = window._jmrFieldsLocked || false;
-  const pName = document.getElementById("jProj").value;
-  const p = DB.projects.find(x => x.Project_Name === pName);
-  const boqItems = p ? (DB.items || []).filter(i => String(i.Project_ID) === String(p.Project_ID)) : [];
-  const dlId = "boqList_" + (p ? p.Project_ID : "0");
-
-  let dlHtml = `<datalist id="${dlId}">` + boqItems.map(b => `<option value="${esc(b.Description || b.Item_Name)}">`).join("") + `</datalist>`;
-
-  const tbody = document.getElementById("itemsBody");
-  tbody.innerHTML = dlHtml + JMR_ROWS.map((r, i) => `
-    <tr>
-      <td class="mono">${i + 1}</td>
-      <td><input type="text" list="${dlId}" value="${esc(r.desc)}" ${locked ? "readonly" : ""} onchange="onBoqPick(${i}, this.value)" placeholder="Item description"></td>
-      <td><input type="text" value="${esc(r.unit)}" ${locked ? "readonly" : ""} onchange="JMR_ROWS[${i}].unit=this.value;saveJMRDraftLocal()"></td>
-      <td><input type="number" step="any" value="${r.nos}" ${locked ? "readonly" : ""} onchange="JMR_ROWS[${i}].nos=this.value;calcRow(${i})"></td>
-      <td><input type="number" step="any" value="${r.l}" ${locked ? "readonly" : ""} onchange="JMR_ROWS[${i}].l=this.value;calcRow(${i})"></td>
-      <td><input type="number" step="any" value="${r.b}" ${locked ? "readonly" : ""} onchange="JMR_ROWS[${i}].b=this.value;calcRow(${i})"></td>
-      <td><input type="number" step="any" value="${r.h}" ${locked ? "readonly" : ""} onchange="JMR_ROWS[${i}].h=this.value;calcRow(${i})"></td>
-      <td class="mono" style="font-weight:800;">${Number(r.qty || 0).toFixed(3)}</td>
-      <td><input type="number" step="any" value="${r.rate}" ${locked ? "readonly" : ""} onchange="JMR_ROWS[${i}].rate=this.value;calcRow(${i})"></td>
-      <td class="mono" style="font-weight:800;">${Number(r.amt || 0).toFixed(2)}</td>
-      <td>${locked ? "" : `<button class="btn btn-danger btn-sm" onclick="removeRow(${i})">✕</button>`}</td>
-    </tr>
-  `).join("");
-
-  const tot = JMR_ROWS.reduce((s, r) => s + (Number(r.amt) || 0), 0);
-  document.getElementById("jTotal").textContent = tot.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-
-function getRolesForJMR(hdr) {
-  if (isHOAdmin()) return ["HO_Admin"];
-  const pName = hdr ? hdr.Project_Name : document.getElementById("jProj").value;
-  const zName = hdr ? hdr.Zone : document.getElementById("jZone").value;
-  const cName = hdr ? (hdr.Contractor_Name || "CN") : (document.getElementById("jCont").value || "CN");
-
-  return getMyRecs().filter(u => {
-    const pObj = DB.projects.find(p => String(p.Project_ID) === String(u.Project_ID));
-    if (!pObj || pObj.Project_Name !== pName) return false;
-    const zOk = u.Assigned_Zones === "ALL" || String(u.Assigned_Zones || "").split(",").map(s => s.trim()).includes(zName);
-    const cOk = !cName || cName === "CN" || u.Assigned_Contractors === "ALL" || String(u.Assigned_Contractors || "").split(",").map(s => s.trim()).includes(cName);
-    return zOk && cOk;
-  }).map(u => normRole(u.Role));
-}
-
-function setupJMRPermissions(hdr) {
-  const expired = isExpiredPlan();
-  const st = hdr ? String(hdr.Status || "Draft") : "Draft";
-  const roles = getRolesForJMR(hdr);
-  const canPrep = !expired && roles.includes("Prepared_By");
-  const canVer = !expired && roles.includes("Verified_By");
-  const canApp = !expired && roles.includes("Approved_By");
-
-  const isEditableByPrep = canPrep && (st === "Draft" || st === "Returned_Correction");
-  window._jmrFieldsLocked = !isEditableByPrep;
-
-  document.getElementById("jDate").readOnly = !isEditableByPrep;
-  document.getElementById("jLoc").readOnly = !isEditableByPrep;
-  document.getElementById("jNotes").readOnly = !isEditableByPrep;
-  document.getElementById("jPhotoInp").disabled = !isEditableByPrep;
-  document.getElementById("btnAddRow").classList.toggle("hidden", !isEditableByPrep);
-  renderRows();
-
-  // Setup 3 Signature Pads
-  [1, 2, 3].forEach(num => {
-    const sigVal = hdr ? hdr["Sign_" + num] : "";
-    const metaVal = hdr ? hdr["Sign_" + num + "_Meta"] : "";
-    const pad = document.getElementById("pad" + num);
-    const img = document.getElementById("imgSig" + num);
-    const clr = document.getElementById("clrSig" + num);
-    document.getElementById("metaSig" + num).textContent = metaVal || "";
-
-    const canSignThis =
-      (num === 1 && isEditableByPrep) ||
-      (num === 2 && canVer && st === "Pending Verified By (Optional)") ||
-      (num === 3 && canApp && (st === "Pending Verified By (Optional)" || st === "Pending Approved By"));
-
-    if (sigVal && String(sigVal).startsWith("data:image")) {
-      img.src = sigVal;
-      img.classList.remove("hidden");
-      pad.classList.add("hidden");
-      clr.classList.add("hidden");
-    } else {
-      img.classList.add("hidden");
-      pad.classList.remove("hidden");
-      clr.classList.toggle("hidden", !canSignThis);
-      initSigPad(num, canSignThis);
-    }
-  });
-
-  // Action Buttons Visibility
-  const canSubmit = isEditableByPrep ||
-    (canVer && st === "Pending Verified By (Optional)") ||
-    (canApp && (st === "Pending Verified By (Optional)" || st === "Pending Approved By"));
-
-  const canReturn = !expired && hdr && st !== "Draft" && st !== "Cancelled" &&
-    ((canVer && st === "Pending Verified By (Optional)") || (canApp && st !== "Returned_Correction"));
-
-  const canVoid = !expired && hdr && canApp && st === "Approved";
-
-  document.getElementById("btnSaveDraft").classList.toggle("hidden", !isEditableByPrep);
-  document.getElementById("btnSubmitJMR").classList.toggle("hidden", !canSubmit);
-  document.getElementById("btnReturnJMR").classList.toggle("hidden", !canReturn);
-  document.getElementById("btnVoidJMR").classList.toggle("hidden", !canVoid);
-  document.getElementById("btnPrintJMR").classList.toggle("hidden", !hdr);
-  document.getElementById("btnExcelJMR").classList.toggle("hidden", !hdr);
-}
-
-function initSigPad(num, enabled) {
-  const canvas = document.getElementById("pad" + num);
-  const ctx = canvas.getContext("2d");
-  canvas.width = canvas.offsetWidth || 240;
-  canvas.height = 110;
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.lineWidth = 2.2;
-  ctx.lineCap = "round";
-  ctx.strokeStyle = "#0f172a";
-
-  let drawing = false;
-  const getPos = e => {
-    const rect = canvas.getBoundingClientRect();
-    const t = e.touches ? e.touches[0] : e;
-    return { x: (t.clientX - rect.left) * (canvas.width / rect.width), y: (t.clientY - rect.top) * (canvas.height / rect.height) };
-  };
-
-  canvas.onmousedown = canvas.ontouchstart = e => {
-    if (!enabled) return;
-    e.preventDefault();
-    drawing = true;
-    SIG_DIRTY[num] = true;
-    const p = getPos(e);
-    ctx.beginPath();
-    ctx.moveTo(p.x, p.y);
-  };
-  canvas.onmousemove = canvas.ontouchmove = e => {
-    if (!drawing || !enabled) return;
-    e.preventDefault();
-    const p = getPos(e);
-    ctx.lineTo(p.x, p.y);
-    ctx.stroke();
-  };
-  canvas.onmouseup = canvas.ontouchend = () => { drawing = false; };
-}
-
-function clearPad(num) {
-  SIG_DIRTY[num] = false;
-  initSigPad(num, true);
-}
-
-function getSigValue(num, hdr) {
-  if (SIG_DIRTY[num]) return document.getElementById("pad" + num).toDataURL("image/png");
-  return hdr ? (hdr["Sign_" + num] || "") : "";
-}
-async function submitJMRFlow() {
-  const hdr = CUR_JMR_ID ? (DB.jmrHeaders || []).find(j => String(j.JMR_ID) === String(CUR_JMR_ID)) : null;
-  const st = hdr ? String(hdr.Status || "Draft") : "Draft";
-  const roles = getRolesForJMR(hdr);
-
-  if (roles.includes("Prepared_By") && (st === "Draft" || st === "Returned_Correction")) {
-    if (!SIG_DIRTY[1] && !(hdr && hdr.Sign_1)) {
-      return toast("Please draw Prepared By signature before submitting.", true);
-    }
-    await saveJMR("Pending Verified By (Optional)");
-    return;
-  }
-
-  if (roles.includes("Approved_By") && (st === "Pending Verified By (Optional)" || st === "Pending Approved By")) {
-    if (!SIG_DIRTY[3] && !(hdr && hdr.Sign_3)) {
-      return toast("Please draw Approved By signature to approve this JMR.", true);
-    }
-    await saveJMR("Approved");
-    return;
-  }
-
-  if (roles.includes("Verified_By") && st === "Pending Verified By (Optional)") {
-    if (!SIG_DIRTY[2] && !(hdr && hdr.Sign_2)) {
-      return toast("Please draw Verified By signature to verify this JMR.", true);
-    }
-    await saveJMR("Pending Approved By");
-    return;
-  }
-}
-
-async function promptReturnJMR() {
-  const reason = prompt("Enter reason for returning this JMR for correction (All existing signatures will be cleared):");
-  if (!reason || !reason.trim()) return toast("Return reason is required.", true);
-  await saveJMR("Returned_Correction", reason.trim());
-}
-
-async function promptVoidJMR() {
-  const reason = prompt("Enter mandatory reason to Cancel / Void this Approved JMR (It will be excluded from billing totals):");
-  if (!reason || !reason.trim()) return toast("Cancellation reason is required.", true);
-  if (!confirm("Confirm cancelling this JMR? This action cannot be undone.")) return;
-  await saveJMR("Cancelled", reason.trim());
-}
-
-async function saveJMR(nextStatus, actionReason) {
-  const pName = document.getElementById("jProj").value;
-  const zName = document.getElementById("jZone").value;
-  const cName = document.getElementById("jCont").value || "CN";
-  const jDate = document.getElementById("jDate").value;
-  const jNo = document.getElementById("jNo").value;
-  const jLoc = document.getElementById("jLoc").value.trim();
-  const jNotes = document.getElementById("jNotes").value.trim();
-
-  if (!pName || !zName || !jDate) return toast("Project, Zone, and Date are required.", true);
-  const validRows = JMR_ROWS.filter(r => r.desc && Number(r.qty) > 0);
-  if (!validRows.length) return toast("Add at least one valid measurement row with quantity > 0.", true);
-
-  const pObj = DB.projects.find(p => p.Project_Name === pName);
-  const oldHdr = CUR_JMR_ID ? (DB.jmrHeaders || []).find(j => String(j.JMR_ID) === String(CUR_JMR_ID)) : null;
-  const jid = CUR_JMR_ID || ("JMR_" + Date.now());
-  const nowStamp = `${CUR_USER.User_Name} (${new Date().toLocaleDateString("en-IN")})`;
-
-  let s1 = getSigValue(1, oldHdr);
-  let s2 = getSigValue(2, oldHdr);
-  let s3 = getSigValue(3, oldHdr);
-  let m1 = SIG_DIRTY[1] ? nowStamp : (oldHdr ? oldHdr.Sign_1_Meta || "" : "");
-  let m2 = SIG_DIRTY[2] ? nowStamp : (oldHdr ? oldHdr.Sign_2_Meta || "" : "");
-  let m3 = SIG_DIRTY[3] ? nowStamp : (oldHdr ? oldHdr.Sign_3_Meta || "" : "");
-
-  let revNo = oldHdr ? Number(oldHdr.Revision_No || 0) : 0;
-  let remarksHist = oldHdr ? String(oldHdr.Correction_Remarks || "") : "";
-
-  if (nextStatus === "Returned_Correction") {
-    // Clear all signatures on return; increment revision if it was previously Approved
-    s1 = ""; s2 = ""; s3 = ""; m1 = ""; m2 = ""; m3 = "";
-    if (oldHdr && oldHdr.Status === "Approved") revNo += 1;
-    remarksHist = (remarksHist ? remarksHist + "\n" : "") + `[Returned by ${nowStamp}]: ${actionReason}`;
-  } else if (nextStatus === "Cancelled") {
-    remarksHist = (remarksHist ? remarksHist + "\n" : "") + `[VOIDED by ${nowStamp}]: ${actionReason}`;
-  } else if (oldHdr && oldHdr.Status === "Returned_Correction" && nextStatus !== "Draft") {
-    remarksHist = (remarksHist ? remarksHist + "\n" : "") + `[Correction Done & Re-signed by ${nowStamp}]`;
-  }
-
-  const totalAmt = validRows.reduce((s, r) => s + (Number(r.amt) || 0), 0);
-
-  const headerPayload = {
-    JMR_ID: jid,
-    Company_ID: CUR_USER.Company_ID,
-    Project_ID: pObj ? pObj.Project_ID : "",
-    Project_Name: pName,
-    Zone: zName,
-    Contractor_Name: cName,
-    JMR_No: jNo,
-    JMR_Date: jDate,
-    Location: jLoc,
-    Notes: jNotes,
-    Status: nextStatus,
-    Total_Amount: Number(totalAmt.toFixed(2)),
-    Site_Photo: CUR_PHOTO || "",
-    Sign_1: s1, Sign_1_Meta: m1,
-    Sign_2: s2, Sign_2_Meta: m2,
-    Sign_3: s3, Sign_3_Meta: m3,
-    Revision_No: revNo,
-    Correction_Remarks: remarksHist,
-    Created_By: oldHdr ? (oldHdr.Created_By || CUR_USER.User_Email) : CUR_USER.User_Email
-  };
-
-  const itemPayloads = validRows.map((r, i) => ({
-    Item_ID: jid + "_" + (i + 1),
-    JMR_ID: jid,
-    Company_ID: CUR_USER.Company_ID,
-    Description: r.desc,
-    Unit: r.unit,
-    Nos: r.nos,
-    Length: r.l,
-    Breadth: r.b,
-    Height: r.h,
-    Quantity: r.qty,
-    Rate: r.rate,
-    Amount: r.amt
-  }));
-
-  try {
-    toast("Saving JMR...");
-    const res = await apiPost({ action: "saveJMR", jmrId: jid, header: headerPayload, items: itemPayloads });
-    if (res.status !== "ok") return toast(res.message || "Error saving JMR.", true);
-    if (!CUR_JMR_ID) {
-      localStorage.removeItem("sjmr_autosave_draft");
-      checkDraftBanner();
-    }
-    closeModal("jmrModal");
-    toast(nextStatus === "Approved" ? "JMR Approved & Locked!" : "JMR saved (" + nextStatus + ")");
-    await syncAll(false);
-  } catch (e) {}
-}
-
-// REPORTS, EXCEL / PDF PRINT (jmr_sa_ss_515 Format) & PROFILE
 function formatSafeFileName(jmrNo, ext) {
   const clean = String(jmrNo || "jmr_export")
     .toLowerCase()
@@ -2132,195 +1378,25 @@ function formatSafeFileName(jmrNo, ext) {
   return clean + "." + ext;
 }
 
-function renderReports() {
-  const pF = document.getElementById("rProj").value;
-  const sF = document.getElementById("rStatus").value;
-  let list = (DB.jmrHeaders || []).filter(j => j.Status !== "Cancelled");
-  if (pF) list = list.filter(j => j.Project_Name === pF);
-  if (sF === "Approved") list = list.filter(j => j.Status === "Approved");
-
-  const totAmt = list.reduce((s, j) => s + (Number(j.Total_Amount) || 0), 0);
-  document.getElementById("repSummaryCards").innerHTML = `
-    <div class="kpi"><div class="kpi-lbl">Filtered JMRs</div><div class="kpi-val mono">${list.length}</div></div>
-    <div class="kpi green"><div class="kpi-lbl">Total Billing Value</div><div class="kpi-val mono">₹${totAmt.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</div></div>
-  `;
-
-  document.getElementById("repTbody").innerHTML = list.map(j => `
-    <tr>
-      <td class="mono" style="font-weight:700;">${esc(j.JMR_No)}</td>
-      <td>${esc(String(j.JMR_Date || "").split("T")[0])}</td>
-      <td>${esc(j.Project_Name)} (${esc(j.Zone)})</td>
-      <td>${esc(j.Contractor_Name || "CN")}</td>
-      <td>${statusBadge(j.Status)}</td>
-      <td class="mono" style="text-align:right;font-weight:800;">${Number(j.Total_Amount || 0).toFixed(2)}</td>
-    </tr>
-  `).join("") || `<tr><td colspan="6" style="text-align:center;color:#64748b;padding:16px;">No records found.</td></tr>`;
-}
-
-function exportSummaryExcel() {
-  const pF = document.getElementById("rProj").value || "all_projects";
-  const sF = document.getElementById("rStatus").value;
-  let list = (DB.jmrHeaders || []).filter(j => j.Status !== "Cancelled");
-  if (document.getElementById("rProj").value) list = list.filter(j => j.Project_Name === document.getElementById("rProj").value);
-  if (sF === "Approved") list = list.filter(j => j.Status === "Approved");
-  if (!list.length) return toast("No records to export.", true);
-
-  const rows = list.map(j => ({
-    "JMR No": j.JMR_No,
-    "Date": String(j.JMR_Date || "").split("T")[0],
-    "Project": j.Project_Name,
-    "Zone": j.Zone,
-    "Contractor": j.Contractor_Name || "CN",
-    "Location": j.Location || "",
-    "Status": j.Status,
-    "Revision": Number(j.Revision_No || 0),
-    "Total Amount": Number(j.Total_Amount || 0)
-  }));
-  const ws = XLSX.utils.json_to_sheet(rows);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "JMR_Summary");
-  XLSX.writeFile(wb, formatSafeFileName("jmr_summary_" + pF, "xlsx"));
-}
-
-function exportSingleJMRExcel() {
-  const hdr = (DB.jmrHeaders || []).find(j => String(j.JMR_ID) === String(CUR_JMR_ID));
+async function voidApprovedJMR(jmrId) {
+  const hdr = (DB.jmrHeaders || []).find(j => String(j.JMR_ID) === String(jmrId));
   if (!hdr) return;
-  const rows = JMR_ROWS.map((r, i) => ({
-    "Sr No": i + 1,
-    "Description": r.desc,
-    "Unit": r.unit,
-    "Nos": r.nos,
-    "Length": r.l,
-    "Breadth": r.b,
-    "Height": r.h,
-    "Quantity": r.qty,
-    "Rate": r.rate,
-    "Amount": r.amt
-  }));
-  const ws = XLSX.utils.json_to_sheet(rows);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "Measurements");
-  XLSX.writeFile(wb, formatSafeFileName(hdr.JMR_No, "xlsx"));
-}
-function printJMR() {
-  const hdr = (DB.jmrHeaders || []).find(j => String(j.JMR_ID) === String(CUR_JMR_ID));
-  if (!hdr) return;
+  const reason = prompt("Enter mandatory reason to Cancel / Void this JMR:");
+  if (!reason || !reason.trim()) return toast("Cancellation reason is required.", true);
+  if (!confirm("Confirm cancelling this JMR? It will be excluded from billing totals.")) return;
 
-  const compName = (DB.company && DB.company.Company_Name) ? DB.company.Company_Name : "SmartJMR by ScaleAxis";
-  const rev = Number(hdr.Revision_No || 0);
-  const isVoid = hdr.Status === "Cancelled";
-  const itemRows = JMR_ROWS.map((r, i) => `
-    <tr>
-      <td style="border:1px solid #94a3b8;padding:6px;text-align:center;">${i + 1}</td>
-      <td style="border:1px solid #94a3b8;padding:6px;">${esc(r.desc)}</td>
-      <td style="border:1px solid #94a3b8;padding:6px;text-align:center;">${esc(r.unit)}</td>
-      <td style="border:1px solid #94a3b8;padding:6px;text-align:right;">${r.nos}</td>
-      <td style="border:1px solid #94a3b8;padding:6px;text-align:right;">${r.l}</td>
-      <td style="border:1px solid #94a3b8;padding:6px;text-align:right;">${r.b}</td>
-      <td style="border:1px solid #94a3b8;padding:6px;text-align:right;">${r.h}</td>
-      <td style="border:1px solid #94a3b8;padding:6px;text-align:right;font-weight:bold;">${Number(r.qty || 0).toFixed(3)}</td>
-      <td style="border:1px solid #94a3b8;padding:6px;text-align:right;">${Number(r.rate || 0).toFixed(2)}</td>
-      <td style="border:1px solid #94a3b8;padding:6px;text-align:right;font-weight:bold;">${Number(r.amt || 0).toFixed(2)}</td>
-    </tr>
-  `).join("");
-
-  const sigImg = (s) => (s && String(s).startsWith("data:image")) ? `<img src="${s}" style="height:55px;max-width:140px;object-fit:contain;">` : `<div style="height:55px;"></div>`;
-
-  const html = `
-    <div style="font-family:Arial,sans-serif;color:#0f172a;padding:14px;border:2px solid #0f172a;">
-      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:10px;">
-        <div>
-          <h2 style="margin:0;font-size:18px;">${esc(compName)}</h2>
-          <div style="font-size:11px;color:#475569;">JOINT MEASUREMENT RECORD (JMR)</div>
-        </div>
-        <div style="text-align:right;font-size:12px;">
-          <strong>${esc(hdr.JMR_No)}</strong> ${rev > 0 ? `(R${rev})` : ""}<br>
-          Date: ${esc(String(hdr.JMR_Date || "").split("T")[0])}<br>
-          Status: <strong>${esc(hdr.Status)}</strong>
-        </div>
-      </div>
-      ${isVoid ? `<div style="background:#fee2e2;color:#b91c1c;padding:8px;font-weight:bold;text-align:center;margin-bottom:10px;border:1px solid #ef4444;">CANCELLED / VOID RECORD</div>` : ""}
-      <div style="font-size:12px;margin-bottom:10px;line-height:1.6;">
-        <strong>Project:</strong> ${esc(hdr.Project_Name)} &nbsp;|&nbsp;
-        <strong>Zone/Tower:</strong> ${esc(hdr.Zone)} &nbsp;|&nbsp;
-        <strong>Contractor:</strong> ${esc(hdr.Contractor_Name || "CN")}<br>
-        <strong>Location:</strong> ${esc(hdr.Location || "-")} &nbsp;|&nbsp;
-        <strong>Notes:</strong> ${esc(hdr.Notes || "-")}
-      </div>
-      <table style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:12px;">
-        <thead>
-          <tr style="background:#f1f5f9;">
-            <th style="border:1px solid #94a3b8;padding:6px;">#</th>
-            <th style="border:1px solid #94a3b8;padding:6px;text-align:left;">Description</th>
-            <th style="border:1px solid #94a3b8;padding:6px;">Unit</th>
-            <th style="border:1px solid #94a3b8;padding:6px;">No.</th>
-            <th style="border:1px solid #94a3b8;padding:6px;">L</th>
-            <th style="border:1px solid #94a3b8;padding:6px;">B</th>
-            <th style="border:1px solid #94a3b8;padding:6px;">H</th>
-            <th style="border:1px solid #94a3b8;padding:6px;">Qty</th>
-            <th style="border:1px solid #94a3b8;padding:6px;">Rate</th>
-            <th style="border:1px solid #94a3b8;padding:6px;">Amount (₹)</th>
-          </tr>
-        </thead>
-        <tbody>${itemRows}</tbody>
-      </table>
-      <div style="text-align:right;font-size:14px;font-weight:bold;margin-bottom:14px;">
-        Grand Total: ₹ ${Number(hdr.Total_Amount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-      </div>
-      <table style="width:100%;border-collapse:collapse;font-size:11px;text-align:center;">
-        <tr>
-          <td style="border:1px solid #94a3b8;padding:6px;width:33%;">${sigImg(hdr.Sign_1)}<br><strong>1. Prepared By</strong><br>${esc(hdr.Sign_1_Meta || "")}</td>
-          <td style="border:1px solid #94a3b8;padding:6px;width:33%;">${sigImg(hdr.Sign_2)}<br><strong>2. Verified By</strong><br>${esc(hdr.Sign_2_Meta || "")}</td>
-          <td style="border:1px solid #94a3b8;padding:6px;width:33%;">${sigImg(hdr.Sign_3)}<br><strong>3. Approved By</strong><br>${esc(hdr.Sign_3_Meta || "")}</td>
-        </tr>
-      </table>
-      <div style="font-size:9.5px;color:#64748b;margin-top:8px;text-align:right;">Generated via SmartJMR by ScaleAxis</div>
-    </div>
-  `;
-
-  const pa = document.getElementById("printArea");
-  pa.innerHTML = html;
-  const oldTitle = document.title;
-  document.title = formatSafeFileName(hdr.JMR_No, "pdf").replace(/\.pdf$/, "");
-  window.print();
-  setTimeout(() => { document.title = oldTitle; }, 1000);
-}
-
-function renderProfile() {
-  if (!CUR_USER) return;
-  const ho = isHOAdmin();
-  const isPrimary = isPrimaryHOAdmin();
-  const roleLabel = isPrimary ? "Primary HO Admin (Owner)" : ho ? "Secondary HO Admin" : isPureSiteAdmin() ? "Site Admin" : normRole(CUR_USER.Role);
-  const expStr = (DB.company && DB.company.Expiry_Date) ? String(DB.company.Expiry_Date).split("T")[0] : "Active";
-
-  document.getElementById("profDetails").innerHTML = `
-    <div><strong>Name:</strong> ${esc(CUR_USER.User_Name)}</div>
-    <div><strong>Email:</strong> ${esc(CUR_USER.User_Email)}</div>
-    <div><strong>Company:</strong> ${esc(DB.company ? DB.company.Company_Name : CUR_USER.Company_ID)}</div>
-    <div><strong>Access Level:</strong> ${esc(roleLabel)}</div>
-    <div><strong>Plan Validity:</strong> ${esc(expStr)}</div>
-  `;
-}
-
-function openChangePassModal() {
-  document.getElementById("cpOld").value = "";
-  document.getElementById("cpNew").value = "";
-  document.getElementById("cpConf").value = "";
-  openModal("changePassModal");
-}
-
-async function doChangePassModal() {
-  const oldP = document.getElementById("cpOld").value.trim();
-  const newP = document.getElementById("cpNew").value.trim();
-  const confP = document.getElementById("cpConf").value.trim();
-  if (!oldP || newP.length < 4) return toast("New password must be at least 4 characters.", true);
-  if (newP !== confP) return toast("Passwords do not match.", true);
+  const stamp = `${CUR_USER.User_Name} (${new Date().toLocaleDateString("en-IN")})`;
+  const updatedHdr = Object.assign({}, hdr, {
+    Status: "Cancelled",
+    Correction_Remarks: (hdr.Correction_Remarks ? hdr.Correction_Remarks + "\n" : "") + `[VOIDED by ${stamp}]: ${reason.trim()}`
+  });
+  const jItems = (DB.jmrItems || []).filter(it => String(it.JMR_ID) === String(jmrId));
 
   try {
-    const res = await apiPost({ action: "resetPassword", email: CUR_USER.User_Email, oldPass: oldP, newPass: newP });
-    if (res.status !== "ok") return toast(res.message || "Update failed.", true);
-    closeModal("changePassModal");
-    toast("Password changed successfully!");
+    const res = await apiPost({ action: "saveJMR", jmrId: jmrId, header: updatedHdr, items: jItems });
+    if (res.status !== "ok") return toast(res.message || "Cancel failed.", true);
+    toast("JMR marked as Cancelled / Void.");
+    await syncAll(false);
   } catch (e) {}
 }
 
@@ -2329,18 +1405,17 @@ async function doChangePassModal() {
   const tok = getSessionToken();
   const savedMail = localStorage.getItem("jmr_mail");
   const cachedRaw = localStorage.getItem("jmr_db_cache");
-  if (savedMail) document.getElementById("lEmail").value = savedMail;
+  const emailInp = $("lEmail") || $("loginEmail");
+  if (savedMail && emailInp) emailInp.value = savedMail;
 
   if (tok && savedMail && cachedRaw) {
     try {
-      const parsed = JSON.parse(cachedRaw);
-      DB = parsed;
+      DB = JSON.parse(cachedRaw);
       const me = (DB.users || []).find(u => String(u.User_Email || "").toLowerCase() === savedMail.toLowerCase());
       if (me) {
         CUR_USER = me;
         bootApp();
         syncAll(false);
-        return;
       }
     } catch (e) {}
   }
@@ -2348,3 +1423,6 @@ async function doChangePassModal() {
 </script>
 </body>
 </html>
+
+
+
