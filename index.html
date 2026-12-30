@@ -2451,7 +2451,7 @@ function renderTeamProj() {
       );
       const usedU = new Set(nonHOUsers.map(u => String(u.User_Email).trim().toLowerCase())).size;
       $('plName').innerText = (c.Plan_Type || 'Active Plan') + ' (' + (c.Status || 'Active') + ')';
-      $('plExp').innerText = c.Expiry_Date ? ('Valid till: ' + fmtDateIST(c.Expiry_Date) : 'Active';
+      $('plExp').innerText = c.Expiry_Date ? ('Valid till: ' + fmtDateIST(c.Expiry_Date)) : 'Active';
       $('plQuota').innerText = 'Projects: ' + usedP + ' / ' + (c.Max_Projects || 1) + '  •  Users: ' + usedU + ' / ' + (c.Max_Users || 3);
     }
   }
