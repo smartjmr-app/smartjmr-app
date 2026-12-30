@@ -2039,7 +2039,7 @@ function buildSingleJMRHtml(j, jItems) {
   const sigGrid = buildTag('div', 'style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:22px;text-align:center;font-size:12px"', sigBoxes);
   const pdfFooter = buildTag('div', 'style="font-size:9px;color:#64748b;text-align:left;padding-top:8px"', '• SmartJMR by ScaleAxis');
 const mainBody = buildTag('div', '', hdrBox + tbl + sumTbl + attNote + sigGrid);
-return buildTag('div', 'style="min-height:270mm;display:flex;flex-direction:column;justify-content:space-between"', mainBody + pdfFooter);
+return buildTag('div', 'style="min-height:267mm;display:flex;flex-direction:column;justify-content:space-between"', mainBody + pdfFooter);
 }
 
 function prtPDF() {
