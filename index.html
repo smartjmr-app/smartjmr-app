@@ -90,7 +90,7 @@ table{max-width:100%}
 @media print{
   body *{visibility:hidden!important}
   #printArea,#printArea *{visibility:visible!important}
-  #printArea{display:block!important;position:absolute;left:0;top:0;width:100%;padding:14mm;background:#fff}
+  #printArea{display:block!important;position:absolute;left:0;top:0;width:100%;padding:10mm 12mm;background:#fff}
 }
 #printArea{display:none}
 table.a4{width:100%;border-collapse:collapse;margin:12px 0;font-size:13px}
@@ -664,6 +664,7 @@ table.a4 th,table.a4 td{border:1px solid #1e293b;padding:7px 6px;text-align:left
         </div>
         <button id="btnMainSave" type="button" class="btn bgrn" style="width:100%;margin-top:8px" onclick="saveJMR()">Save & Update</button>
         <button id="btnRetJMR" type="button" class="btn bamb bsm" style="width:100%;margin-top:8px" onclick="retJMR()">↺ Return for Correction</button>
+<button type="button" id="btnVoidJmr" class="btn bsm hidden" style="background:#991b1b;color:#fff" onclick="cancelApprovedJMR()">🚫 Cancel JMR</button>
         <div class="g2" style="margin-top:8px">
           <button type="button" class="btn bout bsm" style="width:100%" onclick="goPg(2)">← Prev</button>
           <button type="button" class="btn bdrk bsm" style="width:100%" onclick="prtPDF()">🖨️ A4 PDF</button>
@@ -686,7 +687,19 @@ const ALLOWED_HOSTS = new Array('smart-jmr.netlify.app', 'github.io', 'localhost
 const $ = id => document.getElementById(id);
 const cls = id => $(id) && $(id).classList.add('hidden');
 const uid = () => 'ID-' + Math.random().toString(36).slice(2, 9).toUpperCase();
-const escHtml = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const escHtml = s => String(s == null ? '' : s).replace(/&/g,
+'&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+function fmtDateIST(val) {
+  if (!val) return '';
+  const s = String(val).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const d = new Date(s);
+  if (isNaN(d.getTime())) return s.slice(0, 10);
+  const ist = new Date(d.getTime() + (330 * 60 * 1000));
+  return ist.toISOString().slice(0, 10);
+}
+
 function buildTag(t, a, i) { return '<' + t + (a ? ' ' + a : '') + '>' + (i !== undefined ? i : '') + '</' + t + '>'; }
 
 let DB = { company: {}, projects: [], users: [], itemMaster: [], jmrHeaders: [], jmrItems: [], deductions: [] };
@@ -785,6 +798,13 @@ function checkUser(m) {
   if (hideJmrTab) swTab('Projects');
   else restoreLastTab();
 }
+  const expStr = (DB.company && DB.company.Expiry_Date) ? fmtDateIST(DB.company.Expiry_Date) : '';
+  const compSt = String((DB.company && DB.company.Status) || 'Active').trim().toLowerCase();
+  const isExpired = (compSt && compSt !== 'active' && compSt !== 'trial') || (expStr && expStr < fmtDateIST(new Date().toISOString()));
+  if (isExpired) {
+    ['btnNewJMR', 'btnNewP', 'btnMainSave'].forEach(id => { if ($(id)) $(id).classList.add('hidden'); });
+  }
+
 
 function swTab(t) {
   ['tabJMR', 'tabProjects', 'tabTeam'].forEach(x => $(x) && $(x).classList.add('hidden'));
@@ -927,12 +947,12 @@ function renderJMR() {
   const list = getStatusScopedJMRs().filter(j => {
     if (fp && j.Project_Name !== fp) return false;
     if (fz && j.Zone !== fz) return false;
-    if (fd && String(j.JMR_Date).slice(0, 10) !== fd) return false;
-    if (q && !(String(j.JMR_No) + ' ' + j.Project_Name + ' ' + j.Zone + ' ' + j.Contractor_Name + ' ' + String(j.JMR_Date).slice(0, 10)).toLowerCase().includes(q)) return false;
+    if (fd && fmtDateIST(j.JMR_Date) !== fd) return false;
+    if (q && !(String(j.JMR_No) + ' ' + j.Project_Name + ' ' + j.Zone + ' ' + j.Contractor_Name + ' ' + fmtDateIST(j.JMR_Date)).toLowerCase().includes(q)) return false;
     return true;
   }).sort((a, b) => {
-    const da = String(a.JMR_Date || '').slice(0, 10);
-    const db = String(b.JMR_Date || '').slice(0, 10);
+    const da = fmtDateIST(a.JMR_Date);
+    const db = fmtDateIST(b.JMR_Date);
     if (db !== da) return db.localeCompare(da);
     return String(b.JMR_ID || '').localeCompare(String(a.JMR_ID || ''));
   });
@@ -958,7 +978,7 @@ function renderJMR() {
       '<b style="font-size:14px;color:#0f294a">' + escHtml(j.JMR_No) + revTag + '</b>' + resBadge + '</div></div>' +
       '<span class="bdg ' + stCls(j.Status) + '">' + escHtml(j.Status) + '</span></div>' +
       '<div class="row" style="margin-top:6px;font-size:11px;color:#475569">' +
-      '<span>🏢 ' + escHtml(j.Zone) + '</span><span>👷 ' + escHtml(j.Contractor_Name) + '</span><span>📅 ' + String(j.JMR_Date).slice(0, 10) + '</span></div></div>';
+      '<span>🏢 ' + escHtml(j.Zone) + '</span><span>👷 ' + escHtml(j.Contractor_Name) + '</span><span>📅 ' + fmtDateIST(j.JMR_Date) + '</span></div></div>';
   }).join('') : '<p style="text-align:center;color:#64748b;margin-top:20px">No matching JMR records found</p>';
 }
 
@@ -1003,7 +1023,7 @@ function openJMR(id = '') {
     onJProj();
     $('jZone').value = h.Zone || '';
     $('jCont').value = h.Contractor_Name || '';
-    $('jDate').value = String(h.JMR_Date).slice(0, 10);
+    $('jDate').value = fmtDateIST(h.JMR_Date);
     $('jNo').value = h.JMR_No || '';
     $('jPrep').value = h.Prepared_By || '';
     $('jDraw').value = h.Drawing_Ref || '';
@@ -1022,6 +1042,11 @@ $('corrActionRow').classList.toggle('hidden', !(isRetSt && isPrepUser));
 $('btnMainSave').classList.toggle('hidden', (isRetSt && isPrepUser) || isAppSt);
 const canReturnNow = isAppSt ? isApprover : (isCheckerOrApprover && !isRetSt);
 $('btnRetJMR').classList.toggle('hidden', !canReturnNow);
+if ($('btnVoidJmr')) {
+  const canVoid = isAppSt && isApprover;
+  $('btnVoidJmr').classList.toggle('hidden', !canVoid);
+}
+
 $('btnRetJMR').innerText = isAppSt ? '↺ Return Approved JMR for Correction (New Rev)' : '↺ Return for Correction';
 
     $('mEntryBox').classList.toggle('hidden', h.Status === 'Approved');
@@ -1055,15 +1080,26 @@ $('btnRetJMR').innerText = isAppSt ? '↺ Return Approved JMR for Correction (Ne
 }
 
 function onJProj() {
-  const p = (DB.projects || new Array()).find(x => x.Project_Name === $('jProj').value) || {};
-  $('jZone').innerHTML = String(p.Zones_List || '')
-    .split(',').map(s => s.trim()).filter(Boolean)
-    .map(z => '<option value="' + escHtml(z) + '">' + escHtml(z) + '</option>').join('');
-  $('jCont').innerHTML = '<option value="">-- Select Contractor --</option>' + String(p.Contractors_List || '')
-    .split(',').map(s => s.trim()).filter(Boolean)
-    .map(c => buildTag('option', 'value="' + escHtml(c) + '"', escHtml(c))).join('');
-  genNo();
+  const p = (DB.projects || []).find(x => String(x.Project_Name).trim() === String($('jProj').value).trim());
+  const isHO = uRecs.some(u => String(u.Is_Company_Admin).trim().toLowerCase() === 'yes');
+  const isSA = p && uRecs.some(u => String(u.Project_ID) === String(p.Project_ID) && String(u.Is_Company_Admin).trim().toLowerCase() === 'site_admin');
+  const myRec = p ? uRecs.find(u => String(u.Project_ID) === String(p.Project_ID)) : null;
+
+  let zones = p ? splitL(p.Zones_List) : [];
+  let conts = p ? splitL(p.Contractors_List) : [];
+
+  if (!isHO && !isSA && myRec) {
+    const az = splitL(myRec.Assigned_Zones);
+    const ac = splitL(myRec.Assigned_Contractors);
+    if (az.length) zones = zones.filter(z => az.includes(z));
+    if (ac.length) conts = conts.filter(c => ac.includes(c));
+  }
+
+  fillSel('jZone', zones);
+  fillSel('jCont', conts);
+  if (!$('jId').value) $('jNo').value = nextJMRNo($('jProj').value);
 }
+
 
 function genNo() {
   if ($('jStBdg').innerText !== 'Draft') return;
@@ -1693,6 +1729,16 @@ function setupPads() {
 }
 
 let isSavingJmr = false;
+
+async function cancelApprovedJMR() {
+  const jid = $('jId').value;
+  if (!jid) return;
+  const reason = prompt('Why do you want to cancel this JMR? (Enter reason):');
+  if (!reason || !reason.trim()) return alert('Please enter a reason to cancel.');
+  corrRemarks = '[CANCELLED: ' + reason.trim() + ']';
+  await saveJMR('Cancelled');
+}
+
 async function saveJMR(ov = null) {
   if (isSavingJmr) return;
   if (!sigs[1] && !ov) return alert('Level 1 (Prepared By) signature is mandatory!');
@@ -1782,6 +1828,13 @@ async function saveJMR(ov = null) {
       btn.style.border = '1.5px solid #15803d';
       btn.innerText = '✓ Saved';
     }
+    const idxH = (DB.jmrHeaders || []).findIndex(x => String(x.JMR_ID) === String(jid));
+    if (idxH >= 0) DB.jmrHeaders[idxH] = Object.assign({}, DB.jmrHeaders[idxH], header);
+    else (DB.jmrHeaders = DB.jmrHeaders || []).unshift(header);
+    DB.jmrItems = (DB.jmrItems || []).filter(it => String(it.JMR_ID) !== String(jid)).concat(items);
+    try { localStorage.setItem('jmr_db_cache', JSON.stringify(DB)); } catch (e) {}
+    onStatusFilterChange();
+    updNotif();
 
     corrRemarks = '';
     pendingResTag = '';
@@ -1890,7 +1943,7 @@ function buildSingleJMRHtml(j, jItems) {
     ) +
     buildTag('tr', '',
       buildTag('td', 'colspan="2" style="font-weight:700;word-wrap:break-word"', 'Client: ' + escHtml(clientName)) +
-      buildTag('td', 'colspan="2" style="font-weight:700;word-wrap:break-word"', 'Date: ' + String(j.JMR_Date).slice(0, 10))
+      buildTag('td', 'colspan="2" style="font-weight:700;word-wrap:break-word"', 'Date: ' + fmtDateIST(j.JMR_Date))
     ) +
     buildTag('tr', '',
       buildTag('td', 'colspan="2" style="font-weight:700;word-wrap:break-word"', 'Contractor: ' + escHtml(j.Contractor_Name)) +
@@ -1949,10 +2002,9 @@ function buildSingleJMRHtml(j, jItems) {
     return buildTag('div', 'style="min-width:0;text-align:center"', img + '<hr style="margin:4px 0">' + sigLabels.at(idx));
   }).join('');
   const sigGrid = buildTag('div', 'style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:22px;text-align:center;font-size:12px"', sigBoxes);
-  const pdfFooter = buildTag('div', 'style="font-size:9px;color:#64748b;text-align:left;padding-top:12px"', '• SmartJMR by ScaleAxis');
-  const mainBody = buildTag('div', '', hdrBox + tbl + sumTbl + attNote + sigGrid);
-  return buildTag('div', 'style="min-height:266mm;display:flex;flex-direction:column;justify-content:space-between"', mainBody + pdfFooter);
-}
+  const pdfFooter = buildTag('div', 'style="font-size:9px;color:#64748b;text-align:left;padding-top:8px"', '• SmartJMR by ScaleAxis');
+const mainBody = buildTag('div', '', hdrBox + tbl + sumTbl + attNote + sigGrid);
+return buildTag('div', 'style="min-height:252mm;display:flex;flex-direction:column;justify-content:space-between"', mainBody + pdfFooter);
 
 function prtPDF() {
   const curJ = {
@@ -1971,7 +2023,7 @@ function buildJMRRows(j, jItems) {
   const aoa = new Array(
     new Array('JOINT MEASUREMENT REPORT'),
     new Array('Project: ' + j.Project_Name, '', '', '', '', '', '', 'JMR No: ' + j.JMR_No + revTxt),
-    new Array('Client: ' + clientName, '', '', '', '', '', '', 'Date: ' + String(j.JMR_Date).slice(0, 10)),
+    new Array('Client: ' + clientName, '', '', '', '', '', '', 'Date: ' + fmtDateIST(j.JMR_Date)),
     new Array('Contractor: ' + j.Contractor_Name, '', '', '', '', '', '', 'Location: ' + j.Zone),
     new Array(),
     new Array('Sr', 'Work Item', 'Description', 'Grade', 'Loc', 'Nos', 'L', 'W', 'H', 'Gross', 'Ded', 'Net', 'Unit')
@@ -2399,7 +2451,7 @@ function renderTeamProj() {
       );
       const usedU = new Set(nonHOUsers.map(u => String(u.User_Email).trim().toLowerCase())).size;
       $('plName').innerText = (c.Plan_Type || 'Active Plan') + ' (' + (c.Status || 'Active') + ')';
-      $('plExp').innerText = c.Expiry_Date ? ('Valid till: ' + String(c.Expiry_Date).slice(0, 10)) : 'Active';
+      $('plExp').innerText = c.Expiry_Date ? ('Valid till: ' + fmtDateIST(c.Expiry_Date) : 'Active';
       $('plQuota').innerText = 'Projects: ' + usedP + ' / ' + (c.Max_Projects || 1) + '  •  Users: ' + usedU + ' / ' + (c.Max_Users || 3);
     }
   }
@@ -2442,6 +2494,10 @@ function openTeam(pid) {
   if (!p) return;
   $('tmProjId').value = pid;
   $('tmTitle').innerText = p.Project_Name + ' — Team';
+  if ($('tmName')) $('tmName').value = '';
+  if ($('tmEmail')) $('tmEmail').value = '';
+  if ($('tmName')) $('tmName').dataset.editUid = '';
+
   $('zChks').innerHTML = String(p.Zones_List || '').split(',').map(s => s.trim()).filter(Boolean)
     .map(z => buildTag('label', 'class="pill"', '<input type="checkbox" value="' + escHtml(z) + '" checked />' + escHtml(z))).join('');
   $('cChks').innerHTML = String(p.Contractors_List || '').split(',').map(s => s.trim()).filter(Boolean)
@@ -2456,12 +2512,31 @@ function openTeam(pid) {
     buildTag('div', 'class="card" style="padding:8px;margin-top:6px"',
       buildTag('div', 'class="row"',
         buildTag('b', '', escHtml(m.User_Name) + ' (' + escHtml(roleLabel(m.Role)) + ')') +
-        buildTag('button', 'type="button" title="Remove Member" onclick="removeMember(\'' + m.User_ID + '\',\'' + escHtml(m.User_Name) + '\')" style="font-size:11px;padding:2px 7px;background:#fee2e2;color:#991b1b;border:1px solid #ef4444;border-radius:6px;cursor:pointer"', '🗑️')
+        buildTag('div', 'style="display:flex;gap:5px"',
+          buildTag('button', 'type="button" onclick="editTeamMember(\'' + escHtml(m.User_ID) + '\')" style="font-size:11px;padding:2px 7px;background:#e0f2fe;color:#0369a1;border:1px solid #0284c7;border-radius:6px;cursor:pointer"', '✎ Replace / Change User') +
+          buildTag('button', 'type="button" title="Remove Member" onclick="removeMember(\'' + escHtml(m.User_ID) + '\',\'' + escHtml(m.User_Name) + '\')" style="font-size:11px;padding:2px 7px;background:#fee2e2;color:#991b1b;border:1px solid #ef4444;border-radius:6px;cursor:pointer"', 'Remove')
+        )
       ) +
       buildTag('div', 'style="font-size:11px;color:#475569;margin-top:3px"', escHtml(m.User_Email) + ' • Level: ' + (String(m.Is_Company_Admin).toLowerCase() === 'site_admin' ? 'Admin' : 'User') + ' • Towers: ' + escHtml(m.Assigned_Zones || 'All'))
     )
   ).join('');
   $('tMdl').classList.remove('hidden');
+}
+
+function editTeamMember(targetUid) {
+  const m = (DB.users || []).find(u => String(u.User_ID) === String(targetUid));
+  if (!m) return;
+  $('tmName').value = m.User_Name || '';
+  $('tmEmail').value = m.User_Email || '';
+  $('tmRole').value = m.Role || 'Prepared_By';
+  $('tmAdm').value = m.Is_Company_Admin || 'No';
+  $('tmName').dataset.editUid = m.User_ID;
+
+  const az = String(m.Assigned_Zones || '').split(',').map(s => s.trim());
+  const ac = String(m.Assigned_Contractors || '').split(',').map(s => s.trim());
+  $('zChks').querySelectorAll('input').forEach(cb => { cb.checked = !az.length || az.includes(cb.value); });
+  $('cChks').querySelectorAll('input').forEach(cb => { cb.checked = !ac.length || ac.includes(cb.value); });
+  $('tmName').focus();
 }
 
 let isSavingMem = false;
@@ -2470,33 +2545,98 @@ async function saveMember(shouldClose = true) {
   const pid = $('tmProjId').value;
   const zs = Array.from($('zChks').querySelectorAll('input:checked')).map(x => x.value).join(', ');
   const cs = Array.from($('cChks').querySelectorAll('input:checked')).map(x => x.value).join(', ');
+  const editUid = ($('tmName') && $('tmName').dataset.editUid) ? $('tmName').dataset.editUid : '';
+  const mUid = editUid || uid();
+  const prevUser = editUid ? (DB.users || []).find(u => String(u.User_ID) === String(editUid)) : null;
+
   const mem = {
-    User_ID: uid(), Project_ID: pid, User_Name: $('tmName').value.trim(),
-    User_Email: $('tmEmail').value.trim().toLowerCase(), Role: $('tmRole').value,
-    Is_Company_Admin: $('tmAdm').value, Assigned_Zones: zs, Assigned_Contractors: cs, Status: 'Active'
+    User_ID: mUid,
+    Project_ID: pid,
+    User_Name: $('tmName').value.trim(),
+    User_Email: $('tmEmail').value.trim().toLowerCase(),
+    User_PIN: (prevUser && prevUser.User_PIN) ? prevUser.User_PIN : '1234',
+    Role: $('tmRole').value,
+    Is_Company_Admin: $('tmAdm').value,
+    Assigned_Zones: zs,
+    Assigned_Contractors: cs,
+    Status: 'Active'
   };
   if (!mem.User_Name || !mem.User_Email) return alert('Enter Name & Email');
+
+  const tok = (typeof getSessionToken === 'function') ? getSessionToken() : '';
   isSavingMem = true; $('ldr').classList.remove('hidden');
   try {
-    const raw = await fetch(API, { method: 'POST', body: JSON.stringify({ action: 'saveMember', userEmail: uMail, member: mem }) });
+    const raw = await fetch(API, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'saveMember',
+        token: tok,
+        userEmail: uMail,
+        sheetName: 'Users',
+        keyColumn: 'User_ID',
+        keyValue: mUid,
+        rows: [mem]
+      })
+    });
     const res = await raw.json();
-    if (res.status !== 'success') { $('ldr').classList.add('hidden'); isSavingMem = false; return alert(res.message || 'Error saving member'); }
-    await syncData(true, false);
-    $('tmName').value = ''; $('tmEmail').value = '';
+    if (res.status !== 'ok' && res.status !== 'success') {
+      $('ldr').classList.add('hidden');
+      isSavingMem = false;
+      return alert(res.message || 'Error saving member');
+    }
+
+    const idx = (DB.users || []).findIndex(u => String(u.User_ID) === String(mUid));
+    if (idx >= 0) DB.users[idx] = mem;
+    else (DB.users = DB.users || []).push(mem);
+    try { localStorage.setItem('jmr_db_cache', JSON.stringify(DB)); } catch (e) {}
+
+    $('ldr').classList.add('hidden');
+    isSavingMem = false;
+    $('tmName').value = '';
+    $('tmEmail').value = '';
+    $('tmName').dataset.editUid = '';
     if (shouldClose) cls('tMdl'); else openTeam(pid);
-  } catch (e) { $('ldr').classList.add('hidden'); alert('Error saving member.'); }
-  isSavingMem = false;
+    syncData(false);
+  } catch (e) {
+    $('ldr').classList.add('hidden');
+    isSavingMem = false;
+    alert('Error saving member.');
+  }
 }
 
 async function removeMember(targetUserId, targetName) {
   if (!confirm('Remove ' + targetName + ' from this project team?')) return;
   const pid = $('tmProjId').value;
+  const tok = (typeof getSessionToken === 'function') ? getSessionToken() : '';
   $('ldr').classList.remove('hidden');
-  const raw = await fetch(API, { method: 'POST', body: JSON.stringify({ action: 'removeMember', userEmail: uMail, targetUserId }) });
-  const res = await raw.json();
-  if (res.status !== 'success') { $('ldr').classList.add('hidden'); return alert(res.message || 'Could not remove member'); }
-  await syncData(true, false);
-  openTeam(pid);
+  try {
+    const raw = await fetch(API, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'removeMember',
+        token: tok,
+        userEmail: uMail,
+        targetUserId: targetUserId,
+        sheetName: 'Users',
+        keyColumn: 'User_ID',
+        keyValue: targetUserId,
+        rows: []
+      })
+    });
+    const res = await raw.json();
+    if (res.status !== 'ok' && res.status !== 'success') {
+      $('ldr').classList.add('hidden');
+      return alert(res.message || 'Could not remove member');
+    }
+    DB.users = (DB.users || []).filter(u => String(u.User_ID) !== String(targetUserId));
+    try { localStorage.setItem('jmr_db_cache', JSON.stringify(DB)); } catch (e) {}
+    $('ldr').classList.add('hidden');
+    openTeam(pid);
+    syncData(false);
+  } catch (e) {
+    $('ldr').classList.add('hidden');
+    alert('Error removing member.');
+  }
 }
 
 function togglePassEye(inpId, btn) {
@@ -2515,10 +2655,14 @@ function openResetMdl() { $('rpEmail').value = $('lEmail').value.trim(); $('rpOl
 function openForgotMdl() { $('fpEmail').value = $('lEmail').value.trim(); $('forgotMdl').classList.remove('hidden'); }
 
 function logout() {
-  localStorage.removeItem('sjmr_user'); localStorage.removeItem('jmr_mail'); uMail = '';
-  $('appMain').classList.add('hidden'); $('topHdr').classList.add('hidden'); $('bNav').classList.add('hidden');
-  $('loginScr').classList.remove('hidden'); if ($('lPass')) $('lPass').value = '';
+  localStorage.removeItem('sjmr_user');
+  localStorage.removeItem('jmr_mail');
+  localStorage.removeItem('jmr_db_cache');
+  localStorage.removeItem('sjmr_login_time');
+  if (typeof setSessionToken === 'function') setSessionToken('');
+  location.reload();
 }
+
 
 function applyAutoPreparedBy(email) {
   const rec = (DB.users || new Array()).find(u => String(u.User_Email || '').trim().toLowerCase() === email);
@@ -2552,10 +2696,13 @@ function applyCompanyBranding(comp, isHOAdmin) {
 function renderHOAdminCard() {
   const box = $('tabTeam'), afterEl = $('hoPlanBox') ? $('hoPlanBox').nextSibling : null;
   if (!box) return;
+  const ownerEmail = String((DB.company && (DB.company.Admin_Email || DB.company.Owner_Email)) || '').trim().toLowerCase();
+  const isPrimaryOwner = !ownerEmail || String(uMail || '').trim().toLowerCase() === ownerEmail;
+
   const hoList = (DB.users || new Array()).filter(u =>
-  String(u.Is_Company_Admin || '').trim().toLowerCase() === 'yes' &&
-  String(u.Status || 'active').trim().toLowerCase() === 'active'
-);
+    String(u.Is_Company_Admin || '').trim().toLowerCase() === 'yes' &&
+    String(u.Status || 'active').trim().toLowerCase() === 'active'
+  );
   let hoCard = $('hoAdminBox');
   if (!hoCard) {
     hoCard = document.createElement('div'); hoCard.id = 'hoAdminBox'; hoCard.className = 'card';
@@ -2563,13 +2710,23 @@ function renderHOAdminCard() {
     box.insertBefore(hoCard, afterEl);
   }
   const rowsHtml = hoList.map(h => {
-    const isSelf = String(h.User_Email || '').trim().toLowerCase() === uMail;
-    const badge = isSelf ? ' <span style="font-size:10px;background:#e0f2fe;color:#0369a1;padding:2px 6px;border-radius:99px">You</span>' : '';
-    const delBtn = (!isSelf && h.User_ID)
-      ? buildTag('button', 'type="button" onclick="removeHOAdmin(\'' + h.User_ID + '\',\'' + escHtml(h.User_Email) + '\')" style="border:none;background:none;color:#dc2626;cursor:pointer;font-size:15px"', '🗑️')
+    const em = String(h.User_Email || '').trim().toLowerCase();
+    const isSelf = em === String(uMail || '').trim().toLowerCase();
+    const isMain = ownerEmail && em === ownerEmail;
+    const mainBdg = isMain ? ' <span style="font-size:10px;background:#fef3c7;color:#92400e;padding:2px 6px;border-radius:99px">👑 Main Admin</span>' : '';
+    const youBdg = isSelf ? ' <span style="font-size:10px;background:#e0f2fe;color:#0369a1;padding:2px 6px;border-radius:99px">You</span>' : '';
+
+    const makeMainBtn = (isPrimaryOwner && !isMain && !isSelf)
+      ? buildTag('button', 'type="button" onclick="transferOwnership(\'' + escHtml(em) + '\')" style="font-size:11px;padding:3px 7px;background:#fef3c7;color:#92400e;border:1px solid #f59e0b;border-radius:6px;font-weight:700;cursor:pointer"', '👑 Make Main Admin')
       : '';
+    const delBtn = (!isSelf && !isMain && h.User_ID)
+      ? buildTag('button', 'type="button" title="Remove HO Admin" onclick="removeHOAdmin(\'' + escHtml(h.User_ID) + '\',\'' + escHtml(em) + '\')" style="border:none;background:none;color:#dc2626;cursor:pointer;font-size:15px"', '🗑️')
+      : '';
+
+    const rightBox = buildTag('div', 'style="display:flex;align-items:center;gap:6px"', makeMainBtn + delBtn);
+
     return buildTag('div', 'style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-top:1px solid #f1f5f9"',
-      buildTag('div', '', buildTag('div', 'style="font-size:13px;font-weight:700;color:#0f294a"', escHtml(h.User_Name || 'HO Admin') + badge) + buildTag('div', 'style="font-size:11.5px;color:#64748b"', escHtml(h.User_Email) + ' • Head Office Admin')) + delBtn
+      buildTag('div', '', buildTag('div', 'style="font-size:13px;font-weight:700;color:#0f294a"', escHtml(h.User_Name || 'HO Admin') + mainBdg + youBdg) + buildTag('div', 'style="font-size:11.5px;color:#64748b"', escHtml(em) + ' • Head Office Admin')) + rightBox
     );
   }).join('');
 
@@ -2579,28 +2736,34 @@ function renderHOAdminCard() {
   ) + buildTag('div', 'style="font-size:11px;color:#64748b;margin-bottom:6px"', 'Creates projects & assigns Site Admins (Not in site quota)') + rowsHtml;
 }
 
-function promptAddHOAdmin() {
-  let mdl = $('hoAddMdl');
-  if (!mdl) {
-    mdl = document.createElement('div');
-    mdl.id = 'hoAddMdl';
-    mdl.className = 'mdl';
-    mdl.onclick = e => { if (e.target === mdl) mdl.classList.add('hidden'); };
-    document.body.appendChild(mdl);
+async function transferOwnership(newEmail) {
+  if (!confirm('Make ' + newEmail + ' the Main Admin of this company?\n\nYou will remain as an HO Admin.')) return;
+  const tok = (typeof getSessionToken === 'function') ? getSessionToken() : '';
+  $('ldr').classList.remove('hidden');
+  try {
+    const raw = await fetch(API, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'transferPrimaryOwnership',
+        token: tok,
+        userEmail: uMail,
+        newOwnerEmail: newEmail
+      })
+    });
+    const res = await raw.json();
+    $('ldr').classList.add('hidden');
+    if (res.status !== 'ok' && res.status !== 'success') {
+      return alert(res.message || 'Could not transfer ownership.');
+    }
+    if (DB.company) DB.company.Admin_Email = newEmail;
+    try { localStorage.setItem('jmr_db_cache', JSON.stringify(DB)); } catch (e) {}
+    alert('Main Admin ownership successfully transferred to ' + newEmail);
+    renderHOAdminCard();
+    syncData(false);
+  } catch (e) {
+    $('ldr').classList.add('hidden');
+    alert('Error transferring ownership.');
   }
-  mdl.innerHTML = '<div class="mbody" style="max-width:380px">' +
-    '<div class="row" style="margin-bottom:10px"><b style="font-size:15px;color:#0f294a">🛡️ Add Head Office (HO) Admin</b><button type="button" class="btn bsm bout" onclick="cls(\'hoAddMdl\')">✕</button></div>' +
-    '<p style="font-size:11.5px;color:#64748b;margin:0 0 12px">Automatically grants full Head Office Admin authority (create projects, assign Site Admins & view all sites).</p>' +
-    '<label style="font-size:12px;font-weight:700;color:#334155">Full Name *</label>' +
-    '<input id="hoNewName" placeholder="e.g. Rajesh Kulkarni" style="margin-bottom:10px" />' +
-    '<label style="font-size:12px;font-weight:700;color:#334155">Email ID *</label>' +
-    '<input id="hoNewEmail" type="email" placeholder="e.g. rajesh@company.com" style="margin-bottom:14px" />' +
-    '<div style="display:flex;gap:8px">' +
-      '<button type="button" class="btn bout" style="flex:1" onclick="cls(\'hoAddMdl\')">Cancel</button>' +
-      '<button type="button" id="btnSaveHO" class="btn" style="flex:1" onclick="saveNewHOAdmin()">+ Save HO Admin</button>' +
-    '</div>' +
-  '</div>';
-  mdl.classList.remove('hidden');
 }
 
 async function saveNewHOAdmin() {
@@ -2608,20 +2771,21 @@ async function saveNewHOAdmin() {
   const hEmail = ($('hoNewEmail') ? $('hoNewEmail').value : '').trim().toLowerCase();
   if (!hName || !hEmail) return alert('Please enter both Full Name and Email ID.');
 
+  const tok = (typeof getSessionToken === 'function') ? getSessionToken() : '';
   const btn = $('btnSaveHO');
   if (btn) btn.disabled = true;
   $('ldr').classList.remove('hidden');
   try {
     const res = await (await fetch(API, {
       method: 'POST',
-      body: JSON.stringify({ action: 'addHOAdmin', userEmail: uMail, name: hName, email: hEmail, isCompanyAdmin: 'Yes' })
+      body: JSON.stringify({ action: 'addHOAdmin', token: tok, userEmail: uMail, name: hName, email: hEmail, isCompanyAdmin: 'Yes' })
     })).json();
     $('ldr').classList.add('hidden');
     if (btn) btn.disabled = false;
-    if (res.status !== 'ok') return alert(res.message || 'Could not add HO Admin.');
+    if (res.status !== 'ok' && res.status !== 'success') return alert(res.message || 'Could not add HO Admin.');
     cls('hoAddMdl');
     alert(res.message || 'HO Admin added successfully!');
-    await syncData(true);
+    syncData(false);
   } catch (e) {
     $('ldr').classList.add('hidden');
     if (btn) btn.disabled = false;
