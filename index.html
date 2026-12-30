@@ -2005,6 +2005,7 @@ function buildSingleJMRHtml(j, jItems) {
   const pdfFooter = buildTag('div', 'style="font-size:9px;color:#64748b;text-align:left;padding-top:8px"', '• SmartJMR by ScaleAxis');
 const mainBody = buildTag('div', '', hdrBox + tbl + sumTbl + attNote + sigGrid);
 return buildTag('div', 'style="min-height:252mm;display:flex;flex-direction:column;justify-content:space-between"', mainBody + pdfFooter);
+}
 
 function prtPDF() {
   const curJ = {
