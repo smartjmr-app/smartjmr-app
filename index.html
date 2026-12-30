@@ -2039,7 +2039,7 @@ function buildSingleJMRHtml(j, jItems) {
   const sigGrid = buildTag('div', 'style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:22px;text-align:center;font-size:12px"', sigBoxes);
   const pdfFooter = buildTag('div', 'style="font-size:9px;color:#64748b;text-align:left;padding-top:8px"', '• SmartJMR by ScaleAxis');
 const mainBody = buildTag('div', '', hdrBox + tbl + sumTbl + attNote + sigGrid);
-return buildTag('div', 'style="min-height:267mm;display:flex;flex-direction:column;justify-content:space-between"', mainBody + pdfFooter);
+return buildTag('div', 'style="min-height:270mm;display:flex;flex-direction:column;justify-content:space-between"', mainBody + pdfFooter);
 }
 
 function prtPDF() {
@@ -2162,10 +2162,11 @@ async function prepareShareFile(fmt) {
         usedNames.add(tabName);
         return { name: tabName, rows: buildJMRRows(j, jItems) };
       });
-      const xml = makeExcelXml(sheets);
-      readyShareName = baseName + '.xls';
-      readyShareBlob = new Blob([xml], { type: 'application/vnd.ms-excel;charset=utf-8' });
-      readyShareFile = new File([readyShareBlob], readyShareName, { type: 'application/vnd.ms-excel' });
+            const xml = makeExcelXml(sheets);
+      const xMime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+      readyShareName = baseName + '.xlsx';
+      readyShareBlob = new Blob([xml], { type: xMime });
+      readyShareFile = new File([readyShareBlob], readyShareName, { type: xMime });
     } else {
       readySharePages = chosen.map((j, idx) => {
         const jItems = (DB.jmrItems || new Array()).filter(it => String(it.JMR_ID) === String(j.JMR_ID));
@@ -2576,6 +2577,16 @@ function editTeamMember(targetUid) {
   $('tmName').focus();
 }
 
+function refreshAllViews() {
+  try { localStorage.setItem('jmr_db_cache', JSON.stringify(DB)); } catch (e) {}
+  if (typeof checkUser === 'function' && uMail) checkUser(uMail);
+  if (typeof renderProj === 'function') renderProj();
+  if (typeof renderTeamProj === 'function') renderTeamProj();
+  if (typeof renderHOAdminCard === 'function') renderHOAdminCard();
+  if (typeof onStatusFilterChange === 'function') onStatusFilterChange();
+  if (typeof updNotif === 'function') updNotif();
+}
+
 let isSavingMem = false;
 async function saveMember(shouldClose = true) {
   if (isSavingMem) return;
@@ -2585,13 +2596,15 @@ async function saveMember(shouldClose = true) {
   const editUid = ($('tmName') && $('tmName').dataset.editUid) ? $('tmName').dataset.editUid : '';
   const mUid = editUid || uid();
   const prevUser = editUid ? (DB.users || []).find(u => String(u.User_ID) === String(editUid)) : null;
+  const newEmail = $('tmEmail').value.trim().toLowerCase();
+  const isNewOrReplacedEmail = !prevUser || String(prevUser.User_Email || '').trim().toLowerCase() !== newEmail;
 
   const mem = {
     User_ID: mUid,
     Project_ID: pid,
     User_Name: $('tmName').value.trim(),
-    User_Email: $('tmEmail').value.trim().toLowerCase(),
-    User_PIN: (prevUser && prevUser.User_PIN) ? prevUser.User_PIN : '1234',
+    User_Email: newEmail,
+    User_PIN: isNewOrReplacedEmail ? '' : (prevUser.User_PIN || '1234'),
     Role: $('tmRole').value,
     Is_Company_Admin: $('tmAdm').value,
     Assigned_Zones: zs,
@@ -2609,6 +2622,8 @@ async function saveMember(shouldClose = true) {
         action: 'saveMember',
         token: tok,
         userEmail: uMail,
+        isNewUser: isNewOrReplacedEmail,
+        sendWelcome: isNewOrReplacedEmail,
         sheetName: 'Users',
         keyColumn: 'User_ID',
         keyValue: mUid,
@@ -2616,23 +2631,22 @@ async function saveMember(shouldClose = true) {
       })
     });
     const res = await raw.json();
+    $('ldr').classList.add('hidden');
+    isSavingMem = false;
     if (res.status !== 'ok' && res.status !== 'success') {
-      $('ldr').classList.add('hidden');
-      isSavingMem = false;
       return alert(res.message || 'Error saving member');
     }
 
     const idx = (DB.users || []).findIndex(u => String(u.User_ID) === String(mUid));
     if (idx >= 0) DB.users[idx] = mem;
     else (DB.users = DB.users || []).push(mem);
-    try { localStorage.setItem('jmr_db_cache', JSON.stringify(DB)); } catch (e) {}
 
-    $('ldr').classList.add('hidden');
-    isSavingMem = false;
     $('tmName').value = '';
     $('tmEmail').value = '';
     $('tmName').dataset.editUid = '';
+    refreshAllViews();
     if (shouldClose) cls('tMdl'); else openTeam(pid);
+    if (isNewOrReplacedEmail) alert('User saved & Welcome Email with login password sent to ' + newEmail);
     syncData(false);
   } catch (e) {
     $('ldr').classList.add('hidden');
@@ -2661,13 +2675,12 @@ async function removeMember(targetUserId, targetName) {
       })
     });
     const res = await raw.json();
+    $('ldr').classList.add('hidden');
     if (res.status !== 'ok' && res.status !== 'success') {
-      $('ldr').classList.add('hidden');
       return alert(res.message || 'Could not remove member');
     }
     DB.users = (DB.users || []).filter(u => String(u.User_ID) !== String(targetUserId));
-    try { localStorage.setItem('jmr_db_cache', JSON.stringify(DB)); } catch (e) {}
-    $('ldr').classList.add('hidden');
+    refreshAllViews();
     openTeam(pid);
     syncData(false);
   } catch (e) {
@@ -3082,4 +3095,3 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 </body>
 </html>
-
