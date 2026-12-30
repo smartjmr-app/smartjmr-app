@@ -2773,12 +2773,36 @@ function renderHOAdminCard() {
   ) + buildTag('div', 'style="font-size:11px;color:#64748b;margin-bottom:6px"', 'Creates projects & assigns Site Admins (Not in site quota)') + rowsHtml;
 }
 
-async function promptAddHOAdmin() {
-  const name = prompt('Enter the new HO Admin full name:');
-  if (name === null) return;
-  const email = prompt('Enter the new HO Admin email address:');
-  if (email === null) return;
-  await saveNewHOAdmin(name, email);
+function promptAddHOAdmin() {
+  let mdl = $('hoAddMdl');
+  if (!mdl) {
+    mdl = document.createElement('div');
+    mdl.id = 'hoAddMdl';
+    mdl.className = 'mdl';
+    mdl.onclick = e => { if (e.target === mdl) mdl.classList.add('hidden'); };
+    document.body.appendChild(mdl);
+  }
+  mdl.innerHTML = '<div class="mbody" style="max-width:380px">' +
+    '<div class="row" style="margin-bottom:10px"><b style="font-size:15px;color:#0f294a">🛡️ Add Head Office (HO) Admin</b><button type="button" class="btn bsm bout" onclick="cls(\'hoAddMdl\')">✕</button></div>' +
+    '<p style="font-size:11.5px;color:#64748b;margin:0 0 12px">Grants full Head Office Admin authority & sends a Welcome Email with login details.</p>' +
+    '<label style="font-size:12px;font-weight:700;color:#334155">Full Name *</label>' +
+    '<input id="hoNewName" placeholder="e.g. Rajesh Kulkarni" style="margin-bottom:10px" />' +
+    '<label style="font-size:12px;font-weight:700;color:#334155">Email ID *</label>' +
+    '<input id="hoNewEmail" type="email" placeholder="e.g. rajesh@company.com" style="margin-bottom:14px" />' +
+    '<div style="display:flex;gap:8px">' +
+      '<button type="button" class="btn bout" style="flex:1" onclick="cls(\'hoAddMdl\')">Cancel</button>' +
+      '<button type="button" id="btnSaveHO" class="btn" style="flex:1" onclick="submitNewHOAdminModal()">+ Save HO Admin</button>' +
+    '</div>' +
+  '</div>';
+  mdl.classList.remove('hidden');
+}
+
+async function submitNewHOAdminModal() {
+  const nm = ($('hoNewName') ? $('hoNewName').value : '').trim();
+  const em = ($('hoNewEmail') ? $('hoNewEmail').value : '').trim().toLowerCase();
+  if (!nm || !em) return alert('Please enter both Full Name and Email ID.');
+  await saveNewHOAdmin(nm, em);
+  cls('hoAddMdl');
 }
 
 async function transferOwnership(newEmail) {
