@@ -1768,8 +1768,10 @@ let isSavingJmr = false;
 async function cancelApprovedJMR() {
   const jid = $('jId').value;
   if (!jid) return;
-  const reason = prompt('Why do you want to cancel this JMR? (Enter reason):');
-  if (!reason || !reason.trim()) return alert('Please enter a reason to cancel.');
+  const reason = prompt('Why do you want to cancel this Approved JMR? (Mandatory reason):');
+  if (reason === null) return;
+  if (!reason.trim()) return alert('Cancellation reason is mandatory.');
+  if (!confirm('Are you sure you want to permanently CANCEL this Approved JMR?\n\nReason: ' + reason.trim())) return;
   corrRemarks = '[CANCELLED: ' + reason.trim() + ']';
   await saveJMR('Cancelled');
 }
