@@ -3094,6 +3094,65 @@ window.addEventListener('DOMContentLoaded', () => {
   resetIdleTimer();
 })();
 
+  /* === GLOBAL INSTANT MOBILE UI, ANTI-FREEZE & TAB-LOCK PATCH === */
+(function initInstantMobileUI() {
+  // 1. Prevent loader (#ldr) from ever freezing buttons if network lags
+  setInterval(() => {
+    const ldr = $('ldr');
+    if (ldr && !ldr.classList.contains('hidden')) {
+      const openedAt = Number(ldr.dataset.openedAt || 0);
+      if (!openedAt) {
+        ldr.dataset.openedAt = String(Date.now());
+      } else if (Date.now() - openedAt > 7000) {
+        ldr.classList.add('hidden');
+        ldr.dataset.openedAt = '';
+        if (typeof isSavingMem !== 'undefined') isSavingMem = false;
+        if (typeof isSavingJmr !== 'undefined') isSavingJmr = false;
+      }
+    } else if (ldr) {
+      ldr.dataset.openedAt = '';
+    }
+  }, 1000);
+
+  // 2. Helper to remember which tab user is currently viewing (JMR / Projects / Manage Team)
+  function getActiveTabId() {
+    const activeBtn = document.querySelector('.tabs .tab.active, [data-tab].active');
+    if (activeBtn && activeBtn.dataset.tab) return activeBtn.dataset.tab;
+    if ($('tabTeam') && !$('tabTeam').classList.contains('hidden')) return 'team';
+    if ($('tabProj') && !$('tabProj').classList.contains('hidden')) return 'proj';
+    return 'jmr';
+  }
+
+  function restoreTabId(tabId) {
+    if (!tabId) return;
+    const targetBtn = document.querySelector(`.tabs .tab[data-tab="${tabId}"], [onclick*="swTab('${tabId}')"], [onclick*='swTab("${tabId}")']`);
+    if (targetBtn && typeof targetBtn.click === 'function') {
+      targetBtn.click();
+    } else if (typeof swTab === 'function') {
+      try { swTab(tabId); } catch (e) {}
+    }
+  }
+
+  // 3. Keep user on the exact same tab after saveMember / removeMember / saveProject / syncData
+  if (typeof syncData === 'function' && !syncData._wrappedInstant) {
+    const origSync = syncData;
+    window.syncData = async function(showLoader = true) {
+      const currentTab = getActiveTabId();
+      const res = await origSync.apply(this, arguments);
+      try {
+        if (typeof renderProj === 'function') renderProj();
+        if (typeof renderTeamProj === 'function') renderTeamProj();
+        if (typeof renderHOAdminCard === 'function') renderHOAdminCard();
+        if (typeof onStatusFilterChange === 'function') onStatusFilterChange();
+        if (typeof updNotif === 'function') updNotif();
+        restoreTabId(currentTab);
+      } catch (e) {}
+      return res;
+    };
+    window.syncData._wrappedInstant = true;
+  }
+})();
+
 </script>
 </body>
 </html>
