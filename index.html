@@ -2606,7 +2606,7 @@ async function saveMember(shouldClose = true) {
     Project_ID: pid,
     User_Name: $('tmName').value.trim(),
     User_Email: newEmail,
-    User_PIN: isNewOrReplacedEmail ? '' : (prevUser.User_PIN || '1234'),
+    User_PIN: isNewOrReplacedEmail ? '' : (prevUser.User_PIN || ''),
     Role: $('tmRole').value,
     Is_Company_Admin: $('tmAdm').value,
     Assigned_Zones: zs,
