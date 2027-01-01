@@ -2654,7 +2654,7 @@ function loadXlsx() {
   if (!xlsxLoading) {
     xlsxLoading = new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+      script.src = 'https://jsdelivr.net';
       script.onload = () => {
         if (window.XLSX && window.XLSX.utils) resolve(window.XLSX);
         else reject(new Error('Excel export library did not load.'));
@@ -2683,10 +2683,10 @@ function openShareChoice() {
 async function prepareShareFile(fmt) {
   $('fmtPdfBtn').style.borderColor = fmt === 'pdf' ? '#dc2626' : '#e2e8f0';
   $('fmtXlsBtn').style.borderColor = fmt === 'excel' ? '#059669' : '#e2e8f0';
-  const chosen = (DB.jmrHeaders || new Array()).filter(j => selJMRs.has(String(j.JMR_ID)));
+  const chosen = (DB.jmrHeaders || []).filter(j => selJMRs.has(String(j.JMR_ID)));
   if (!chosen.length) return alert('No selected JMR records are available to export.');
   const baseName = chosen.length === 1
-    ? String(chosen.at(0).JMR_No || 'JMR').replace(/[^a-zA-Z0-9_-]/g, '_')
+    ? String(chosen[0].JMR_No || 'JMR').replace(/[^a-zA-Z0-9_-]/g, '_')
     : 'Selected_JMRs_' + chosen.length;
 
   readyShareFile = null;
@@ -2703,17 +2703,48 @@ async function prepareShareFile(fmt) {
         $('ldr').innerText = 'Preparing ' + (idx + 1) + ' of ' + chosen.length + '...';
         await new Promise(resolve => setTimeout(resolve, 0));
         const j = chosen[idx];
-        const jItems = (DB.jmrItems || new Array()).filter(it => String(it.JMR_ID) === String(j.JMR_ID));
+        const jItems = (DB.jmrItems || []).filter(it => String(it.JMR_ID) === String(j.JMR_ID));
         let tabName = String(j.JMR_No || ('JMR_' + (idx + 1))).replace(/[\\/?*[\]:]/g, '_').slice(0, 28);
         if (usedNames.has(tabName)) tabName = tabName.slice(0, 25) + '_' + (idx + 1);
         usedNames.add(tabName);
         sheets.push({ name: tabName, rows: buildJMRRows(j, jItems) });
       }
       const workbook = XLSX.utils.book_new();
+      const bdr = {
+        top: { style: 'thin', color: { rgb: '000000' } },
+        bottom: { style: 'thin', color: { rgb: '000000' } },
+        left: { style: 'thin', color: { rgb: '000000' } },
+        right: { style: 'thin', color: { rgb: '000000' } }
+      };
+      const alg = { horizontal: 'center', vertical: 'center', wrapText: true };
+      const stTop = { font: { bold: true, sz: 11 }, border: bdr };
+      const stSec = { font: { bold: true, sz: 11, color: { rgb: '0F294A' } } };
+      const stHdr = { font: { bold: true }, fill: { fgColor: { rgb: 'E2E8F0' } }, alignment: alg, border: bdr };
+      const stDed = { font: { italic: true, color: { rgb: 'B91C1C' } }, fill: { fgColor: { rgb: 'FFF8F8' } }, alignment: alg, border: bdr };
+      const stCell = { alignment: alg, border: bdr };
+
       sheets.forEach(sheet => {
         const worksheet = XLSX.utils.aoa_to_sheet(sheet.rows);
         worksheet['!cols'] = [35, 165, 145, 85, 85, 45, 55, 55, 55, 75, 65, 75, 55]
           .map(width => ({ wch: Math.round(width / 7) }));
+
+        sheet.rows.forEach((row, rIdx) => {
+          if (!row || row.length === 0) return;
+          const firstVal = row[0];
+          const secondVal = row[1];
+          const isTopInfo = rIdx <= 3;
+          const isSecTitle = firstVal === 'ITEM-WISE QUANTITY SUMMARY';
+          const isTblHdr = rIdx === 5 || (firstVal === 'Sr' && rIdx > 6);
+          const isDedRow = secondVal === '-> Less Deduction';
+          const cellStyle = isTopInfo ? stTop : isSecTitle ? stSec : isTblHdr ? stHdr : isDedRow ? stDed : stCell;
+
+          for (let cIdx = 0; cIdx < row.length; cIdx++) {
+            const cellAddr = XLSX.utils.encode_cell({ r: rIdx, c: cIdx });
+            if (!worksheet[cellAddr]) worksheet[cellAddr] = { t: 's', v: '' };
+            worksheet[cellAddr].s = cellStyle;
+          }
+        });
+
         XLSX.utils.book_append_sheet(workbook, worksheet, sheet.name);
       });
       const workbookData = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
@@ -2773,7 +2804,7 @@ function triggerVia(mode) {
   }
   if (!navigator.share) return alert('File sharing is not available in this browser. Use Download instead.');
   const showShareError = error => {
-    if (!error || error.name !== 'AbortError') alert('Could not share this file: ' + (error.message || 'Please try downloading it.'));
+   if (!error || error.name !== 'AbortError') downloadShareFile();
   };
   try {
     const shareResult = navigator.share({ files: [shareFileObj], title: shareFileObj.name });
