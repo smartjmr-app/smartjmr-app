@@ -18,7 +18,9 @@ window.html2pdfReady = new Promise(resolve => {
   document.head.appendChild(script);
 });
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').then(reg => { reg.update(); });
+  navigator.serviceWorker.register('./sw.js')
+    .then(reg => reg.update())
+    .catch(e => console.warn('Service worker registration/update failed:', e));
   let refreshing = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!refreshing) { refreshing = true; window.location.reload(); }
@@ -692,8 +694,142 @@ const API = "https://script.google.com/macros/s/AKfycbx-5_66PFj38GCqNCGqEo7NAjsb
 const TOKEN_KEY = 'sjmr_session_token';
 const ALLOWED_HOSTS = new Array('smart-jmr.netlify.app', 'github.io', 'localhost', '127.0.0.1');
 const $ = id => document.getElementById(id);
-const cls = id => $(id) && $(id).classList.add('hidden');
+let ignoreModalPop = false;
+const modalHistoryEntries = new Set();
+const cls = id => {
+  const mdl = $(id);
+  if (!mdl) return;
+  const shouldPop = modalHistoryEntries.delete(id);
+  if (id === 'jMdl') saveUnsavedJmrDraft();
+  mdl.classList.add('hidden');
+  if (id === 'jMdl') releaseJmrWakeLock();
+  if (shouldPop && history.state && history.state.sjmrModal === id) {
+    ignoreModalPop = true;
+    history.back();
+  }
+};
 const uid = () => 'ID-' + Math.random().toString(36).slice(2, 9).toUpperCase();
+function uniqueJmrId() {
+  const ids = new Set((DB.jmrHeaders || []).map(h => String(h.JMR_ID)));
+  let id;
+  do { id = uid(); } while (ids.has(id));
+  return id;
+}
+function trackModalOpen(mdl) {
+  if (!mdl || modalHistoryEntries.has(mdl.id)) return;
+  modalHistoryEntries.add(mdl.id);
+  history.pushState({ ...(history.state || {}), sjmrModal: mdl.id, sjmrModalEntry: Date.now() + Math.random() }, '');
+}
+
+function showModal(id) {
+  const mdl = $(id);
+  if (!mdl) return;
+  mdl.classList.remove('hidden');
+  trackModalOpen(mdl);
+}
+
+async function acquireJmrWakeLock() {
+  if (!navigator.wakeLock || wakeLockSentinel || wakeLockRequestPending) return;
+  wakeLockRequestPending = true;
+  try {
+    const lock = await navigator.wakeLock.request('screen');
+    if (!$('jMdl') || $('jMdl').classList.contains('hidden')) {
+      await lock.release();
+      return;
+    }
+    wakeLockSentinel = lock;
+  }
+  catch (e) { console.warn('Screen Wake Lock unavailable:', e); }
+  finally { wakeLockRequestPending = false; }
+}
+
+function releaseJmrWakeLock() {
+  if (!wakeLockSentinel) return;
+  const lock = wakeLockSentinel;
+  wakeLockSentinel = null;
+  lock.release().catch(e => console.warn('Could not release Screen Wake Lock:', e));
+}
+
+function updateOfflineBadge() {
+  let badge = $('offlineBadge');
+  if (!badge) {
+    badge = document.createElement('span');
+    badge.id = 'offlineBadge';
+    badge.textContent = 'Offline';
+    badge.style.cssText = 'position:fixed;top:8px;left:8px;z-index:10001;padding:3px 8px;border-radius:99px;background:#475569;color:#fff;font-size:10px;font-weight:700;box-shadow:0 2px 6px rgba(15,23,42,.2)';
+    document.body.appendChild(badge);
+  }
+  badge.classList.toggle('hidden', navigator.onLine);
+}
+
+function localToday() {
+  const d = new Date();
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+}
+
+function saveUnsavedJmrDraft() {
+  if (restoringJmrDraft || !$('jMdl') || $('jMdl').classList.contains('hidden')) return;
+  const fields = Array.from($('jMdl').querySelectorAll('input[id],select[id],textarea[id]'))
+    .filter(el => el.type !== 'file')
+    .map(el => ({ id: el.id, value: el.value, checked: el.type === 'checkbox' ? el.checked : undefined }));
+  const draft = { userEmail: uMail, jmrId: $('jId').value, fields, items, curDeds, sigs, sitePhotoData, corrRemarks, pendingResTag, wasApproved };
+  try { localStorage.setItem('jmr_unsaved_draft', JSON.stringify(draft)); }
+  catch (e) { console.warn('Could not save the unsaved JMR draft:', e); }
+}
+
+function restoreUnsavedJmrDraft(openedId) {
+  let draft;
+  try { draft = JSON.parse(localStorage.getItem('jmr_unsaved_draft') || 'null'); }
+  catch (e) { console.warn('Could not read the unsaved JMR draft:', e); return false; }
+  if (!draft || String(draft.userEmail || '').toLowerCase() !== String(uMail || '').toLowerCase()) return false;
+  if (openedId && String(draft.jmrId) !== String(openedId)) return false;
+  const draftFields = Array.isArray(draft.fields) ? draft.fields : [];
+  const draftValue = id => {
+    const field = draftFields.find(x => x.id === id);
+    return field ? field.value : null;
+  };
+  if (draftValue('mSector')) {
+    $('mSector').value = draftValue('mSector');
+    onSectorChg();
+    if (draftValue('mItem')) {
+      $('mItem').value = draftValue('mItem');
+      onItemChg();
+    }
+    if (draftValue('stGradeSel')) {
+      $('stGradeSel').value = draftValue('stGradeSel');
+      if ($('stGradeSel').value === 'CUSTOM') onStGradeChg();
+    }
+    if (draftValue('mepStage')) {
+      $('mepStage').value = draftValue('mepStage');
+      onMepStageChg();
+    }
+    if (draftValue('stType')) {
+      $('stType').value = draftValue('stType');
+      calcSteelPreview();
+    }
+  }
+  restoringJmrDraft = true;
+  try {
+    draftFields.forEach(field => {
+      const el = $(field.id);
+      if (!el) return;
+      el.value = field.value == null ? '' : field.value;
+      if (el.type === 'checkbox' && field.checked !== undefined) el.checked = field.checked;
+    });
+    if (Array.isArray(draft.items)) items = draft.items;
+    if (Array.isArray(draft.curDeds)) curDeds = draft.curDeds;
+    if (draft.sigs) sigs = draft.sigs;
+    sitePhotoData = draft.sitePhotoData || '';
+    corrRemarks = draft.corrRemarks || '';
+    pendingResTag = draft.pendingResTag || '';
+    wasApproved = !!draft.wasApproved;
+    if (draft.jmrId) $('jId').value = draft.jmrId;
+    renderSitePhoto();
+    renderDeds();
+    renderItems();
+  } finally { restoringJmrDraft = false; }
+  return true;
+}
 function getSessionToken() {
   const savedAt = Number(localStorage.getItem('sjmr_login_time') || 0);
   if (savedAt && (Date.now() - savedAt) > 8 * 60 * 60 * 1000) {
@@ -716,11 +852,31 @@ function setSessionToken(tok) {
 function splitL(value) {
   return String(value || '').split(',').map(value => value.trim()).filter(Boolean);
 }
+function isCompanyPlanExpired() {
+  const company = DB.company || {};
+  const status = String(company.Status || 'Active').trim().toLowerCase();
+  const expiry = company.Expiry_Date ? fmtDateIST(company.Expiry_Date) : '';
+  return ['suspended', 'expired', 'inactive'].includes(status) ||
+    (/^\d{4}-\d{2}-\d{2}$/.test(expiry) && expiry < localToday());
+}
+function companyProjectCount() { return (DB.projects || []).length; }
+function companyUserCount() {
+  const counted = (DB.users || []).filter(u =>
+    String(u.Is_Company_Admin || '').trim().toLowerCase() !== 'yes' &&
+    String(u.Role || '').trim() !== 'Admin_Only'
+  );
+  return new Set(counted.map(u => String(u.User_Email || '').trim().toLowerCase()).filter(Boolean)).size;
+}
+function quotaLimit(key, fallback) {
+  const n = Number((DB.company || {})[key]);
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+}
 function fillSel(id, values) {
   const select = $(id);
   if (select) select.innerHTML = values.map(value =>
     '<option value="' + escHtml(value) + '">' + escHtml(value) + '</option>'
   ).join('');
+  saveUnsavedJmrDraft();
 }
 const escHtml = s => String(s == null ? '' : s).replace(/&/g,
 '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -741,6 +897,25 @@ let DB = { company: {}, projects: [], users: [], itemMaster: [], jmrHeaders: [],
 let uRecs = [], uMail = localStorage.getItem('jmr_mail') || '', projFolder = 'In Progress';
 let items = [], curDeds = [], sigs = { 1: '', 2: '', 3: '' }, expandedPads = {}, sitePhotoData = '';
 let corrRemarks = '', wasApproved = false, pendingResTag = '';
+let syncGen = 0;
+let pendingBackendWrites = 0;
+let jmrPageLimit = 50, lastJmrFilterKey = '';
+let jmrSearchTimer = null, wakeLockSentinel = null, wakeLockRequestPending = false, restoringJmrDraft = false;
+let forgotCooldownTimer = null, forgotRequestPending = false;
+let isSavingHOAdmin = false;
+const projStatusSaving = new Set(), projectDeletesPending = new Set(), memberRemovalsPending = new Set();
+const jmrSavesPending = new Set(), projectSavesPending = new Set(), memberSavesPending = new Set();
+
+function persistDbCache() {
+  try { localStorage.setItem('jmr_db_cache', JSON.stringify(DB)); }
+  catch (e) { console.warn('Could not persist SmartJMR cache:', e); }
+}
+
+function markLocalWrite() {
+  syncGen++;
+  persistDbCache();
+  return syncGen;
+}
 
 document.addEventListener('keydown', e => {
   if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && ['I', 'J', 'C'].includes(e.key.toUpperCase())) ||
@@ -766,33 +941,40 @@ async function syncData(showSpin = true, autoOpen = null) {
   if (autoOpen === null) {
     autoOpen = $('appMain') ? $('appMain').classList.contains('hidden') : true;
   }
+  const initialBoot = autoOpen === true && $('appMain') && $('appMain').classList.contains('hidden');
+  const requestGen = syncGen;
+  const pendingWritesAtStart = pendingBackendWrites;
   let hasCache = false;
-  try {
-    const rawCache = localStorage.getItem('jmr_db_cache');
-    if (rawCache) {
-      const parsed = JSON.parse(rawCache);
-      if (parsed && parsed.status === 'success') {
-        DB = parsed;
-        hasCache = true;
-        if (uMail && autoOpen) checkUser(uMail);
-        if ($('ldr')) $('ldr').classList.add('hidden');
+  if (initialBoot) {
+    try {
+      const rawCache = localStorage.getItem('jmr_db_cache');
+      if (rawCache) {
+        const parsed = JSON.parse(rawCache);
+        if (parsed && ['ok', 'success'].includes(parsed.status)) {
+          DB = parsed;
+          hasCache = true;
+          if (uMail) checkUser(uMail);
+          if ($('ldr')) $('ldr').classList.add('hidden');
+        }
       }
-    }
-  } catch (e) {}
+    } catch (e) { console.warn('Could not read SmartJMR cache:', e); }
+  }
 
   if (!hasCache && showSpin && $('ldr')) $('ldr').classList.remove('hidden');
 
+  let tid;
   try {
     const ctrl = new AbortController();
-    const tid = setTimeout(() => ctrl.abort(), 12000);
+    tid = setTimeout(() => ctrl.abort(), 12000);
     const url = API + '?action=getAllData&email=' + encodeURIComponent(uMail);
     const r = await (await fetch(url, { signal: ctrl.signal })).json();
     clearTimeout(tid);
 
-    if (r.status === 'success') {
+    if (requestGen !== syncGen || pendingWritesAtStart > 0) return hasCache;
+    if (['ok', 'success'].includes(r.status)) {
       DB = r;
-      try { localStorage.setItem('jmr_db_cache', JSON.stringify(DB)); } catch (e) {}
-      if (uMail && autoOpen) {
+      persistDbCache();
+      if (uMail && initialBoot) {
         checkUser(uMail);
       } else if (uMail) {
         if (typeof renderProj === 'function') renderProj();
@@ -803,15 +985,16 @@ async function syncData(showSpin = true, autoOpen = null) {
       }
       if ($('ldr')) $('ldr').classList.add('hidden');
       return true;
-    } else if (!hasCache) {
-      DB = { company: {}, projects: [], users: [], itemMaster: [], jmrHeaders: [], jmrItems: [], deductions: [] };
-      localStorage.removeItem('jmr_db_cache');
-      if (r.message) alert(r.message);
     }
-  } catch (e) {}
-
-  if ($('ldr')) $('ldr').classList.add('hidden');
-  return hasCache;
+    if (showSpin && r.message) alert(r.message);
+    return hasCache;
+  } catch (e) {
+    if (e && e.name !== 'AbortError' && navigator.onLine) console.warn('SmartJMR sync failed:', e);
+    return hasCache;
+  } finally {
+    clearTimeout(tid);
+    if ($('ldr')) $('ldr').classList.add('hidden');
+  }
 }
 
 function checkUser(m) {
@@ -988,6 +1171,11 @@ function renderJMR() {
   const q = ($('srchBox').value || '').toLowerCase();
   const fp = $('fProj').value, fz = $('fZone').value;
   const fd = $('fDate') ? $('fDate').value : '';
+  const filterKey = [q, fp, fz, fd, $('stFilt') ? $('stFilt').value : ''].join('|');
+  if (filterKey !== lastJmrFilterKey) {
+    jmrPageLimit = 50;
+    lastJmrFilterKey = filterKey;
+  }
   if ($('clrDateBtn')) $('clrDateBtn').style.display = fd ? 'inline-block' : 'none';
 
   const list = getStatusScopedJMRs().filter(j => {
@@ -1003,8 +1191,9 @@ function renderJMR() {
     return String(b.JMR_ID || '').localeCompare(String(a.JMR_ID || ''));
   });
 
+  const visibleList = q ? list : list.slice(0, jmrPageLimit);
   updSelUI();
-  $('jmrList').innerHTML = list.length ? list.map(j => {
+  $('jmrList').innerHTML = visibleList.length ? visibleList.map(j => {
     const id = String(j.JMR_ID);
     const isSel = selJMRs.has(id);
     const rev = +j.Revision_No || 0;
@@ -1026,6 +1215,21 @@ function renderJMR() {
       '<div class="row" style="margin-top:6px;font-size:11px;color:#475569">' +
       '<span>🏢 ' + escHtml(j.Zone) + '</span><span>👷 ' + escHtml(j.Contractor_Name) + '</span><span>📅 ' + fmtDateIST(j.JMR_Date) + '</span></div></div>';
   }).join('') : '<p style="text-align:center;color:#64748b;margin-top:20px">No matching JMR records found</p>';
+  let loadMore = $('jmrLoadMore');
+  if (!loadMore && $('jmrList').parentNode) {
+    loadMore = document.createElement('button');
+    loadMore.id = 'jmrLoadMore';
+    loadMore.type = 'button';
+    loadMore.className = 'btn bout';
+    loadMore.style.cssText = 'width:100%;margin:4px 0 12px';
+    loadMore.onclick = () => { jmrPageLimit += 50; renderJMR(); };
+    $('jmrList').parentNode.insertBefore(loadMore, $('jmrList').nextSibling);
+  }
+  if (loadMore) {
+    const remaining = list.length - visibleList.length;
+    loadMore.classList.toggle('hidden', !!q || remaining <= 0);
+    loadMore.textContent = 'Load More (' + remaining + ' remaining)';
+  }
 }
 
 function goPg(n) {
@@ -1038,6 +1242,9 @@ function goPg(n) {
 }
 
 function openJMR(id = '') {
+  if (isCompanyPlanExpired()) return alert('Your company plan is expired or suspended. JMR changes are read-only.');
+  ['jDate', 'jNo', 'jPrep', 'jDraw'].forEach(x => { if ($(x)) $(x).readOnly = false; });
+  ['jProj', 'jZone', 'jCont'].forEach(x => { if ($(x)) $(x).disabled = false; });
   const isOnlyHO = uRecs.some(u => String(u.Is_Company_Admin).trim().toLowerCase() === 'yes') &&
     !uRecs.some(u => ['Prepared_By', 'Verified_By', 'Approved_By'].includes(normRole(u.Role)));
   if (!id && isOnlyHO) {
@@ -1058,6 +1265,8 @@ function openJMR(id = '') {
   renderDeds();
   wasApproved = false;
   pendingResTag = '';
+  ['dDesc', 'dNos', 'dLen', 'dBrd', 'dHgt', 'stCoupCust', 'mepCustomStage'].forEach(x => { if ($(x)) $(x).value = ''; });
+  if ($('jPhotoInp')) $('jPhotoInp').value = '';
 
   if (id) {
     const h = (DB.jmrHeaders || new Array()).find(x => String(x.JMR_ID) === String(id));
@@ -1094,6 +1303,11 @@ if ($('btnVoidJmr')) {
 }
 
 $('btnRetJMR').innerText = isAppSt ? '↺ Return Approved JMR for Correction (New Rev)' : '↺ Return for Correction';
+if ($('btnVoidJmr')) $('btnVoidJmr').classList.toggle('hidden', !(isAppSt && isApprover));
+if (isAppSt && !isApprover) {
+  ['jDate', 'jNo', 'jPrep', 'jDraw'].forEach(x => { if ($(x)) $(x).readOnly = true; });
+  ['jProj', 'jZone', 'jCont'].forEach(x => { if ($(x)) $(x).disabled = true; });
+}
 
     $('mEntryBox').classList.toggle('hidden', h.Status === 'Approved');
     sigs = {
@@ -1105,23 +1319,42 @@ $('btnRetJMR').innerText = isAppSt ? '↺ Return Approved JMR for Correction (Ne
     renderSitePhoto();
     items = (DB.jmrItems || new Array()).filter(i => String(i.JMR_ID) === String(id)).map(x => ({ ...x }));
   } else {
-    $('jId').value = uid();
+    $('mSector').value = 'Civil Work';
+    if ($('mepStage')) $('mepStage').selectedIndex = 0;
+    if ($('stCoupType')) $('stCoupType').selectedIndex = 0;
+    if ($('stType')) $('stType').selectedIndex = 0;
+    onSectorChg();
+    $('jId').value = uniqueJmrId();
     $('jRev').value = 0;
     $('jStBdg').innerText = 'Draft';
-    $('jDate').valueAsDate = new Date();
+    $('jDate').value = localToday();
     applyAutoPreparedBy(uMail);
     $('jDraw').value = '';
     $('retBanner').classList.add('hidden');
     $('corrActionRow').classList.add('hidden');
     $('btnMainSave').classList.remove('hidden');
+    $('btnMainSave').disabled = false;
     $('btnRetJMR').classList.add('hidden');
+    $('btnRetJMR').innerText = '↺ Return for Correction';
+    if ($('btnVoidJmr')) $('btnVoidJmr').classList.add('hidden');
     $('mEntryBox').classList.remove('hidden');
     onJProj();
     sitePhotoData = '';
     renderSitePhoto();
   }
   renderItems();
-  $('jMdl').classList.remove('hidden');
+  const draftRestored = hStatusForDraft(id) && restoreUnsavedJmrDraft(id || '');
+  if (draftRestored) {
+    onJProj();
+    restoreUnsavedJmrDraft(id || '');
+  }
+  showModal('jMdl');
+  acquireJmrWakeLock();
+}
+
+function hStatusForDraft(id) {
+  const h = id ? (DB.jmrHeaders || []).find(x => String(x.JMR_ID) === String(id)) : null;
+  return !h || h.Status !== 'Approved';
 }
 
 function onJProj() {
@@ -1142,6 +1375,9 @@ function onJProj() {
 
   fillSel('jZone', zones);
   fillSel('jCont', conts);
+  const hasEngineerRole = myRec && ['Prepared_By', 'Verified_By', 'Approved_By'].includes(normRole(myRec.Role));
+  if (!zones.length) $('jZone').innerHTML = '<option value="">' + (hasEngineerRole ? 'No towers assigned to this engineer' : 'No towers configured for this project') + '</option>';
+  if (!conts.length) $('jCont').innerHTML = '<option value="">' + (hasEngineerRole ? 'No contractors assigned to this engineer' : 'No contractors configured for this project') + '</option>';
   const isExistingJMR = (DB.jmrHeaders || []).some(h => String(h.JMR_ID) === String($('jId').value));
   if (!isExistingJMR && $('jStBdg').innerText === 'Draft') genNo();
 }
@@ -1202,7 +1438,10 @@ function getMepStageFactor() {
 
 function onItemChg() {
   const s = $('mItem');
-  $('custBox').classList.toggle('hidden', s.value !== 'OTHER');
+  const showCustomItem = s.value === 'OTHER';
+  const wasCustomHidden = $('custBox').classList.contains('hidden');
+  $('custBox').classList.toggle('hidden', !showCustomItem);
+  if (showCustomItem && wasCustomHidden) $('mCust').focus();
   const sec = $('mSector') ? $('mSector').value : 'Civil Work';
 
   if (sec === 'Steel Work') {
@@ -1462,6 +1701,7 @@ function renderDeds() {
       buildTag('button', 'type="button" title="Remove Deduction" onclick="curDeds.splice(' + i + ',1);renderDeds()" style="border:none;background:#fee2e2;color:#dc2626;font-weight:800;border-radius:6px;padding:2px 7px;cursor:pointer"', '✕')
     )
   ).join('');
+  saveUnsavedJmrDraft();
 }
 
 function addRow(clearAll = false) {
@@ -1517,6 +1757,7 @@ function addRow(clearAll = false) {
   if (sec === 'Steel Work') calcSteelPreview();
   if (clearAll) { if ($('mNos')) $('mNos').value = '1'; if ($('mHgt')) $('mHgt').value = '1'; }
   renderItems();
+  saveUnsavedJmrDraft();
 }
 
 function parseDeds(it) {
@@ -1583,6 +1824,7 @@ function renderItems() {
       buildTag('div', 'style="font-size:11.5px;color:#475569;margin-top:4px"', it.Nos + '×' + it.Length + '×' + it.Breadth + '×' + it.Height + ' | Ded (' + dCount + '): ' + it.Total_Deduction + ' → Net: ' + buildTag('b', 'style="color:#0f294a"', it.Net_Qty + ' ' + escHtml(it.Unit)))
     );
   }).join('');
+  saveUnsavedJmrDraft();
 }
 
 function handleSitePhoto(inp) {
@@ -1598,6 +1840,7 @@ function handleSitePhoto(inp) {
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
       sitePhotoData = c.toDataURL('image/jpeg', 0.6);
       renderSitePhoto();
+      saveUnsavedJmrDraft();
     };
     img.src = e.target.result;
   };
@@ -1656,9 +1899,10 @@ function autoSignPad(n, roleKey) {
   tx.fillText((u.User_Name || uMail) + ' | ' + dt, 130, 80);
   sigs[n] = t.toDataURL('image/jpeg', 0.75);
   setupPads();
+  saveUnsavedJmrDraft();
 }
 
-function clrPad(n) { sigs[n] = ''; setupPads(); }
+function clrPad(n) { sigs[n] = ''; setupPads(); saveUnsavedJmrDraft(); }
 
 function setupPads() {
   const isApproved = ($('jStBdg').innerText === 'Approved');
@@ -1768,17 +2012,24 @@ function setupPads() {
       if (!dr) return;
       const p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke();
     });
-    const endDraw = () => { if (!dr) return; dr = false; sigs[r.n] = getCompressedSig(c); };
+    const endDraw = () => {
+      if (!dr) return;
+      dr = false;
+      sigs[r.n] = getCompressedSig(c);
+      saveUnsavedJmrDraft();
+    };
     c.addEventListener('pointerup', endDraw);
     c.addEventListener('pointerleave', endDraw);
   });
 }
 
-let isSavingJmr = false;
-
 async function cancelApprovedJMR() {
   const jid = $('jId').value;
   if (!jid) return;
+  const h = (DB.jmrHeaders || []).find(x => String(x.JMR_ID) === String(jid));
+  if (!h || h.Status !== 'Approved' || !canSign('Approved_By')) {
+    return alert('Only Approved By authority can cancel an Approved JMR.');
+  }
   const reason = prompt('Why do you want to cancel this Approved JMR? (Mandatory reason):');
   if (reason === null) return;
   if (!reason.trim()) return alert('Cancellation reason is mandatory.');
@@ -1788,22 +2039,55 @@ async function cancelApprovedJMR() {
 }
 
 async function saveJMR(ov = null) {
-  if (isSavingJmr) return;
+  if (isCompanyPlanExpired()) return alert('Your company plan is expired or suspended. JMR changes are read-only.');
+  const currentJmrId = $('jId').value;
+  const previousHeader = (DB.jmrHeaders || []).find(x => String(x.JMR_ID) === String(currentJmrId));
+  if (previousHeader && previousHeader.Status === 'Approved' && !canSign('Approved_By')) {
+    return alert('Approved JMRs are read-only except for Approved By authority.');
+  }
+  if (ov === 'Cancelled' && (!previousHeader || previousHeader.Status !== 'Approved' || !canSign('Approved_By'))) {
+    return alert('Only Approved By authority can cancel an Approved JMR.');
+  }
   if (!sigs[1] && !ov) return alert('Level 1 (Prepared By) signature is mandatory!');
-  if (!items || !items.length) return alert('Please add at least 1 measurement item in Measure tab before saving.');
+  if ((!items || !items.length) && ov !== 'Cancelled') return alert('Please add at least 1 measurement item in Measure tab before saving.');
+  const jid = currentJmrId || uniqueJmrId();
+  if (jmrSavesPending.has(String(jid))) return;
+  $('jId').value = jid;
 
   let st = ov || $('jStBdg').innerText;
   if (!ov) {
     st = sigs[3] ? 'Approved' : sigs[2] ? 'Pending Approved By' : sigs[1] ? 'Pending Verified By (Optional)' : 'Draft';
   }
   const projObj = (DB.projects || []).find(p => String(p.Project_Name || '').trim() === String($('jProj').value || '').trim());
+  if (projObj && projectDeletesPending.has(String(projObj.Project_ID))) return alert('This project is being deleted. JMR changes are unavailable.');
   const now = new Date().toLocaleString();
   const finalRemarks = (ov === 'Returned_Correction' || ov === 'Cancelled')
     ? corrRemarks
     : (pendingResTag ? ('[RES:' + pendingResTag + ']') : '');
 
-  const jid = $('jId').value || uid();
-  $('jId').value = jid;
+  const jmrDate = $('jDate').value || localToday();
+  $('jDate').value = jmrDate;
+  const savedItems = (items || []).map(item => {
+    const copy = { ...item };
+    Object.keys(copy).forEach(key => {
+      if (!/(qty|quantity|weight|gross|deduction|net|^nos$|length|breadth|height|^len$|^brd$|^hgt$)/i.test(key)) return;
+      const value = Number(copy[key]);
+      if (copy[key] !== '' && copy[key] != null && Number.isFinite(value)) copy[key] = Number(value.toFixed(3));
+    });
+    if (copy.Ded_Desc && String(copy.Ded_Desc).startsWith('[')) {
+      try {
+        copy.Ded_Desc = JSON.stringify(JSON.parse(copy.Ded_Desc).map(d => ({
+          ...d,
+          nos: Number((Number(d.nos) || 0).toFixed(3)),
+          len: Number((Number(d.len) || 0).toFixed(3)),
+          brd: Number((Number(d.brd) || 0).toFixed(3)),
+          hgt: Number((Number(d.hgt) || 0).toFixed(3)),
+          qty: Number((Number(d.qty) || 0).toFixed(3))
+        })));
+      } catch (e) { console.warn('Could not normalize JMR deduction details:', e); }
+    }
+    return copy;
+  });
 
   const header = {
     JMR_ID: jid,
@@ -1813,7 +2097,7 @@ async function saveJMR(ov = null) {
     Contractor_Name: $('jCont').value,
     JMR_No: $('jNo').value,
     Revision_No: +$('jRev').value || 0,
-    JMR_Date: $('jDate').value,
+    JMR_Date: jmrDate,
     Drawing_Ref: $('jDraw').value,
     Prepared_By: $('jPrep').value,
     Prepared_Email: uMail,
@@ -1829,87 +2113,66 @@ async function saveJMR(ov = null) {
   };
 
   const tok = (typeof getSessionToken === 'function') ? getSessionToken() : '';
-  const btn = $('btnMainSave');
-  const origTxt = btn ? btn.innerText : 'Save & Update';
+  jmrSavesPending.add(String(jid));
+  const oldItems = (DB.jmrItems || []).filter(it => String(it.JMR_ID) === String(jid));
+  const oldHeader = previousHeader ? { ...previousHeader } : null;
+  const idxH = (DB.jmrHeaders || []).findIndex(x => String(x.JMR_ID) === String(jid));
+  if (idxH >= 0) DB.jmrHeaders[idxH] = Object.assign({}, DB.jmrHeaders[idxH], header);
+  else (DB.jmrHeaders = DB.jmrHeaders || []).unshift(header);
+  DB.jmrItems = (DB.jmrItems || []).filter(it => String(it.JMR_ID) !== String(jid)).concat(savedItems);
+  markLocalWrite();
+  onStatusFilterChange();
+  updNotif();
+  corrRemarks = '';
+  pendingResTag = '';
+  cls('jMdl');
 
-  isSavingJmr = true;
-  if (btn) {
-    btn.disabled = true;
-    btn.style.background = '#ffffff';
-    btn.style.color = '#0f294a';
-    btn.style.border = '1.5px solid #cbd5e1';
-    btn.innerText = 'Saving...';
-  }
-  $('ldr').classList.remove('hidden');
-
-  try {
-    const raw = await fetch(API, {
-      method: 'POST',
-      body: JSON.stringify({
-        action: 'saveJMR',
-        token: tok,
-        userEmail: uMail,
-        jmrId: jid,
-        status: st,
-        header: header,
-        items: items
-      })
-    });
-    const res = await raw.json();
-    $('ldr').classList.add('hidden');
-
-    if (res.status !== 'ok' && res.status !== 'success') {
-      isSavingJmr = false;
-      if (btn) {
-        btn.disabled = false;
-        btn.style.background = '';
-        btn.style.color = '';
-        btn.style.border = '';
-        btn.innerText = origTxt;
+  void (async () => {
+    pendingBackendWrites++;
+    try {
+      const raw = await fetch(API, {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'saveJMR',
+          token: tok,
+          userEmail: uMail,
+          jmrId: jid,
+          status: st,
+          header,
+          items: savedItems
+        })
+      });
+      const res = await raw.json();
+      syncGen++;
+      if (res.status !== 'ok' && res.status !== 'success') throw new Error(res.message || 'Could not save JMR.');
+      if (res.jmrNo && String(res.jmrNo) !== String(header.JMR_No)) {
+        header.JMR_No = res.jmrNo;
+        const savedHeader = (DB.jmrHeaders || []).find(x => String(x.JMR_ID) === String(jid));
+        if (savedHeader) savedHeader.JMR_No = res.jmrNo;
       }
-      return alert(res.message || 'Could not save JMR. Please try again.');
+      persistDbCache();
+      try {
+        const draft = JSON.parse(localStorage.getItem('jmr_unsaved_draft') || 'null');
+        if (draft && String(draft.jmrId) === String(jid) && String(draft.userEmail).toLowerCase() === String(uMail).toLowerCase()) {
+          localStorage.removeItem('jmr_unsaved_draft');
+        }
+      } catch (e) { console.warn('Could not clear the saved JMR draft:', e); }
+      setTimeout(() => syncData(false), 0);
+    } catch (e) {
+      syncGen++;
+      DB.jmrHeaders = (DB.jmrHeaders || []).filter(x => String(x.JMR_ID) !== String(jid));
+      if (oldHeader) DB.jmrHeaders.splice(Math.max(0, idxH), 0, oldHeader);
+      DB.jmrItems = (DB.jmrItems || []).filter(it => String(it.JMR_ID) !== String(jid)).concat(oldItems);
+      persistDbCache();
+      onStatusFilterChange();
+      updNotif();
+      alert('Save error: ' + (e.message || 'Check internet and try again.'));
+      setTimeout(() => syncData(false), 0);
+    } finally {
+      pendingBackendWrites--;
+      jmrSavesPending.delete(String(jid));
     }
-
-    if (btn) {
-      btn.style.background = '#ffffff';
-      btn.style.color = '#15803d';
-      btn.style.border = '1.5px solid #15803d';
-      btn.innerText = '✓ Saved';
-    }
-    const idxH = (DB.jmrHeaders || []).findIndex(x => String(x.JMR_ID) === String(jid));
-    if (idxH >= 0) DB.jmrHeaders[idxH] = Object.assign({}, DB.jmrHeaders[idxH], header);
-    else (DB.jmrHeaders = DB.jmrHeaders || []).unshift(header);
-    DB.jmrItems = (DB.jmrItems || []).filter(it => String(it.JMR_ID) !== String(jid)).concat(items);
-    try { localStorage.setItem('jmr_db_cache', JSON.stringify(DB)); } catch (e) {}
-    onStatusFilterChange();
-    updNotif();
-
-    corrRemarks = '';
-    pendingResTag = '';
-    await new Promise(r => setTimeout(r, 450));
-
-    if (btn) {
-      btn.disabled = false;
-      btn.style.background = '';
-      btn.style.color = '';
-      btn.style.border = '';
-      btn.innerText = origTxt;
-    }
-    isSavingJmr = false;
-    cls('jMdl');
-    syncData(false);
-  } catch (e) {
-    $('ldr').classList.add('hidden');
-    isSavingJmr = false;
-    if (btn) {
-      btn.disabled = false;
-      btn.style.background = '';
-      btn.style.color = '';
-      btn.style.border = '';
-      btn.innerText = origTxt;
-    }
-    alert('Save error: ' + (e.message || 'Check internet and try again.'));
-  }
+  })();
 }
 
 function resubmitCorrected(tagLabel) {
@@ -1934,6 +2197,7 @@ function retJMR() {
     setupPads();
     corrRemarks = r.trim();
     pendingResTag = '';
+    saveUnsavedJmrDraft();
     saveJMR('Returned_Correction');
   }
 }
@@ -2047,9 +2311,9 @@ function buildSingleJMRHtml(j, jItems) {
     const img = jSigs.at(idx)
       ? buildTag('img', 'src="' + jSigs.at(idx) + '" style="max-width:100%;height:68px;object-fit:contain;display:block;margin:0 auto"', '')
       : buildTag('div', 'style="height:68px"', '');
-    return buildTag('div', 'style="min-width:0;text-align:center"', img + '<hr style="margin:4px 0">' + sigLabels.at(idx));
+    return buildTag('td', 'style="width:33.33%;min-width:0;text-align:center;padding:0 8px;vertical-align:top"', img + '<hr style="margin:4px 0">' + sigLabels.at(idx));
   }).join('');
-  const sigGrid = buildTag('div', 'style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:22px;text-align:center;font-size:12px"', sigBoxes);
+  const sigGrid = buildTag('table', 'style="table-layout:fixed;width:100%;border-collapse:collapse;margin-top:22px;text-align:center;font-size:12px"', buildTag('tbody', '', buildTag('tr', '', sigBoxes)));
   const pdfFooter = buildTag('div', 'style="font-size:9px;color:#64748b;text-align:left;padding-top:8px"', '• SmartJMR by ScaleAxis');
 const mainBody = buildTag('div', '', hdrBox + tbl + sumTbl + attNote + sigGrid);
 return buildTag('div', 'style="min-height:270mm;display:flex;flex-direction:column;justify-content:space-between"', mainBody + pdfFooter);
@@ -2096,7 +2360,7 @@ function buildJMRRows(j, jItems) {
 function makeExcelXml(sheets) {
   const esc = s => String(s == null ? '' : s)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
 
   const widths = new Array(35, 165, 145, 85, 85, 45, 55, 55, 55, 75, 65, 75, 55);
   const wsXml = sheets.map(sh => {
@@ -2160,6 +2424,7 @@ async function prepareShareFile(fmt) {
   $('fmtPdfBtn').style.borderColor = fmt === 'pdf' ? '#dc2626' : '#e2e8f0';
   $('fmtXlsBtn').style.borderColor = fmt === 'excel' ? '#059669' : '#e2e8f0';
   const chosen = (DB.jmrHeaders || new Array()).filter(j => selJMRs.has(String(j.JMR_ID)));
+  if (!chosen.length) return alert('No selected JMR records are available to export.');
   const baseName = chosen.length === 1
     ? String(chosen.at(0).JMR_No || 'JMR').replace(/[^a-zA-Z0-9_-]/g, '_')
     : 'Selected_JMRs_' + chosen.length;
@@ -2168,24 +2433,33 @@ async function prepareShareFile(fmt) {
   try {
     if (fmt === 'excel') {
       const usedNames = new Set();
-      const sheets = chosen.map((j, idx) => {
+      const sheets = [];
+      for (let idx = 0; idx < chosen.length; idx++) {
+        $('ldr').innerText = 'Preparing ' + (idx + 1) + ' of ' + chosen.length + '...';
+        await new Promise(resolve => setTimeout(resolve, 0));
+        const j = chosen[idx];
         const jItems = (DB.jmrItems || new Array()).filter(it => String(it.JMR_ID) === String(j.JMR_ID));
         let tabName = String(j.JMR_No || ('JMR_' + (idx + 1))).replace(/[\\/?*[\]:]/g, '_').slice(0, 28);
         if (usedNames.has(tabName)) tabName = tabName.slice(0, 25) + '_' + (idx + 1);
         usedNames.add(tabName);
-        return { name: tabName, rows: buildJMRRows(j, jItems) };
-      });
-            const xml = makeExcelXml(sheets);
+        sheets.push({ name: tabName, rows: buildJMRRows(j, jItems) });
+      }
+      const xml = makeExcelXml(sheets);
       const xMime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
       readyShareName = baseName + '.xlsx';
       readyShareBlob = new Blob([xml], { type: xMime });
       readyShareFile = new File([readyShareBlob], readyShareName, { type: xMime });
     } else {
-      readySharePages = chosen.map((j, idx) => {
+      const pages = [];
+      for (let idx = 0; idx < chosen.length; idx++) {
+        $('ldr').innerText = 'Preparing ' + (idx + 1) + ' of ' + chosen.length + '...';
+        await new Promise(resolve => setTimeout(resolve, 0));
+        const j = chosen[idx];
         const jItems = (DB.jmrItems || new Array()).filter(it => String(it.JMR_ID) === String(j.JMR_ID));
         const brk = idx < chosen.length - 1 ? 'page-break-after:always;' : '';
-        return buildTag('div', 'style="' + brk + 'padding:10mm;background:#fff"', buildSingleJMRHtml(j, jItems));
-      }).join('');
+        pages.push(buildTag('div', 'style="' + brk + 'padding:10mm;background:#fff"', buildSingleJMRHtml(j, jItems)));
+      }
+      readySharePages = pages.join('');
       readyShareName = baseName + '.pdf';
       const wrap = document.createElement('div');
       wrap.innerHTML = readySharePages;
@@ -2202,8 +2476,10 @@ async function prepareShareFile(fmt) {
     $('viaRow').classList.remove('hidden');
   } catch (e) {
     alert('Could not prepare file: ' + (e.message || 'Try again'));
+  } finally {
+    $('ldr').innerText = '⏳ Syncing...';
+    $('ldr').classList.add('hidden');
   }
-  $('ldr').classList.add('hidden');
 }
 
 async function triggerVia(mode) {
@@ -2276,38 +2552,54 @@ const delBtn = isHO
 }
 
 async function delProj(pid, pname) {
+  if (projectDeletesPending.has(String(pid))) return;
+  if (projectSavesPending.has(String(pid)) || projStatusSaving.has(String(pid))) return alert('Finish the current project update before deleting this project.');
+  if (isCompanyPlanExpired()) return alert('Your company plan is expired or suspended. Project changes are read-only.');
   if (!confirm('Are you sure you want to permanently delete "' + pname + '" and all its assigned users and JMRs?')) return;
-
   const tok = (typeof getSessionToken === 'function') ? getSessionToken() : '';
-  $('ldr').classList.remove('hidden');
-  try {
-    const raw = await fetch(API, {
-      method: 'POST',
-      body: JSON.stringify({
-        action: 'deleteProject',
-        token: tok,
-        userEmail: uMail,
-        projectId: pid,
-        projectName: pname
-      })
-    });
-    const res = await raw.json();
-    if (res.status !== 'ok' && res.status !== 'success') {
-      $('ldr').classList.add('hidden');
-      return alert(res.message || 'Could not delete project.');
+  const oldProjects = DB.projects || [];
+  const oldUsers = DB.users || [];
+  const oldHeaders = DB.jmrHeaders || [];
+  const oldItems = DB.jmrItems || [];
+  const oldProjectIndex = oldProjects.findIndex(p => String(p.Project_ID) === String(pid));
+  const oldProject = oldProjectIndex >= 0 ? oldProjects[oldProjectIndex] : null;
+  const removedUsers = oldUsers.filter(u => String(u.Project_ID) === String(pid));
+  const removedHeaders = oldHeaders.filter(j => String(j.Project_ID) === String(pid));
+  const removedJmrIds = new Set(removedHeaders.map(j => String(j.JMR_ID)));
+  const removedItems = oldItems.filter(it => removedJmrIds.has(String(it.JMR_ID)));
+  projectDeletesPending.add(String(pid));
+  DB.projects = oldProjects.filter(p => String(p.Project_ID) !== String(pid));
+  DB.users = oldUsers.filter(u => String(u.Project_ID) !== String(pid));
+  DB.jmrHeaders = oldHeaders.filter(j => String(j.Project_ID) !== String(pid));
+  DB.jmrItems = oldItems.filter(it => !removedJmrIds.has(String(it.JMR_ID)));
+  markLocalWrite();
+  refreshAllViews();
+  void (async () => {
+    pendingBackendWrites++;
+    try {
+      const res = await (await fetch(API, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'deleteProject', token: tok, userEmail: uMail, projectId: pid, projectName: pname })
+      })).json();
+      syncGen++;
+      if (res.status !== 'ok' && res.status !== 'success') throw new Error(res.message || 'Could not delete project.');
+      setTimeout(() => syncData(false), 0);
+    } catch (e) {
+      syncGen++;
+      DB.projects = (DB.projects || []).filter(p => String(p.Project_ID) !== String(pid));
+      if (oldProject) DB.projects.splice(Math.max(0, oldProjectIndex), 0, oldProject);
+      const removedUserIds = new Set(removedUsers.map(u => String(u.User_ID)));
+      DB.users = (DB.users || []).filter(u => !removedUserIds.has(String(u.User_ID))).concat(removedUsers);
+      DB.jmrHeaders = (DB.jmrHeaders || []).filter(j => !removedJmrIds.has(String(j.JMR_ID))).concat(removedHeaders);
+      DB.jmrItems = (DB.jmrItems || []).filter(it => !removedJmrIds.has(String(it.JMR_ID))).concat(removedItems);
+      refreshAllViews();
+      alert('Error deleting project: ' + (e.message || 'Check connection'));
+      setTimeout(() => syncData(false), 0);
+    } finally {
+      pendingBackendWrites--;
+      projectDeletesPending.delete(String(pid));
     }
-    DB.projects = (DB.projects || []).filter(p => String(p.Project_ID) !== String(pid));
-    DB.users = (DB.users || []).filter(u => String(u.Project_ID) !== String(pid));
-    DB.jmrHeaders = (DB.jmrHeaders || []).filter(j => String(j.Project_ID) !== String(pid));
-    try { localStorage.setItem('jmr_db_cache', JSON.stringify(DB)); } catch (e) {}
-    if (uMail) checkUser(uMail);
-    renderProj();
-    $('ldr').classList.add('hidden');
-    syncData(false);
-  } catch (e) {
-    $('ldr').classList.add('hidden');
-    alert('Error deleting project: ' + (e.message || 'Check connection'));
-  }
+  })();
 }
 
 function toggleProjExtra() {
@@ -2318,7 +2610,11 @@ function toggleProjExtra() {
 }
 
 function openProj(id = '') {
+  if (isCompanyPlanExpired()) return alert('Your company plan is expired or suspended. Project changes are read-only.');
   const isHO = uRecs.some(u => String(u.Is_Company_Admin).trim().toLowerCase() === 'yes');
+  if (!id && isHO && companyProjectCount() >= quotaLimit('Max_Projects', 1)) {
+    return alert('Your company project quota has been reached.');
+  }
   const cleanComp = (DB.company && DB.company.Company_Name) ? DB.company.Company_Name : '';
 
   let togBtn = $('btnTogProjExtra');
@@ -2369,9 +2665,8 @@ function openProj(id = '') {
   $('pMdl').classList.remove('hidden');
 }
 
-let isSavingProj = false;
 async function saveProj() {
-  if (isSavingProj) return;
+  if (isCompanyPlanExpired()) return alert('Your company plan is expired or suspended. Project changes are read-only.');
   if (!$('pName').value.trim()) return alert('Enter Project / Site Name');
   const isHO = uRecs.some(u => String(u.Is_Company_Admin).trim().toLowerCase() === 'yes');
   if (isHO && (!$('saName').value.trim() || !$('saEmail').value.trim())) {
@@ -2381,6 +2676,14 @@ async function saveProj() {
   const cleanComp = (DB.company && DB.company.Company_Name) ? DB.company.Company_Name : '';
   const enteredComp = $('pComp').value.trim().replace(/SmartJMR$/i, '').trim();
   const pid = $('epId').value || uid();
+  if (projectSavesPending.has(String(pid))) return;
+  if (projectDeletesPending.has(String(pid))) return alert('This project is being deleted.');
+  const oldProject = (DB.projects || []).find(p => String(p.Project_ID) === String(pid));
+  const oldProjectIndex = (DB.projects || []).findIndex(p => String(p.Project_ID) === String(pid));
+  const creatingProject = !oldProject;
+  if (creatingProject && isHO && companyProjectCount() >= quotaLimit('Max_Projects', 1)) {
+    return alert('Your company project quota has been reached.');
+  }
   const proj = {
     Project_ID: pid,
     Project_Name: $('pName').value.trim(),
@@ -2394,116 +2697,151 @@ async function saveProj() {
   };
 
   const tok = getSessionToken();
-
-  isSavingProj = true;
-  $('btnSaveProj').disabled = true;
-  $('ldr').classList.remove('hidden');
-
-  try {
-    const raw = await fetch(API, {
-      method: 'POST',
-      body: JSON.stringify({
-        action: 'saveProject',
-        token: tok,
-        userEmail: uMail,
-        sheetName: 'Projects',
-        keyColumn: 'Project_ID',
-        keyValue: pid,
-        rows: [proj]
-      })
-    });
-        const res = await raw.json();
-    if (res.status !== 'ok' && res.status !== 'success') {
-      $('ldr').classList.add('hidden');
-      isSavingProj = false;
-      $('btnSaveProj').disabled = false;
-      return alert(res.message || 'Error saving project');
+  const oldProjects = (DB.projects || []).slice();
+  const oldUsers = (DB.users || []).slice();
+  let siteAdm = null, oldSA = null, removeOldSaId = '';
+  let isSaNewOrChanged = false;
+  if (isHO) {
+    const newSaName = $('saName').value.trim();
+    const newSaEmail = $('saEmail').value.trim().toLowerCase();
+    oldSA = oldUsers.find(u =>
+      String(u.Project_ID) === String(pid) &&
+      String(u.Is_Company_Admin).trim().toLowerCase() === 'site_admin'
+    ) || null;
+    const emailMatch = oldUsers.find(u =>
+      String(u.Project_ID) === String(pid) &&
+      String(u.User_Email || '').trim().toLowerCase() === newSaEmail
+    ) || null;
+    const siteTarget = emailMatch || oldSA;
+    const siteUid = siteTarget ? siteTarget.User_ID : uid();
+    isSaNewOrChanged = !siteTarget || String(siteTarget.User_Email || '').trim().toLowerCase() !== newSaEmail;
+    removeOldSaId = oldSA && String(oldSA.User_ID) !== String(siteUid) ? oldSA.User_ID : '';
+    const addsQuotaUser = !siteTarget && !(oldUsers || []).some(u =>
+      String(u.User_Email || '').trim().toLowerCase() === newSaEmail &&
+      String(u.Is_Company_Admin || '').trim().toLowerCase() !== 'yes' &&
+      String(u.Role || '').trim() !== 'Admin_Only'
+    );
+    if (addsQuotaUser && companyUserCount() >= quotaLimit('Max_Users', 3)) {
+      return alert('Your company user quota has been reached.');
     }
+    siteAdm = {
+      User_ID: siteUid,
+      Project_ID: pid,
+      User_Name: newSaName,
+      User_Email: newSaEmail,
+      User_PIN: isSaNewOrChanged ? '' : (siteTarget.User_PIN || ''),
+      Role: $('saRole').value,
+      Is_Company_Admin: 'Site_Admin',
+      Assigned_Zones: proj.Zones_List,
+      Assigned_Contractors: proj.Contractors_List,
+      Status: 'Active'
+    };
+  }
 
-    if (isHO) {
-      const newSaName = $('saName').value.trim();
-      const newSaEmail = $('saEmail').value.trim().toLowerCase();
-      const oldSA = (DB.users || []).find(u =>
-        String(u.Project_ID) === String(pid) &&
-        String(u.Is_Company_Admin).trim().toLowerCase() === 'site_admin'
-      );
-
-      if (oldSA && String(oldSA.User_Email).trim().toLowerCase() !== newSaEmail) {
-        await fetch(API, {
-          method: 'POST',
-          body: JSON.stringify({
-            action: 'removeMember',
-            token: tok,
-            userEmail: uMail,
-            sheetName: 'Users',
-            keyColumn: 'User_ID',
-            keyValue: oldSA.User_ID,
-            rows: []
-          })
-        });
-        DB.users = (DB.users || []).filter(u => String(u.User_ID) !== String(oldSA.User_ID));
-      }
-
-      const isSaNewOrChanged = !oldSA || String(oldSA.User_Email).trim().toLowerCase() !== newSaEmail;
-      const saUid = isSaNewOrChanged ? uid() : oldSA.User_ID;
-      const siteAdm = {
-        User_ID: saUid,
-        Project_ID: pid,
-        User_Name: newSaName,
-        User_Email: newSaEmail,
-        User_PIN: isSaNewOrChanged ? '' : (oldSA.User_PIN || ''),
-        Role: $('saRole').value,
-        Is_Company_Admin: 'Site_Admin',
-        Assigned_Zones: proj.Zones_List,
-        Assigned_Contractors: proj.Contractors_List,
-        Status: 'Active'
-      };
-
-      await fetch(API, {
+  DB.projects = oldProjects.slice();
+  const projIndex = DB.projects.findIndex(p => String(p.Project_ID) === String(pid));
+  if (projIndex >= 0) DB.projects[projIndex] = proj;
+  else DB.projects.unshift(proj);
+  if (isHO && siteAdm) {
+    DB.users = oldUsers.filter(u => !removeOldSaId || String(u.User_ID) !== String(removeOldSaId));
+    const userIndex = DB.users.findIndex(u => String(u.User_ID) === String(siteAdm.User_ID));
+    if (userIndex >= 0) DB.users[userIndex] = siteAdm;
+    else DB.users.push(siteAdm);
+  }
+  projectSavesPending.add(String(pid));
+  markLocalWrite();
+  refreshAllViews();
+  cls('pMdl');
+  void (async () => {
+    pendingBackendWrites++;
+    try {
+      const res = await (await fetch(API, {
         method: 'POST',
         body: JSON.stringify({
-          action: 'saveMember',
-          token: tok,
-          userEmail: uMail,
-          isNewUser: isSaNewOrChanged,
-          sendWelcome: isSaNewOrChanged,
-          sheetName: 'Users',
-          keyColumn: 'User_ID',
-          keyValue: saUid,
-          rows: [siteAdm]
+          action: 'saveProject', token: tok, userEmail: uMail,
+          sheetName: 'Projects', keyColumn: 'Project_ID', keyValue: pid, rows: [proj]
         })
-      });
-
-      const uIdx = (DB.users || []).findIndex(u => String(u.User_ID) === String(saUid));
-      if (uIdx >= 0) DB.users[uIdx] = siteAdm;
-      else (DB.users = DB.users || []).push(siteAdm);
+      })).json();
+      syncGen++;
+      if (res.status !== 'ok' && res.status !== 'success') throw new Error(res.message || 'Error saving project.');
+      if (isHO && siteAdm) {
+        if (removeOldSaId) {
+          const removeRes = await (await fetch(API, {
+            method: 'POST',
+            body: JSON.stringify({
+              action: 'removeMember', token: tok, userEmail: uMail,
+              targetUserId: removeOldSaId, sheetName: 'Users',
+              keyColumn: 'User_ID', keyValue: removeOldSaId, rows: []
+            })
+          })).json();
+          syncGen++;
+          if (removeRes.status !== 'ok' && removeRes.status !== 'success') throw new Error(removeRes.message || 'Could not replace Site Admin.');
+        }
+        const userRes = await (await fetch(API, {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'saveMember', token: tok, userEmail: uMail,
+            isNewUser: isSaNewOrChanged, sendWelcome: isSaNewOrChanged,
+            sheetName: 'Users', keyColumn: 'User_ID', keyValue: siteAdm.User_ID, rows: [siteAdm]
+          })
+        })).json();
+        syncGen++;
+        if (userRes.status !== 'ok' && userRes.status !== 'success') throw new Error(userRes.message || 'Could not save Site Admin.');
+      }
+      setTimeout(() => syncData(false), 0);
+    } catch (e) {
+      syncGen++;
+      DB.projects = (DB.projects || []).filter(p => String(p.Project_ID) !== String(pid));
+      if (oldProject) DB.projects.splice(Math.max(0, oldProjectIndex), 0, oldProject);
+      const affectedUserIds = new Set([siteAdm && siteAdm.User_ID, removeOldSaId].filter(Boolean).map(String));
+      if (affectedUserIds.size) {
+        DB.users = (DB.users || []).filter(u => !affectedUserIds.has(String(u.User_ID)))
+          .concat(oldUsers.filter(u => affectedUserIds.has(String(u.User_ID))));
+      }
+      refreshAllViews();
+      setTimeout(() => syncData(false), 0);
+      alert('Error saving project: ' + (e.message || 'Please try again.'));
+    } finally {
+      pendingBackendWrites--;
+      projectSavesPending.delete(String(pid));
     }
-
-    const idxP = (DB.projects || []).findIndex(x => String(x.Project_ID) === String(pid));
-    if (idxP >= 0) DB.projects[idxP] = proj;
-    else (DB.projects = DB.projects || []).unshift(proj);
-
-    $('ldr').classList.add('hidden');
-    isSavingProj = false;
-    $('btnSaveProj').disabled = false;
-    refreshAllViews();
-    cls('pMdl');
-    syncData(false);
-  } catch (e) {
-    $('ldr').classList.add('hidden');
-    isSavingProj = false;
-    $('btnSaveProj').disabled = false;
-    alert('Error saving project.');
-  }
+  })();
 }
 
 async function togProjSt(id) {
+  if (projStatusSaving.has(String(id)) || projectSavesPending.has(String(id)) || projectDeletesPending.has(String(id))) return;
+  if (isCompanyPlanExpired()) return alert('Your company plan is expired or suspended. Project changes are read-only.');
   const p = (DB.projects || new Array()).find(x => String(x.Project_ID) === String(id));
   if (!p) return;
-  const nextSt = (p.Project_Status || 'In Progress') === 'In Progress' ? 'Completed' : 'In Progress';
-  $('ldr').classList.remove('hidden');
-  await fetch(API, { method: 'POST', body: JSON.stringify({ action: 'saveProject', userEmail: uMail, project: { ...p, Project_Status: nextSt } }) });
-  await syncData(true);
+  const oldProject = { ...p };
+  projStatusSaving.add(String(id));
+  const nextProject = { ...p, Project_Status: (p.Project_Status || 'In Progress') === 'In Progress' ? 'Completed' : 'In Progress' };
+  const idx = DB.projects.findIndex(x => String(x.Project_ID) === String(id));
+  DB.projects[idx] = nextProject;
+  markLocalWrite();
+  refreshAllViews();
+  void (async () => {
+    pendingBackendWrites++;
+    try {
+      const res = await (await fetch(API, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'saveProject', userEmail: uMail, project: nextProject })
+      })).json();
+      syncGen++;
+      if (res.status !== 'ok' && res.status !== 'success') throw new Error(res.message || 'Could not update project status.');
+      setTimeout(() => syncData(false), 0);
+    } catch (e) {
+      syncGen++;
+      const current = DB.projects.findIndex(x => String(x.Project_ID) === String(id));
+      if (current >= 0) DB.projects[current] = oldProject;
+      refreshAllViews();
+      alert('Could not update project status: ' + (e.message || 'Please try again.'));
+      setTimeout(() => syncData(false), 0);
+    } finally {
+      pendingBackendWrites--;
+      projStatusSaving.delete(String(id));
+    }
+  })();
 }
 function renderTeamProj() {
   const isHO = uRecs.some(u => String(u.Is_Company_Admin).trim().toLowerCase() === 'yes');
@@ -2557,6 +2895,7 @@ async function reqInAppUpgrade() {
 }
 
 function openTeam(pid) {
+  if (isCompanyPlanExpired()) return alert('Your company plan is expired or suspended. Team changes are read-only.');
   const p = (DB.projects || new Array()).find(x => String(x.Project_ID) === String(pid));
   if (!p) return;
   $('tmProjId').value = pid;
@@ -2607,7 +2946,7 @@ function editTeamMember(targetUid) {
 }
 
 function refreshAllViews() {
-  try { localStorage.setItem('jmr_db_cache', JSON.stringify(DB)); } catch (e) {}
+  persistDbCache();
   if (typeof renderProj === 'function') renderProj();
   if (typeof renderTeamProj === 'function') renderTeamProj();
   if (typeof renderHOAdminCard === 'function') renderHOAdminCard();
@@ -2615,24 +2954,31 @@ function refreshAllViews() {
   if (typeof updNotif === 'function') updNotif();
 }
 
-let isSavingMem = false;
 async function saveMember(shouldClose = true) {
-  if (isSavingMem) return;
+  if (isCompanyPlanExpired()) return alert('Your company plan is expired or suspended. Team changes are read-only.');
   const pid = $('tmProjId').value;
   const zs = Array.from($('zChks').querySelectorAll('input:checked')).map(x => x.value).join(', ');
   const cs = Array.from($('cChks').querySelectorAll('input:checked')).map(x => x.value).join(', ');
   const editUid = ($('tmName') && $('tmName').dataset.editUid) ? $('tmName').dataset.editUid : '';
-  const mUid = editUid || uid();
   const prevUser = editUid ? (DB.users || []).find(u => String(u.User_ID) === String(editUid)) : null;
   const newEmail = $('tmEmail').value.trim().toLowerCase();
-  const isNewOrReplacedEmail = !prevUser || String(prevUser.User_Email || '').trim().toLowerCase() !== newEmail;
+  const duplicate = (DB.users || []).find(u =>
+    String(u.Project_ID) === String(pid) &&
+    String(u.User_Email || '').trim().toLowerCase() === newEmail &&
+    String(u.User_ID) !== String(prevUser && prevUser.User_ID)
+  );
+  const targetUser = duplicate || prevUser;
+  const mUid = targetUser ? targetUser.User_ID : uid();
+  const saveKey = String(mUid);
+  if (memberSavesPending.has(saveKey) || memberRemovalsPending.has(saveKey)) return;
+  const isNewOrReplacedEmail = !targetUser || String(targetUser.User_Email || '').trim().toLowerCase() !== newEmail;
 
   const mem = {
     User_ID: mUid,
     Project_ID: pid,
     User_Name: $('tmName').value.trim(),
     User_Email: newEmail,
-    User_PIN: isNewOrReplacedEmail ? '' : (prevUser.User_PIN || ''),
+    User_PIN: isNewOrReplacedEmail ? '' : (targetUser.User_PIN || ''),
     Role: $('tmRole').value,
     Is_Company_Admin: $('tmAdm').value,
     Assigned_Zones: zs,
@@ -2640,81 +2986,111 @@ async function saveMember(shouldClose = true) {
     Status: 'Active'
   };
   if (!mem.User_Name || !mem.User_Email) return alert('Enter Name & Email');
+  const newQuotaUser = mem.Role !== 'Admin_Only' && !targetUser &&
+    !(DB.users || []).some(u => String(u.User_Email || '').trim().toLowerCase() === newEmail &&
+      String(u.Is_Company_Admin || '').trim().toLowerCase() !== 'yes' && String(u.Role || '').trim() !== 'Admin_Only');
+  if (newQuotaUser && companyUserCount() >= quotaLimit('Max_Users', 3)) {
+    return alert('Your company user quota has been reached.');
+  }
 
   const tok = (typeof getSessionToken === 'function') ? getSessionToken() : '';
-  isSavingMem = true; $('ldr').classList.remove('hidden');
-  try {
-    const raw = await fetch(API, {
-      method: 'POST',
-      body: JSON.stringify({
-        action: 'saveMember',
-        token: tok,
-        userEmail: uMail,
-        isNewUser: isNewOrReplacedEmail,
-        sendWelcome: isNewOrReplacedEmail,
-        sheetName: 'Users',
-        keyColumn: 'User_ID',
-        keyValue: mUid,
-        rows: [mem]
-      })
-    });
-    const res = await raw.json();
-    $('ldr').classList.add('hidden');
-    isSavingMem = false;
-    if (res.status !== 'ok' && res.status !== 'success') {
-      return alert(res.message || 'Error saving member');
+  const oldUsers = (DB.users || []).slice();
+  memberSavesPending.add(saveKey);
+  DB.users = (DB.users || []).filter(u => !prevUser || String(u.User_ID) !== String(prevUser.User_ID));
+  const idx = DB.users.findIndex(u => String(u.User_ID) === String(mUid));
+  if (idx >= 0) DB.users[idx] = mem;
+  else DB.users.push(mem);
+  markLocalWrite();
+  refreshAllViews();
+  if (shouldClose) cls('tMdl'); else openTeam(pid);
+  void (async () => {
+    pendingBackendWrites++;
+    try {
+      if (prevUser && String(prevUser.User_ID) !== String(mUid)) {
+        const removeRes = await (await fetch(API, {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'removeMember', token: tok, userEmail: uMail,
+            targetUserId: prevUser.User_ID, sheetName: 'Users',
+            keyColumn: 'User_ID', keyValue: prevUser.User_ID, rows: []
+          })
+        })).json();
+        if (removeRes.status !== 'ok' && removeRes.status !== 'success') throw new Error(removeRes.message || 'Could not replace previous member.');
+      }
+      const res = await (await fetch(API, {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'saveMember',
+          token: tok,
+          userEmail: uMail,
+          isNewUser: isNewOrReplacedEmail,
+          sendWelcome: isNewOrReplacedEmail,
+          sheetName: 'Users',
+          keyColumn: 'User_ID',
+          keyValue: mUid,
+          rows: [mem]
+        })
+      })).json();
+      syncGen++;
+      if (res.status !== 'ok' && res.status !== 'success') throw new Error(res.message || 'Error saving member.');
+      setTimeout(() => syncData(false), 0);
+    } catch (e) {
+      syncGen++;
+      const affectedIds = new Set([mUid, prevUser && prevUser.User_ID].filter(Boolean).map(String));
+      DB.users = (DB.users || []).filter(u => !affectedIds.has(String(u.User_ID)))
+        .concat(oldUsers.filter(u => affectedIds.has(String(u.User_ID))));
+      refreshAllViews();
+      if (!shouldClose) openTeam(pid);
+      alert('Error saving member: ' + (e.message || 'Please try again.'));
+      setTimeout(() => syncData(false), 0);
+    } finally {
+      pendingBackendWrites--;
+      memberSavesPending.delete(saveKey);
     }
-
-    const idx = (DB.users || []).findIndex(u => String(u.User_ID) === String(mUid));
-    if (idx >= 0) DB.users[idx] = mem;
-    else (DB.users = DB.users || []).push(mem);
-
-    $('tmName').value = '';
-    $('tmEmail').value = '';
-    $('tmName').dataset.editUid = '';
-    refreshAllViews();
-    if (shouldClose) cls('tMdl'); else openTeam(pid);
-    if (isNewOrReplacedEmail) alert('User saved & Welcome Email with login password sent to ' + newEmail);
-    syncData(false);
-  } catch (e) {
-    $('ldr').classList.add('hidden');
-    isSavingMem = false;
-    alert('Error saving member.');
-  }
+  })();
 }
 
 async function removeMember(targetUserId, targetName) {
+  if (memberRemovalsPending.has(String(targetUserId)) || memberSavesPending.has(String(targetUserId))) return;
+  if (isCompanyPlanExpired()) return alert('Your company plan is expired or suspended. Team changes are read-only.');
   if (!confirm('Remove ' + targetName + ' from this project team?')) return;
   const pid = $('tmProjId').value;
   const tok = (typeof getSessionToken === 'function') ? getSessionToken() : '';
-  $('ldr').classList.remove('hidden');
-  try {
-    const raw = await fetch(API, {
-      method: 'POST',
-      body: JSON.stringify({
-        action: 'removeMember',
-        token: tok,
-        userEmail: uMail,
-        targetUserId: targetUserId,
-        sheetName: 'Users',
-        keyColumn: 'User_ID',
-        keyValue: targetUserId,
-        rows: []
-      })
-    });
-    const res = await raw.json();
-    $('ldr').classList.add('hidden');
-    if (res.status !== 'ok' && res.status !== 'success') {
-      return alert(res.message || 'Could not remove member');
+  const oldUsers = (DB.users || []).slice();
+  const removedUserIndex = oldUsers.findIndex(u => String(u.User_ID) === String(targetUserId));
+  const removedUser = removedUserIndex >= 0 ? oldUsers[removedUserIndex] : null;
+  memberRemovalsPending.add(String(targetUserId));
+  DB.users = (DB.users || []).filter(u => String(u.User_ID) !== String(targetUserId));
+  markLocalWrite();
+  refreshAllViews();
+  openTeam(pid);
+  void (async () => {
+    pendingBackendWrites++;
+    try {
+      const res = await (await fetch(API, {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'removeMember', token: tok, userEmail: uMail,
+          targetUserId, sheetName: 'Users', keyColumn: 'User_ID',
+          keyValue: targetUserId, rows: []
+        })
+      })).json();
+      syncGen++;
+      if (res.status !== 'ok' && res.status !== 'success') throw new Error(res.message || 'Could not remove member.');
+      setTimeout(() => syncData(false), 0);
+    } catch (e) {
+      syncGen++;
+      DB.users = (DB.users || []).filter(u => String(u.User_ID) !== String(targetUserId));
+      if (removedUser) DB.users.splice(Math.max(0, removedUserIndex), 0, removedUser);
+      refreshAllViews();
+      openTeam(pid);
+      alert('Error removing member: ' + (e.message || 'Please try again.'));
+      setTimeout(() => syncData(false), 0);
+    } finally {
+      pendingBackendWrites--;
+      memberRemovalsPending.delete(String(targetUserId));
     }
-    DB.users = (DB.users || []).filter(u => String(u.User_ID) !== String(targetUserId));
-    refreshAllViews();
-    openTeam(pid);
-    syncData(false);
-  } catch (e) {
-    $('ldr').classList.add('hidden');
-    alert('Error removing member.');
-  }
+  })();
 }
 
 function togglePassEye(inpId, btn) {
@@ -2729,8 +3105,8 @@ function togglePassEye(inpId, btn) {
   }
 }
 
-function openResetMdl() { $('rpEmail').value = $('lEmail').value.trim(); $('rpOld').value = $('lPass').value.trim(); $('rpNew').value = ''; $('rpConf').value = ''; $('resetMdl').classList.remove('hidden'); }
-function openForgotMdl() { $('fpEmail').value = $('lEmail').value.trim(); $('forgotMdl').classList.remove('hidden'); }
+function openResetMdl() { $('rpEmail').value = $('lEmail').value.trim().toLowerCase(); $('rpOld').value = $('lPass').value.trim(); $('rpNew').value = ''; $('rpConf').value = ''; $('resetMdl').classList.remove('hidden'); }
+function openForgotMdl() { $('fpEmail').value = $('lEmail').value.trim().toLowerCase(); $('forgotMdl').classList.remove('hidden'); updateForgotCooldown(); }
 
 function logout() {
   localStorage.removeItem('sjmr_user');
@@ -2815,6 +3191,7 @@ function renderHOAdminCard() {
 }
 
 function promptAddHOAdmin() {
+  if (isCompanyPlanExpired()) return alert('Your company plan is expired or suspended. Admin changes are read-only.');
   let mdl = $('hoAddMdl');
   if (!mdl) {
     mdl = document.createElement('div');
@@ -2835,70 +3212,102 @@ function promptAddHOAdmin() {
       '<button type="button" id="btnSaveHO" class="btn" style="flex:1" onclick="submitNewHOAdminModal()">+ Save HO Admin</button>' +
     '</div>' +
   '</div>';
-  mdl.classList.remove('hidden');
+  showModal('hoAddMdl');
 }
 
 async function submitNewHOAdminModal() {
   const nm = ($('hoNewName') ? $('hoNewName').value : '').trim();
   const em = ($('hoNewEmail') ? $('hoNewEmail').value : '').trim().toLowerCase();
   if (!nm || !em) return alert('Please enter both Full Name and Email ID.');
-  await saveNewHOAdmin(nm, em);
+  const accepted = await saveNewHOAdmin(nm, em);
+  if (!accepted) return;
   cls('hoAddMdl');
 }
 
 async function transferOwnership(newEmail) {
+  if (isCompanyPlanExpired()) return alert('Your company plan is expired or suspended. Ownership changes are read-only.');
   if (!confirm('Make ' + newEmail + ' the Main Admin of this company?\n\nYou will remain as an HO Admin.')) return;
   const tok = (typeof getSessionToken === 'function') ? getSessionToken() : '';
-  $('ldr').classList.remove('hidden');
-  try {
-    const raw = await fetch(API, {
-      method: 'POST',
-      body: JSON.stringify({
-        action: 'transferPrimaryOwnership',
-        token: tok,
-        userEmail: uMail,
-        newOwnerEmail: newEmail
-      })
-    });
-    const res = await raw.json();
-    $('ldr').classList.add('hidden');
-    if (res.status !== 'ok' && res.status !== 'success') {
-      return alert(res.message || 'Could not transfer ownership.');
+  const oldCompany = { ...(DB.company || {}) };
+  DB.company = { ...(DB.company || {}), Admin_Email: newEmail, Owner_Email: newEmail };
+  markLocalWrite();
+  renderHOAdminCard();
+  void (async () => {
+    pendingBackendWrites++;
+    try {
+      const res = await (await fetch(API, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'transferPrimaryOwnership', token: tok, userEmail: uMail, newOwnerEmail: newEmail })
+      })).json();
+      syncGen++;
+      if (res.status !== 'ok' && res.status !== 'success') throw new Error(res.message || 'Could not transfer ownership.');
+      setTimeout(() => syncData(false), 0);
+    } catch (e) {
+      syncGen++;
+      DB.company = oldCompany;
+      markLocalWrite();
+      renderHOAdminCard();
+      alert('Error transferring ownership: ' + (e.message || 'Please try again.'));
+      setTimeout(() => syncData(false), 0);
+    } finally {
+      pendingBackendWrites--;
     }
-    if (DB.company) DB.company.Admin_Email = newEmail;
-    try { localStorage.setItem('jmr_db_cache', JSON.stringify(DB)); } catch (e) {}
-    alert('Main Admin ownership successfully transferred to ' + newEmail);
-    renderHOAdminCard();
-    syncData(false);
-  } catch (e) {
-    $('ldr').classList.add('hidden');
-    alert('Error transferring ownership.');
-  }
+  })();
 }
 
 async function saveNewHOAdmin(name, email) {
   const hName = String(name || '').trim();
   const hEmail = String(email || '').trim().toLowerCase();
   if (!hName || !hEmail) return alert('Please enter both Full Name and Email ID.');
-
-  const tok = getSessionToken();
-  $('ldr').classList.remove('hidden');
-  try {
-    const res = await (await fetch(API, {
-      method: 'POST',
-      body: JSON.stringify({ action: 'addHOAdmin', token: tok, userEmail: uMail, name: hName, email: hEmail, isCompanyAdmin: 'Yes' })
-    })).json();
-    $('ldr').classList.add('hidden');
-    if (res.status !== 'ok' && res.status !== 'success') return alert(res.message || 'Could not add HO Admin.');
-    alert(res.message || 'HO Admin added successfully!');
-    syncData(false);
-  } catch (e) {
-    $('ldr').classList.add('hidden');
-    alert('Error adding HO Admin. Please try again.');
+  if (isSavingHOAdmin) return false;
+  if (isCompanyPlanExpired()) return alert('Your company plan is expired or suspended. Admin changes are read-only.');
+  if ((DB.users || []).some(u => String(u.User_Email || '').trim().toLowerCase() === hEmail && String(u.Is_Company_Admin || '').trim().toLowerCase() === 'yes')) {
+    return alert('This email is already an HO Admin.');
   }
+  const tok = getSessionToken();
+  isSavingHOAdmin = true;
+  const optimisticId = 'HO_OPT_' + uid();
+  DB.users.push({
+    User_ID: optimisticId, Company_ID: DB.company && DB.company.Company_ID || '',
+    User_Name: hName, User_Email: hEmail, User_PIN: '', Role: 'Admin_Only',
+    Is_Company_Admin: 'Yes', Status: 'Active'
+  });
+  markLocalWrite();
+  renderHOAdminCard();
+  void (async () => {
+    pendingBackendWrites++;
+    try {
+      const res = await (await fetch(API, {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'addHOAdmin', token: tok, userEmail: uMail,
+          name: hName, email: hEmail, isCompanyAdmin: 'Yes',
+          User_PIN: '', isNewUser: true, sendWelcome: true
+        })
+      })).json();
+      syncGen++;
+      if (res.status !== 'ok' && res.status !== 'success') throw new Error(res.message || 'Could not add HO Admin.');
+      setTimeout(() => syncData(false), 0);
+    } catch (e) {
+      syncGen++;
+      DB.users = (DB.users || []).filter(u => String(u.User_ID) !== optimisticId);
+      markLocalWrite();
+      renderHOAdminCard();
+      alert('Error adding HO Admin: ' + (e.message || 'Please try again.'));
+      setTimeout(() => syncData(false), 0);
+    } finally {
+      pendingBackendWrites--;
+      isSavingHOAdmin = false;
+    }
+  })();
+  return true;
 }
   
 async function removeHOAdmin(uid, em) {
+  if (String(em || '').trim().toLowerCase() === String(uMail || '').trim().toLowerCase()) {
+    return alert('You cannot remove your own HO Admin access.');
+  }
+  if (isCompanyPlanExpired()) return alert('Your company plan is expired or suspended. Admin changes are read-only.');
   const ownerEmail = String((DB.company && (DB.company.Admin_Email || DB.company.Owner_Email)) || '').trim().toLowerCase();
   if (ownerEmail && String(em || '').trim().toLowerCase() === ownerEmail) {
     return alert('Primary Company Owner account cannot be removed.');
@@ -2906,46 +3315,52 @@ async function removeHOAdmin(uid, em) {
   if (!confirm('Remove HO Admin access for ' + em + '?')) return;
 
   const tok = (typeof getSessionToken === 'function') ? getSessionToken() : '';
-  $('ldr').classList.remove('hidden');
-  try {
-    const raw = await fetch(API, {
-      method: 'POST',
-      body: JSON.stringify({
-        action: 'removeHOAdmin',
-        token: tok,
-        userEmail: uMail,
-        targetUserId: uid,
-        sheetName: 'Users',
-        keyColumn: 'User_ID',
-        keyValue: uid,
-        rows: []
-      })
-    });
-    const res = await raw.json();
-    if (res.status !== 'ok' && res.status !== 'success') {
-      $('ldr').classList.add('hidden');
-      return alert(res.message || 'Could not remove HO Admin.');
+  const oldUsers = DB.users || [];
+  const removedUserIndex = oldUsers.findIndex(u => String(u.User_ID) === String(uid));
+  const removedUser = removedUserIndex >= 0 ? oldUsers[removedUserIndex] : null;
+  DB.users = oldUsers.filter(u => String(u.User_ID) !== String(uid));
+  markLocalWrite();
+  renderHOAdminCard();
+  void (async () => {
+    pendingBackendWrites++;
+    try {
+      const res = await (await fetch(API, {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'removeHOAdmin', token: tok, userEmail: uMail,
+          targetUserId: uid, sheetName: 'Users', keyColumn: 'User_ID', keyValue: uid, rows: []
+        })
+      })).json();
+      syncGen++;
+      if (res.status !== 'ok' && res.status !== 'success') throw new Error(res.message || 'Could not remove HO Admin.');
+      setTimeout(() => syncData(false), 0);
+    } catch (e) {
+      syncGen++;
+      DB.users = (DB.users || []).filter(u => String(u.User_ID) !== String(uid));
+      if (removedUser) DB.users.splice(Math.max(0, removedUserIndex), 0, removedUser);
+      markLocalWrite();
+      renderHOAdminCard();
+      alert('Error removing HO Admin: ' + (e.message || 'Please try again.'));
+      setTimeout(() => syncData(false), 0);
+    } finally {
+      pendingBackendWrites--;
     }
-    DB.users = (DB.users || []).filter(u => String(u.User_ID) !== String(uid));
-    try { localStorage.setItem('jmr_db_cache', JSON.stringify(DB)); } catch (e) {}
-    if (uMail) checkUser(uMail);
-    $('ldr').classList.add('hidden');
-    syncData(false);
-  } catch (e) {
-    $('ldr').classList.add('hidden');
-    alert('Error removing HO Admin. Please check internet and try again.');
-  }
+  })();
 }
 
 async function doPassLogin(autoEmail, autoPass) {
   const email = (autoEmail || $('lEmail').value || '').trim().toLowerCase();
   const pass = (autoPass || $('lPass').value || '').trim();
   if (!email || !pass) return alert('Please enter both Email ID and Password.');
+  if ($('lEmail')) $('lEmail').value = email;
   $('ldr').classList.remove('hidden');
   try {
     const d = await (await fetch(API, { method: 'POST', body: JSON.stringify({ action: 'login', email: email, pin: pass }) })).json();
-    $('ldr').classList.add('hidden');
-    if (d.status !== 'ok') { localStorage.removeItem('sjmr_user'); localStorage.removeItem('jmr_mail'); return alert(d.message || 'Invalid Email ID or Password.'); }
+    if (d.status !== 'ok') {
+      localStorage.removeItem('sjmr_user'); localStorage.removeItem('jmr_mail');
+      if ($('lPass')) $('lPass').value = '';
+      return alert(d.message || 'Invalid Email ID or Password.');
+    }
     const activeUser = (d.users || new Array()).find(u => String(u.User_Email || '').trim().toLowerCase() === email);
     if (activeUser && String(activeUser.Force_Reset || '').trim().toLowerCase() === 'yes') {
       alert('Welcome! Please set your permanent password now.'); $('lEmail').value = email; $('lPass').value = pass; openResetMdl(); return;
@@ -2954,8 +3369,11 @@ async function doPassLogin(autoEmail, autoPass) {
     DB.company = d.company || {}; DB.projects = d.projects || new Array(); DB.users = d.users || new Array();
     DB.itemMaster = d.itemMaster || new Array(); DB.jmrHeaders = d.jmrHeaders || new Array();
     DB.jmrItems = d.jmrItems || new Array(); DB.deductions = d.deductions || new Array();
+    syncGen++;
+    persistDbCache();
     checkUser(email);
-  } catch (e) { $('ldr').classList.add('hidden'); alert('Login error: Please try again.'); }
+  } catch (e) { alert('Login error: Please try again.'); }
+  finally { $('ldr').classList.add('hidden'); }
 }
 
 async function submitResetPass() {
@@ -2964,19 +3382,29 @@ async function submitResetPass() {
   if (newPass.length < 4) return alert('New password must be at least 4 characters.');
   if (newPass !== confPass) return alert('Passwords do not match.');
   $('ldr').classList.remove('hidden');
-  const d = await (await fetch(API, { method: 'POST', body: JSON.stringify({ action: 'resetPassword', email, oldPass, newPass }) })).json();
-  $('ldr').classList.add('hidden');
-  if (d.status !== 'ok') return alert(d.message || 'Could not reset password.');
-  alert('Password updated! Please sign in.'); cls('resetMdl'); $('lPass').value = '';
+  try {
+    const d = await (await fetch(API, { method: 'POST', body: JSON.stringify({ action: 'resetPassword', email, oldPass, newPass }) })).json();
+    if (d.status !== 'ok') return alert(d.message || 'Could not reset password.');
+    alert('Password updated! Please sign in.'); cls('resetMdl'); $('lPass').value = '';
+  } catch (e) { alert('Could not reset password: ' + (e.message || 'Please try again.')); }
+  finally { $('ldr').classList.add('hidden'); }
 }
 
 async function submitForgotPass() {
   const email = $('fpEmail').value.trim().toLowerCase(); if (!email) return alert('Please enter your registered Email ID.');
+  if (forgotRequestPending) return;
+  const cooldownRemaining = Number(localStorage.getItem('sjmr_forgot_cooldown') || 0) - Date.now();
+  if (cooldownRemaining > 0) return alert('Please wait ' + Math.ceil(cooldownRemaining / 1000) + ' seconds before requesting another password.');
+  forgotRequestPending = true;
   $('ldr').classList.remove('hidden');
-  const d = await (await fetch(API, { method: 'POST', body: JSON.stringify({ action: 'forgotPassword', email }) })).json();
-  $('ldr').classList.add('hidden');
-  if (d.status !== 'ok') return alert(d.message || 'Email not found.');
-  alert(d.message); cls('forgotMdl');
+  try {
+    const d = await (await fetch(API, { method: 'POST', body: JSON.stringify({ action: 'forgotPassword', email }) })).json();
+    if (d.status !== 'ok') return alert(d.message || 'Email not found.');
+    localStorage.setItem('sjmr_forgot_cooldown', String(Date.now() + 60000));
+    updateForgotCooldown();
+    alert(d.message); cls('forgotMdl');
+  } catch (e) { alert('Could not send a temporary password: ' + (e.message || 'Please try again.')); }
+  finally { forgotRequestPending = false; $('ldr').classList.add('hidden'); }
 }
 function openUserProfile() {
   if (!uMail) return;
@@ -3036,7 +3464,91 @@ function installPWA() {
   else alert('Tap browser menu (⋮ or Share) -> "Add to Home Screen" or "Install App"');
 }
 
+function updateForgotCooldown() {
+  const button = $('forgotMdl') && $('forgotMdl').querySelector('button.btn');
+  if (!button) return;
+  const until = Number(localStorage.getItem('sjmr_forgot_cooldown') || 0);
+  const remaining = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+  button.disabled = remaining > 0;
+  button.title = remaining ? 'Try again in ' + remaining + ' seconds' : '';
+  button.setAttribute('aria-label', remaining ? 'Send Temporary Password; try again in ' + remaining + ' seconds' : 'Send Temporary Password');
+  if (forgotCooldownTimer) clearTimeout(forgotCooldownTimer);
+  if (remaining) forgotCooldownTimer = setTimeout(updateForgotCooldown, 1000);
+  else localStorage.removeItem('sjmr_forgot_cooldown');
+}
+
 window.addEventListener('DOMContentLoaded', () => {
+  updateOfflineBadge();
+  const tapStyle = document.createElement('style');
+  tapStyle.textContent = '.btn{touch-action:manipulation;transition:transform .08s ease}.btn:active{transform:scale(.97)}.card b{word-break:break-word}';
+  document.head.appendChild(tapStyle);
+  window.addEventListener('online', updateOfflineBadge);
+  window.addEventListener('offline', updateOfflineBadge);
+
+  const search = $('srchBox');
+  if (search) {
+    search.oninput = () => {
+      clearTimeout(jmrSearchTimer);
+      jmrSearchTimer = setTimeout(renderJMR, 150);
+    };
+  }
+  document.addEventListener('input', e => {
+    if (!$('jMdl') || !$('jMdl').contains(e.target)) return;
+    saveUnsavedJmrDraft();
+  });
+  document.addEventListener('change', e => {
+    if (!$('jMdl') || !$('jMdl').contains(e.target)) return;
+    saveUnsavedJmrDraft();
+  });
+  ['mNos', 'mLen', 'mBrd', 'mHgt'].forEach(id => {
+    if ($(id)) $(id).addEventListener('focus', e => e.target.select());
+  });
+  ['lEmail', 'rpEmail', 'fpEmail'].forEach(id => {
+    if ($(id)) $(id).addEventListener('blur', e => { e.target.value = e.target.value.trim().toLowerCase(); });
+  });
+
+  const registerOpenModal = el => {
+    if (!el || !(el.classList.contains('mdl') || el.id === 'userProfMdl') || el.classList.contains('hidden')) return;
+    trackModalOpen(el);
+  };
+  const modalObserver = new MutationObserver(records => {
+    records.forEach(record => {
+      if (record.type === 'attributes') {
+        const el = record.target;
+        if (el.classList.contains('hidden') && modalHistoryEntries.delete(el.id) &&
+            history.state && history.state.sjmrModal === el.id) {
+          ignoreModalPop = true;
+          history.back();
+        } else registerOpenModal(el);
+      }
+      Array.from(record.addedNodes || []).forEach(node => {
+        if (node.nodeType !== 1) return;
+        registerOpenModal(node);
+        node.querySelectorAll('.mdl,#userProfMdl').forEach(registerOpenModal);
+      });
+    });
+  });
+  modalObserver.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+  window.addEventListener('popstate', () => {
+    if (ignoreModalPop) { ignoreModalPop = false; return; }
+    const open = Array.from(document.querySelectorAll('.mdl:not(.hidden),#userProfMdl:not(.hidden)'));
+    const top = open.at(-1);
+    if (!top) return;
+    if (top.id === 'jMdl') saveUnsavedJmrDraft();
+    top.classList.add('hidden');
+    modalHistoryEntries.delete(top.id);
+    if (top.id === 'jMdl') {
+      releaseJmrWakeLock();
+    }
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && $('jMdl') && !$('jMdl').classList.contains('hidden')) acquireJmrWakeLock();
+  });
+  updateForgotCooldown();
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.ready.then(reg => reg.update()).catch(e => console.warn('PWA update check failed:', e));
+  }
+
   try {
     const saved = JSON.parse(localStorage.getItem('sjmr_user') || 'null');
     if (saved && saved.email && saved.pin) {
