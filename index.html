@@ -696,11 +696,12 @@ const ALLOWED_HOSTS = new Array('smart-jmr.netlify.app', 'github.io', 'localhost
 const $ = id => document.getElementById(id);
 let ignoreModalPop = false;
 const modalHistoryEntries = new Set();
+const manualCloseModalIds = new Set(['jMdl', 'tMdl', 'pMdl', 'hoAddMdl', 'shMdl', 'cancelJmrMdl']);
 const cls = id => {
   const mdl = $(id);
   if (!mdl) return;
   const shouldPop = modalHistoryEntries.delete(id);
-  if (id === 'jMdl') saveUnsavedJmrDraft();
+  if (id === 'jMdl' && (!$('btnMainSave') || $('btnMainSave').textContent !== '✓ Saved')) saveUnsavedJmrDraft();
   mdl.classList.add('hidden');
   if (id === 'jMdl') releaseJmrWakeLock();
   if (shouldPop && history.state && history.state.sjmrModal === id) {
@@ -724,8 +725,49 @@ function trackModalOpen(mdl) {
 function showModal(id) {
   const mdl = $(id);
   if (!mdl) return;
+  preventModalBackdropClose(mdl);
   mdl.classList.remove('hidden');
   trackModalOpen(mdl);
+}
+
+function preventModalBackdropClose(mdl) {
+  if (!mdl || !manualCloseModalIds.has(mdl.id)) return;
+  mdl.onclick = null;
+  mdl.removeAttribute('onclick');
+}
+
+function showWelcomeToast(email) {
+  const previous = $('welcomeToast');
+  if (previous) previous.remove();
+  const toast = document.createElement('div');
+  toast.id = 'welcomeToast';
+  toast.setAttribute('role', 'status');
+  toast.setAttribute('aria-live', 'polite');
+  toast.textContent = 'Welcome email sent to ' + String(email || '').trim();
+  toast.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:10002;max-width:calc(100vw - 32px);padding:11px 16px;border-radius:10px;background:#0f294a;color:#fff;box-shadow:0 8px 24px rgba(15,23,42,.25);font-size:13px;font-weight:700;text-align:center;word-break:break-word';
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 4000);
+}
+
+function openPhotoViewer(src) {
+  const imageSrc = src || sitePhotoData;
+  if (!imageSrc) return;
+  let viewer = $('sitePhotoViewer');
+  if (!viewer) {
+    viewer = document.createElement('div');
+    viewer.id = 'sitePhotoViewer';
+    viewer.style.cssText = 'position:fixed;inset:0;z-index:10003;background:rgba(0,0,0,.94);display:flex;align-items:center;justify-content:center;padding:48px 14px 14px;box-sizing:border-box';
+    viewer.innerHTML = '<button type="button" aria-label="Close photo" style="position:absolute;top:12px;right:14px;width:42px;height:42px;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:25px;cursor:pointer">✕</button><img alt="Site proof photo" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:6px">';
+    viewer.addEventListener('click', e => { if (e.target === viewer || e.target.tagName === 'BUTTON') viewer.classList.add('hidden'); });
+    document.body.appendChild(viewer);
+  }
+  viewer.querySelector('img').src = imageSrc;
+  viewer.classList.remove('hidden');
+}
+
+function openJmrPhoto(id) {
+  const header = (DB.jmrHeaders || []).find(h => String(h.JMR_ID) === String(id));
+  if (header && header.Site_Photo) openPhotoViewer(header.Site_Photo);
 }
 
 async function acquireJmrWakeLock() {
@@ -769,12 +811,32 @@ function localToday() {
 
 function saveUnsavedJmrDraft() {
   if (restoringJmrDraft || !$('jMdl') || $('jMdl').classList.contains('hidden')) return;
+  jmrDraftVersion++;
+  setJmrSaveState(false);
   const fields = Array.from($('jMdl').querySelectorAll('input[id],select[id],textarea[id]'))
     .filter(el => el.type !== 'file')
     .map(el => ({ id: el.id, value: el.value, checked: el.type === 'checkbox' ? el.checked : undefined }));
   const draft = { userEmail: uMail, jmrId: $('jId').value, fields, items, curDeds, sigs, sitePhotoData, corrRemarks, pendingResTag, wasApproved };
   try { localStorage.setItem('jmr_unsaved_draft', JSON.stringify(draft)); }
   catch (e) { console.warn('Could not save the unsaved JMR draft:', e); }
+}
+
+function setJmrSaveState(saved) {
+  const button = $('btnMainSave');
+  if (!button) return;
+  if (saved) {
+    button.textContent = '✓ Saved';
+    button.classList.remove('bgrn');
+    button.style.background = '#fff';
+    button.style.color = '#047857';
+    button.style.border = '1px solid #10b981';
+  } else {
+    button.textContent = 'Save';
+    button.classList.add('bgrn');
+    button.style.removeProperty('background');
+    button.style.removeProperty('color');
+    button.style.removeProperty('border');
+  }
 }
 
 function restoreUnsavedJmrDraft(openedId) {
@@ -896,6 +958,7 @@ function buildTag(t, a, i) { return '<' + t + (a ? ' ' + a : '') + '>' + (i !== 
 let DB = { company: {}, projects: [], users: [], itemMaster: [], jmrHeaders: [], jmrItems: [], deductions: [] };
 let uRecs = [], uMail = localStorage.getItem('jmr_mail') || '', projFolder = 'In Progress';
 let items = [], curDeds = [], sigs = { 1: '', 2: '', 3: '' }, expandedPads = {}, sitePhotoData = '';
+let openedJmrSignatures = null, jmrDraftVersion = 0;
 let corrRemarks = '', wasApproved = false, pendingResTag = '';
 let syncGen = 0;
 let pendingBackendWrites = 0;
@@ -1078,7 +1141,9 @@ function openNotif() {
   const p = myPending();
   $('nList').innerHTML = p.length
     ? p.map(j => buildTag('div', 'class="card" style="cursor:pointer" onclick="cls(\'nMdl\');openJMR(\'' + j.JMR_ID + '\')"',
-        buildTag('b', '', escHtml(j.JMR_No)) + ' (' + escHtml(j.Status) + ')' +
+        buildTag('b', '', j.Correction_Remarks === 'Revised by Prepared By'
+          ? 'JMR-' + escHtml(j.JMR_No) + ' updated — review required'
+          : escHtml(j.JMR_No) + ' (' + escHtml(j.Status) + ')') +
         buildTag('div', 'style="font-size:11px;color:#475569;margin-top:2px"', escHtml(j.Project_Name) + ' • ' + escHtml(j.Zone))
       )).join('')
     : '<p style="text-align:center;color:#64748b;padding:16px">No pending alerts</p>';
@@ -1202,6 +1267,22 @@ function renderJMR() {
     const resMatch = rawRem.match(/^\[RES:(.*?)\]/);
     const resBadge = resMatch ? '<div style="margin-top:3px"><span class="bdg" style="background:#dbeafe;color:#1e40af">✓ ' + escHtml(resMatch[1]) + '</span></div>' : '';
     const cardBg = isSel ? 'background:#eff6ff;border:2px solid #2563eb;' : '';
+    const canPrepare = (uRecs || []).some(u => {
+      const project = (DB.projects || []).find(p => String(p.Project_ID) === String(u.Project_ID));
+      const assignedZones = String(u.Assigned_Zones || 'ALL').trim();
+      const assignedContractors = String(u.Assigned_Contractors || 'ALL').trim();
+      return String(u.Status || 'active').toLowerCase() === 'active' &&
+        normRole(u.Role) === 'Prepared_By' &&
+        project && project.Project_Name === j.Project_Name &&
+        (assignedZones === 'ALL' || assignedZones.split(',').map(x => x.trim()).includes(j.Zone)) &&
+        (assignedContractors === 'ALL' || assignedContractors.split(',').map(x => x.trim()).includes(j.Contractor_Name));
+    });
+    const actionLabel = j.Status === 'Approved' || j.Status === 'Cancelled'
+      ? 'View'
+      : canPrepare ? 'Edit' : 'Open';
+    const photoThumb = j.Site_Photo
+      ? '<img data-jmr-photo="' + escHtml(id) + '" src="' + escHtml(j.Site_Photo) + '" alt="View site proof photo" style="width:46px;height:46px;object-fit:cover;border-radius:7px;border:1px solid #cbd5e1;cursor:zoom-in;flex-shrink:0">'
+      : '';
 
     return '<div class="card" style="cursor:pointer;' + cardBg + '" ' +
       'onpointerdown="startLongPress(\'' + id + '\')" onpointerup="cancelLongPress()" onpointerleave="cancelLongPress()" ' +
@@ -1211,10 +1292,18 @@ function renderJMR() {
       '<input type="checkbox" ' + (isSel ? 'checked' : '') + ' onclick="toggleSelJMR(\'' + id + '\', event)" style="width:16px;height:16px;margin-top:3px;accent-color:#1e3a8a;cursor:pointer" />' +
       '<div><div style="font-size:11px;color:#64748b;font-weight:700">' + escHtml(j.Project_Name) + '</div>' +
       '<b style="font-size:14px;color:#0f294a">' + escHtml(j.JMR_No) + revTag + '</b>' + resBadge + '</div></div>' +
-      '<span class="bdg ' + stCls(j.Status) + '">' + escHtml(j.Status) + '</span></div>' +
+      '<div style="display:flex;align-items:center;gap:7px">' + photoThumb + '<span class="bdg ' + stCls(j.Status) + '">' + escHtml(j.Status) + '</span></div></div>' +
       '<div class="row" style="margin-top:6px;font-size:11px;color:#475569">' +
-      '<span>🏢 ' + escHtml(j.Zone) + '</span><span>👷 ' + escHtml(j.Contractor_Name) + '</span><span>📅 ' + fmtDateIST(j.JMR_Date) + '</span></div></div>';
+      '<span>🏢 ' + escHtml(j.Zone) + '</span><span>👷 ' + escHtml(j.Contractor_Name) + '</span><span>📅 ' + fmtDateIST(j.JMR_Date) + '</span><span style="font-weight:700;color:#1e3a8a">' + actionLabel + '</span></div></div>';
   }).join('') : '<p style="text-align:center;color:#64748b;margin-top:20px">No matching JMR records found</p>';
+  $('jmrList').querySelectorAll('[data-jmr-photo]').forEach(img => {
+    img.addEventListener('pointerdown', e => { e.stopPropagation(); cancelLongPress(); });
+    img.addEventListener('pointerup', e => e.stopPropagation());
+    img.addEventListener('click', e => {
+      e.stopPropagation();
+      openJmrPhoto(img.getAttribute('data-jmr-photo'));
+    });
+  });
   let loadMore = $('jmrLoadMore');
   if (!loadMore && $('jmrList').parentNode) {
     loadMore = document.createElement('button');
@@ -1243,6 +1332,8 @@ function goPg(n) {
 
 function openJMR(id = '') {
   if (isCompanyPlanExpired()) return alert('Your company plan is expired or suspended. JMR changes are read-only.');
+  setJmrSaveState(false);
+  openedJmrSignatures = null;
   ['jDate', 'jNo', 'jPrep', 'jDraw'].forEach(x => { if ($(x)) $(x).readOnly = false; });
   ['jProj', 'jZone', 'jCont'].forEach(x => { if ($(x)) $(x).disabled = false; });
   const isOnlyHO = uRecs.some(u => String(u.Is_Company_Admin).trim().toLowerCase() === 'yes') &&
@@ -1270,6 +1361,11 @@ function openJMR(id = '') {
 
   if (id) {
     const h = (DB.jmrHeaders || new Array()).find(x => String(x.JMR_ID) === String(id));
+    if (!h) return alert('This JMR is no longer available.');
+    openedJmrSignatures = {
+      verified: h.Sign_2_Verified_By || h.Verified_By_Status || '',
+      approved: h.Sign_3_Approved_By || h.Approved_By_Status || ''
+    };
     $('jId').value = h.JMR_ID;
     $('jRev').value = h.Revision_No || 0;
     $('jStBdg').innerText = h.Status || 'Draft';
@@ -1319,6 +1415,7 @@ if (isAppSt && !isApprover) {
     renderSitePhoto();
     items = (DB.jmrItems || new Array()).filter(i => String(i.JMR_ID) === String(id)).map(x => ({ ...x }));
   } else {
+    openedJmrSignatures = { verified: '', approved: '' };
     $('mSector').value = 'Civil Work';
     if ($('mepStage')) $('mepStage').selectedIndex = 0;
     if ($('stCoupType')) $('stCoupType').selectedIndex = 0;
@@ -1850,8 +1947,8 @@ function handleSitePhoto(inp) {
 function renderSitePhoto() {
   $('jPhotoPrev').innerHTML = sitePhotoData
     ? buildTag('div', 'style="position:relative;display:inline-block"',
-        buildTag('img', 'src="' + sitePhotoData + '" style="max-height:110px;border-radius:8px;border:1px solid #cbd5e1"', '') +
-        buildTag('button', 'type="button" onclick="sitePhotoData=\'\';$(\'jPhotoInp\').value=\'\';renderSitePhoto()" style="position:absolute;top:2px;right:2px;background:#ef4444;color:#fff;border:none;border-radius:50%;width:20px;height:20px;font-size:11px;cursor:pointer"', '✕')
+        buildTag('img', 'src="' + sitePhotoData + '" alt="View site proof photo" onclick="openPhotoViewer()" style="max-height:110px;border-radius:8px;border:1px solid #cbd5e1;cursor:zoom-in"', '') +
+      buildTag('button', 'type="button" onclick="sitePhotoData=\'\';$(\'jPhotoInp\').value=\'\';renderSitePhoto();saveUnsavedJmrDraft()" style="position:absolute;top:2px;right:2px;background:#ef4444;color:#fff;border:none;border-radius:50%;width:20px;height:20px;font-size:11px;cursor:pointer"', '✕')
       )
     : '';
 }
@@ -2113,6 +2210,8 @@ async function saveJMR(ov = null) {
   };
 
   const tok = (typeof getSessionToken === 'function') ? getSessionToken() : '';
+  const saveDraftAtStart = jmrDraftVersion;
+  const signatureSnapshot = openedJmrSignatures || { verified: '', approved: '' };
   jmrSavesPending.add(String(jid));
   const oldItems = (DB.jmrItems || []).filter(it => String(it.JMR_ID) === String(jid));
   const oldHeader = previousHeader ? { ...previousHeader } : null;
@@ -2123,13 +2222,60 @@ async function saveJMR(ov = null) {
   markLocalWrite();
   onStatusFilterChange();
   updNotif();
+  setJmrSaveState(true);
   corrRemarks = '';
   pendingResTag = '';
-  cls('jMdl');
 
+  let finalizedHeader = null;
   void (async () => {
     pendingBackendWrites++;
     try {
+      if (previousHeader && canSign('Prepared_By') && !ov) {
+        let latestData;
+        try {
+          const latestUrl = API + '?action=getAllData&email=' + encodeURIComponent(uMail) + '&token=' + encodeURIComponent(tok);
+          latestData = await (await fetch(latestUrl, { cache: 'no-store' })).json();
+        } catch (e) {
+          throw new Error('Could not check for recent changes. Please try saving again.');
+        }
+        if (!latestData || !['ok', 'success'].includes(latestData.status)) {
+          throw new Error('Could not check for recent changes. Please try saving again.');
+        }
+        const latestHeader = (latestData.jmrHeaders || []).find(x => String(x.JMR_ID) === String(jid));
+        if (!latestHeader) throw new Error('This JMR is no longer available. Please refresh and try again.');
+        if (latestHeader.Status === 'Approved' || latestHeader.Status === 'Cancelled') {
+          finalizedHeader = { ...latestHeader };
+          throw new Error('This JMR was finalized while you were editing. Ask the Approved By user to return it for correction.');
+        }
+
+        const verifiedWasAdded = !signatureSnapshot.verified && Boolean(latestHeader.Sign_2_Verified_By || latestHeader.Verified_By_Status);
+        const approvedWasAdded = !signatureSnapshot.approved && Boolean(latestHeader.Sign_3_Approved_By || latestHeader.Approved_By_Status);
+        if (verifiedWasAdded || approvedWasAdded) {
+          if (verifiedWasAdded) {
+            sigs[2] = '';
+            header.Sign_2_Verified_By = '';
+            header.Date_2 = '';
+            header.Verified_By_Status = '';
+          }
+          if (approvedWasAdded) {
+            sigs[3] = '';
+            header.Sign_3_Approved_By = '';
+            header.Date_3 = '';
+            header.Approved_By_Status = '';
+          }
+          st = 'Pending';
+          header.Status = st;
+          header.Correction_Remarks = 'Revised by Prepared By';
+          const localHeader = (DB.jmrHeaders || []).find(x => String(x.JMR_ID) === String(jid));
+          if (localHeader) Object.assign(localHeader, header);
+          $('jStBdg').innerText = st;
+          setupPads();
+          markLocalWrite();
+          onStatusFilterChange();
+          updNotif();
+        }
+      }
+
       const raw = await fetch(API, {
         method: 'POST',
         body: JSON.stringify({
@@ -2151,22 +2297,53 @@ async function saveJMR(ov = null) {
         if (savedHeader) savedHeader.JMR_No = res.jmrNo;
       }
       persistDbCache();
-      try {
-        const draft = JSON.parse(localStorage.getItem('jmr_unsaved_draft') || 'null');
-        if (draft && String(draft.jmrId) === String(jid) && String(draft.userEmail).toLowerCase() === String(uMail).toLowerCase()) {
-          localStorage.removeItem('jmr_unsaved_draft');
-        }
-      } catch (e) { console.warn('Could not clear the saved JMR draft:', e); }
+      if (jmrDraftVersion === saveDraftAtStart) {
+        try {
+          const draft = JSON.parse(localStorage.getItem('jmr_unsaved_draft') || 'null');
+          if (draft && String(draft.jmrId) === String(jid) && String(draft.userEmail).toLowerCase() === String(uMail).toLowerCase()) {
+            localStorage.removeItem('jmr_unsaved_draft');
+          }
+        } catch (e) { console.warn('Could not clear the saved JMR draft:', e); }
+        setJmrSaveState(true);
+      } else {
+        saveUnsavedJmrDraft();
+        setJmrSaveState(false);
+      }
       setTimeout(() => syncData(false), 0);
     } catch (e) {
       syncGen++;
       DB.jmrHeaders = (DB.jmrHeaders || []).filter(x => String(x.JMR_ID) !== String(jid));
       if (oldHeader) DB.jmrHeaders.splice(Math.max(0, idxH), 0, oldHeader);
       DB.jmrItems = (DB.jmrItems || []).filter(it => String(it.JMR_ID) !== String(jid)).concat(oldItems);
+      if (finalizedHeader) {
+        const finalizedIndex = DB.jmrHeaders.findIndex(x => String(x.JMR_ID) === String(jid));
+        if (finalizedIndex >= 0) DB.jmrHeaders[finalizedIndex] = finalizedHeader;
+        else DB.jmrHeaders.unshift(finalizedHeader);
+        $('jStBdg').innerText = finalizedHeader.Status;
+        wasApproved = finalizedHeader.Status === 'Approved';
+        sigs = {
+          1: finalizedHeader.Sign_1_Prepared_By || '',
+          2: finalizedHeader.Sign_2_Verified_By || '',
+          3: finalizedHeader.Sign_3_Approved_By || ''
+        };
+        sitePhotoData = finalizedHeader.Site_Photo || '';
+        ['jDate', 'jNo', 'jPrep', 'jDraw'].forEach(id => { if ($(id)) $(id).readOnly = true; });
+        ['jProj', 'jZone', 'jCont'].forEach(id => { if ($(id)) $(id).disabled = true; });
+        $('mEntryBox').classList.add('hidden');
+        $('btnMainSave').classList.add('hidden');
+        $('btnRetJMR').classList.add('hidden');
+        if ($('btnVoidJmr')) $('btnVoidJmr').classList.toggle('hidden', !(wasApproved && canSign('Approved_By')));
+        renderSitePhoto();
+        renderItems();
+        setupPads();
+      }
       persistDbCache();
+      setJmrSaveState(false);
+      if ($('jStBdg')) $('jStBdg').innerText = oldHeader ? oldHeader.Status || 'Draft' : 'Draft';
+      setupPads();
       onStatusFilterChange();
       updNotif();
-      alert('Save error: ' + (e.message || 'Check internet and try again.'));
+      alert(e.message || 'Could not save this JMR. Please try again.');
       setTimeout(() => syncData(false), 0);
     } finally {
       pendingBackendWrites--;
@@ -2417,7 +2594,7 @@ function openShareChoice() {
   $('viaRow').classList.add('hidden');
   $('fmtPdfBtn').style.borderColor = '#e2e8f0';
   $('fmtXlsBtn').style.borderColor = '#e2e8f0';
-  $('shMdl').classList.remove('hidden');
+  showModal('shMdl');
 }
 
 async function prepareShareFile(fmt) {
@@ -2489,13 +2666,11 @@ async function triggerVia(mode) {
     a.href = URL.createObjectURL(readyShareBlob);
     a.download = readyShareName;
     a.click();
-    cls('shMdl');
     return;
   }
   if (navigator.share) {
     try {
       await navigator.share({ files: new Array(readyShareFile), title: readyShareName, text: 'SmartJMR Report: ' + readyShareName });
-      cls('shMdl');
       return;
     } catch (e) { if (e && e.name === 'AbortError') return; }
   }
@@ -2503,7 +2678,6 @@ async function triggerVia(mode) {
   a.href = URL.createObjectURL(readyShareBlob);
   a.download = readyShareName;
   a.click();
-  cls('shMdl');
 }
 function swProjFolder(f) {
   projFolder = f;
@@ -2751,7 +2925,6 @@ async function saveProj() {
   projectSavesPending.add(String(pid));
   markLocalWrite();
   refreshAllViews();
-  cls('pMdl');
   void (async () => {
     pendingBackendWrites++;
     try {
@@ -2787,6 +2960,7 @@ async function saveProj() {
         })).json();
         syncGen++;
         if (userRes.status !== 'ok' && userRes.status !== 'success') throw new Error(userRes.message || 'Could not save Site Admin.');
+        if (isSaNewOrChanged) showWelcomeToast(siteAdm.User_Email);
       }
       setTimeout(() => syncData(false), 0);
     } catch (e) {
@@ -3033,6 +3207,7 @@ async function saveMember(shouldClose = true) {
       })).json();
       syncGen++;
       if (res.status !== 'ok' && res.status !== 'success') throw new Error(res.message || 'Error saving member.');
+      if (isNewOrReplacedEmail) showWelcomeToast(mem.User_Email);
       setTimeout(() => syncData(false), 0);
     } catch (e) {
       syncGen++;
@@ -3197,9 +3372,10 @@ function promptAddHOAdmin() {
     mdl = document.createElement('div');
     mdl.id = 'hoAddMdl';
     mdl.className = 'mdl';
-    mdl.onclick = e => { if (e.target === mdl) mdl.classList.add('hidden'); };
+    preventModalBackdropClose(mdl);
     document.body.appendChild(mdl);
   }
+  preventModalBackdropClose(mdl);
   mdl.innerHTML = '<div class="mbody" style="max-width:380px">' +
     '<div class="row" style="margin-bottom:10px"><b style="font-size:15px;color:#0f294a">🛡️ Add Head Office (HO) Admin</b><button type="button" class="btn bsm bout" onclick="cls(\'hoAddMdl\')">✕</button></div>' +
     '<p style="font-size:11.5px;color:#64748b;margin:0 0 12px">Grants full Head Office Admin authority & sends a Welcome Email with login details.</p>' +
@@ -3221,7 +3397,6 @@ async function submitNewHOAdminModal() {
   if (!nm || !em) return alert('Please enter both Full Name and Email ID.');
   const accepted = await saveNewHOAdmin(nm, em);
   if (!accepted) return;
-  cls('hoAddMdl');
 }
 
 async function transferOwnership(newEmail) {
@@ -3287,6 +3462,7 @@ async function saveNewHOAdmin(name, email) {
       })).json();
       syncGen++;
       if (res.status !== 'ok' && res.status !== 'success') throw new Error(res.message || 'Could not add HO Admin.');
+      showWelcomeToast(hEmail);
       setTimeout(() => syncData(false), 0);
     } catch (e) {
       syncGen++;
@@ -3478,6 +3654,7 @@ function updateForgotCooldown() {
 }
 
 window.addEventListener('DOMContentLoaded', () => {
+  manualCloseModalIds.forEach(id => preventModalBackdropClose($(id)));
   updateOfflineBadge();
   const tapStyle = document.createElement('style');
   tapStyle.textContent = '.btn{touch-action:manipulation;transition:transform .08s ease}.btn:active{transform:scale(.97)}.card b{word-break:break-word}';
@@ -3523,8 +3700,12 @@ window.addEventListener('DOMContentLoaded', () => {
       }
       Array.from(record.addedNodes || []).forEach(node => {
         if (node.nodeType !== 1) return;
+        preventModalBackdropClose(node);
         registerOpenModal(node);
-        node.querySelectorAll('.mdl,#userProfMdl').forEach(registerOpenModal);
+        node.querySelectorAll('.mdl,#userProfMdl').forEach(el => {
+          preventModalBackdropClose(el);
+          registerOpenModal(el);
+        });
       });
     });
   });
@@ -3534,7 +3715,12 @@ window.addEventListener('DOMContentLoaded', () => {
     const open = Array.from(document.querySelectorAll('.mdl:not(.hidden),#userProfMdl:not(.hidden)'));
     const top = open.at(-1);
     if (!top) return;
-    if (top.id === 'jMdl') saveUnsavedJmrDraft();
+    if (manualCloseModalIds.has(top.id)) {
+      history.pushState({ ...(history.state || {}), sjmrModal: top.id, sjmrModalEntry: Date.now() + Math.random() }, '');
+      modalHistoryEntries.add(top.id);
+      return;
+    }
+    if (top.id === 'jMdl' && (!$('btnMainSave') || $('btnMainSave').textContent !== '✓ Saved')) saveUnsavedJmrDraft();
     top.classList.add('hidden');
     modalHistoryEntries.delete(top.id);
     if (top.id === 'jMdl') {
