@@ -2647,56 +2647,26 @@ function buildJMRRows(j, jItems) {
   });
   return aoa;
 }
-function makeExcelXml(sheets) {
-  const esc = s => String(s == null ? '' : s)
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+let xlsxLoading = null;
 
-  const widths = new Array(35, 165, 145, 85, 85, 45, 55, 55, 55, 75, 65, 75, 55);
-  const wsXml = sheets.map(sh => {
-    const cols = widths.map(w => buildTag('Column', 'ss:AutoFitWidth="0" ss:Width="' + w + '"', '')).join('');
-    const rows = sh.rows.map((row, rIdx) => {
-      const firstVal = row.at(0);
-      const secondVal = row.at(1);
-      const isTopInfo = rIdx <= 3;
-      const isBlank = row.length === 0;
-      const isSecTitle = firstVal === 'ITEM-WISE QUANTITY SUMMARY';
-      const isTblHdr = rIdx === 5 || (firstVal === 'Sr' && rIdx > 6);
-      const isDedRow = secondVal === '-> Less Deduction';
-
-      const stId = isBlank ? '' : isTopInfo ? 'sTop' : isSecTitle ? 'sSec' : isTblHdr ? 'sHdr' : isDedRow ? 'sDed' : 'sCell';
-      const stAttr = stId ? 'ss:StyleID="' + stId + '"' : '';
-
-      const cells = row.map(val => {
-        if (val === '' || val == null) return buildTag('Cell', stAttr, '');
-        if (typeof val === 'number' && !isNaN(val)) {
-          return buildTag('Cell', stAttr, buildTag('Data', 'ss:Type="Number"', val));
-        }
-        return buildTag('Cell', stAttr, buildTag('Data', 'ss:Type="String"', esc(val)));
-      }).join('');
-      return buildTag('Row', '', cells);
-    }).join('');
-    return buildTag('Worksheet', 'ss:Name="' + esc(sh.name) + '"', buildTag('Table', '', cols + rows));
-  }).join('');
-
-  const bdr = buildTag('Borders', '',
-    buildTag('Border', 'ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"', '') +
-    buildTag('Border', 'ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"', '') +
-    buildTag('Border', 'ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"', '') +
-    buildTag('Border', 'ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"', '')
-  );
-  const ctr = buildTag('Alignment', 'ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"', '');
-
-  const styles = buildTag('Styles', '',
-    buildTag('Style', 'ss:ID="sTop"', buildTag('Font', 'ss:Bold="1" ss:Size="11"', '') + bdr) +
-    buildTag('Style', 'ss:ID="sSec"', buildTag('Font', 'ss:Bold="1" ss:Size="11" ss:Color="#0F294A"', '')) +
-    buildTag('Style', 'ss:ID="sHdr"', buildTag('Font', 'ss:Bold="1"', '') + buildTag('Interior', 'ss:Color="#E2E8F0" ss:Pattern="Solid"', '') + ctr + bdr) +
-    buildTag('Style', 'ss:ID="sDed"', buildTag('Font', 'ss:Italic="1" ss:Color="#B91C1C"', '') + buildTag('Interior', 'ss:Color="#FFF8F8" ss:Pattern="Solid"', '') + ctr + bdr) +
-    buildTag('Style', 'ss:ID="sCell"', ctr + bdr)
-  );
-
-  const wbAttrs = 'xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"';
-  return '<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?>' + buildTag('Workbook', wbAttrs, styles + wsXml);
+function loadXlsx() {
+  if (window.XLSX && window.XLSX.utils) return Promise.resolve(window.XLSX);
+  if (!xlsxLoading) {
+    xlsxLoading = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+      script.onload = () => {
+        if (window.XLSX && window.XLSX.utils) resolve(window.XLSX);
+        else reject(new Error('Excel export library did not load.'));
+      };
+      script.onerror = () => reject(new Error('Could not load Excel export. Please check your connection and try again.'));
+      document.head.appendChild(script);
+    }).catch(error => {
+      xlsxLoading = null;
+      throw error;
+    });
+  }
+  return xlsxLoading;
 }
 
 let readyShareFile = null, readyShareBlob = null, readyShareName = '', readySharePages = '';
@@ -2719,9 +2689,14 @@ async function prepareShareFile(fmt) {
     ? String(chosen.at(0).JMR_No || 'JMR').replace(/[^a-zA-Z0-9_-]/g, '_')
     : 'Selected_JMRs_' + chosen.length;
 
+  readyShareFile = null;
+  readyShareBlob = null;
+  readyShareName = '';
+  $('viaRow').classList.add('hidden');
   $('ldr').classList.remove('hidden');
   try {
     if (fmt === 'excel') {
+      const XLSX = await loadXlsx();
       const usedNames = new Set();
       const sheets = [];
       for (let idx = 0; idx < chosen.length; idx++) {
@@ -2734,10 +2709,17 @@ async function prepareShareFile(fmt) {
         usedNames.add(tabName);
         sheets.push({ name: tabName, rows: buildJMRRows(j, jItems) });
       }
-      const xml = makeExcelXml(sheets);
+      const workbook = XLSX.utils.book_new();
+      sheets.forEach(sheet => {
+        const worksheet = XLSX.utils.aoa_to_sheet(sheet.rows);
+        worksheet['!cols'] = [35, 165, 145, 85, 85, 45, 55, 55, 55, 75, 65, 75, 55]
+          .map(width => ({ wch: Math.round(width / 7) }));
+        XLSX.utils.book_append_sheet(workbook, worksheet, sheet.name);
+      });
+      const workbookData = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
       const xMime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
       readyShareName = baseName + '.xlsx';
-      readyShareBlob = new Blob([xml], { type: xMime });
+      readyShareBlob = new Blob([workbookData], { type: xMime });
       readyShareFile = new File([readyShareBlob], readyShareName, { type: xMime });
     } else {
       const pages = [];
@@ -2772,25 +2754,33 @@ async function prepareShareFile(fmt) {
   }
 }
 
-async function triggerVia(mode) {
+function triggerVia(mode) {
   if (!readyShareFile) return;
-  if (mode === 'download') {
+  const downloadShareFile = () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(readyShareBlob);
-    a.download = readyShareName;
+    a.download = readyShareFile.name;
     a.click();
+  };
+  if (mode === 'download') {
+    downloadShareFile();
     return;
   }
-  if (navigator.share) {
-    try {
-      await navigator.share({ files: new Array(readyShareFile), title: readyShareName, text: 'SmartJMR Report: ' + readyShareName });
-      return;
-    } catch (e) { if (e && e.name === 'AbortError') return; }
+  const shareFileObj = readyShareFile;
+  if (navigator.canShare && !navigator.canShare({ files: [shareFileObj] })) {
+    downloadShareFile();
+    return;
   }
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(readyShareBlob);
-  a.download = readyShareName;
-  a.click();
+  if (!navigator.share) return alert('File sharing is not available in this browser. Use Download instead.');
+  const showShareError = error => {
+    if (!error || error.name !== 'AbortError') alert('Could not share this file: ' + (error.message || 'Please try downloading it.'));
+  };
+  try {
+    const shareResult = navigator.share({ files: [shareFileObj], title: shareFileObj.name });
+    if (shareResult && typeof shareResult.catch === 'function') shareResult.catch(showShareError);
+  } catch (error) {
+    showShareError(error);
+  }
 }
 function swProjFolder(f) {
   projFolder = f;
