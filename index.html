@@ -1104,15 +1104,14 @@ function checkUser(m) {
   renderTeamProj();
   updNotif();
 
+ 
   if (hideJmrTab) swTab('Projects');
   else restoreLastTab();
-}
-  const expStr = (DB.company && DB.company.Expiry_Date) ? fmtDateIST(DB.company.Expiry_Date) : '';
-  const compSt = String((DB.company && DB.company.Status) || 'Active').trim().toLowerCase();
-  const isExpired = (compSt && compSt !== 'active' && compSt !== 'trial') || (expStr && expStr < fmtDateIST(new Date().toISOString()));
-  if (isExpired) {
+
+  if (isCompanyPlanExpired()) {
     ['btnNewJMR', 'btnNewP', 'btnMainSave'].forEach(id => { if ($(id)) $(id).classList.add('hidden'); });
   }
+}
 
 
 function swTab(t) {
@@ -1476,8 +1475,8 @@ function onJProj() {
     if (ac.length) conts = conts.filter(c => ac.includes(c));
   }
 
-  fillSel('jZone', zones);
-  fillSel('jCont', conts);
+  $('jZone').innerHTML = '<option value="">-- Select Tower / Zone --</option>' + zones.map(z => '<option value="' + escHtml(z) + '">' + escHtml(z) + '</option>').join('');
+  $('jCont').innerHTML = '<option value="">-- Select Contractor --</option>' + conts.map(c => '<option value="' + escHtml(c) + '">' + escHtml(c) + '</option>').join('');
   const hasEngineerRole = myRec && ['Prepared_By', 'Verified_By', 'Approved_By'].includes(normRole(myRec.Role));
   if (!zones.length) $('jZone').innerHTML = '<option value="">' + (hasEngineerRole ? 'No towers assigned to this engineer' : 'No towers configured for this project') + '</option>';
   if (!conts.length) $('jCont').innerHTML = '<option value="">' + (hasEngineerRole ? 'No contractors assigned to this engineer' : 'No contractors configured for this project') + '</option>';
@@ -2249,6 +2248,7 @@ async function cancelApprovedJMR() {
 
 async function saveJMR(ov = null) {
   if (isCompanyPlanExpired()) return alert('Your company plan is expired or suspended. JMR changes are read-only.');
+  if (!$('jZone').value || !$('jCont').value) return alert('Please select Tower / Zone and Contractor.');
   const currentJmrId = $('jId').value;
   const previousHeader = (DB.jmrHeaders || []).find(x => String(x.JMR_ID) === String(currentJmrId));
   if (previousHeader && previousHeader.Status === 'Approved' && !canSign('Approved_By')) {
@@ -2785,33 +2785,19 @@ async function prepareShareFile(fmt) {
   }
 }
 
-function triggerVia(mode) {
-  if (!readyShareFile) return;
-  const downloadShareFile = () => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(readyShareBlob);
-    a.download = readyShareFile.name;
-    a.click();
-  };
+async function triggerVia(mode) {
+  if (!readyShareFile || !readyShareBlob) return;
   if (mode === 'download') {
-    downloadShareFile();
-    return;
+    const url = URL.createObjectURL(readyShareBlob);
+    const a = document.createElement('a'); a.href = url; a.download = readyShareName;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000); return;
   }
-  const shareFileObj = readyShareFile;
-  if (navigator.canShare && !navigator.canShare({ files: [shareFileObj] })) {
-    downloadShareFile();
-    return;
+  if (!navigator.share || (navigator.canShare && !navigator.canShare({ files:[readyShareFile] }))) {
+    alert('Direct sharing is unavailable for this file on your device. Use Download to share it manually.'); return;
   }
-  if (!navigator.share) return alert('File sharing is not available in this browser. Use Download instead.');
-  const showShareError = error => {
-   if (!error || error.name !== 'AbortError') downloadShareFile();
-  };
-  try {
-    const shareResult = navigator.share({ files: [shareFileObj], title: shareFileObj.name });
-    if (shareResult && typeof shareResult.catch === 'function') shareResult.catch(showShareError);
-  } catch (error) {
-    showShareError(error);
-  }
+  try { await navigator.share({ files:[readyShareFile], title:readyShareName }); }
+  catch (e) { if (e && e.name !== 'AbortError') alert('Could not share this file. Use Download instead.'); }
 }
 function swProjFolder(f) {
   projFolder = f;
@@ -3675,7 +3661,8 @@ async function doPassLogin(autoEmail, autoPass) {
     if (activeUser && String(activeUser.Force_Reset || '').trim().toLowerCase() === 'yes') {
       alert('Welcome! Please set your permanent password now.'); $('lEmail').value = email; $('lPass').value = pass; openResetMdl(); return;
     }
-    uMail = email; localStorage.setItem('jmr_mail', email); localStorage.setItem('sjmr_user', JSON.stringify({ email: email, pin: pass }));
+    uMail = email; localStorage.setItem('jmr_mail', email); localStorage.removeItem('sjmr_user');
+    if ($('lPass')) $('lPass').value = '';
     DB.company = d.company || {}; DB.projects = d.projects || new Array(); DB.users = d.users || new Array();
     DB.itemMaster = d.itemMaster || new Array(); DB.jmrHeaders = d.jmrHeaders || new Array();
     DB.jmrItems = d.jmrItems || new Array(); DB.deductions = d.deductions || new Array();
@@ -3869,13 +3856,8 @@ window.addEventListener('DOMContentLoaded', () => {
     navigator.serviceWorker.ready.then(reg => reg.update()).catch(e => console.warn('PWA update check failed:', e));
   }
 
-  try {
-    const saved = JSON.parse(localStorage.getItem('sjmr_user') || 'null');
-    if (saved && saved.email && saved.pin) {
-      $('lEmail').value = saved.email; $('lPass').value = saved.pin;
-      doPassLogin(saved.email, saved.pin);
-    }
-  } catch (e) {}
+  localStorage.removeItem('sjmr_user');
+  if (getSessionToken() && uMail) syncData(false, true);
 });
 /* SMARTJMR SECURITY PATCH */
 (function () {
